@@ -1,0 +1,378 @@
+--- a/project.godot
++++ b/project.godot
+@@ -3,12 +3,14 @@
+ 
+ [application]
+ config/name="Điểm Danh"
++config/quit_on_go_back=false
++run/max_fps=60
+ config/description="Một ca trực đêm tại HCM-UTE"
+ config/version="1.0.0"
+ run/main_scene="res://Main.tscn"
+-config/features=PackedStringArray("4.8", "Forward Plus")
++config/features=PackedStringArray("4.8", "Mobile")
+ config/use_custom_user_dir=true
+-config/custom_user_dir_name="HCM-UTE/DiemDanh"
++config/custom_user_dir_name="HCM-UTE/DiemDanhPreview"
+ config/icon="res://Mark.svg"
+ boot_splash/bg_color=Color(0.011, 0.017, 0.022, 1)
+ boot_splash/show_image=false
+@@ -20,17 +22,23 @@
+ window/size/window_height_override=810
+ window/stretch/mode="canvas_items"
+ window/stretch/aspect="expand"
+-window/energy_saving/keep_screen_on=false
++window/handheld/orientation=0
++window/energy_saving/keep_screen_on=true
++
++[input_devices]
++pointing/emulate_mouse_from_touch=false
+ 
+ [rendering]
+-renderer/rendering_method="forward_plus"
++renderer/rendering_method="mobile"
++renderer/rendering_method.mobile="mobile"
+ rendering_device/driver.windows="vulkan"
+ rendering_device/fallback_to_d3d12=true
+ rendering_device/fallback_to_opengl3=true
+-textures/default_filters/anisotropic_filtering_level=3
+-textures/vram_compression/import_s3tc_bptc=true
++textures/default_filters/anisotropic_filtering_level=1
++textures/vram_compression/import_s3tc_bptc=false
++textures/vram_compression/import_etc2_astc=true
+ anti_aliasing/quality/screen_space_aa=1
+-lights_and_shadows/positional_shadow/atlas_size=4096
++lights_and_shadows/positional_shadow/atlas_size=2048
+ lights_and_shadows/positional_shadow/soft_shadow_filter_quality=2
+ environment/volumetric_fog/volume_size=96
+ environment/volumetric_fog/volume_depth=64
+--- a/Scripts/main.gd
++++ b/Scripts/main.gd
+@@ -9,6 +9,7 @@
+ const Profile = preload("res://Scripts/profile.gd")
+ const Film = preload("res://Shaders/film.gdshader")
+ 
++var touch := preload("res://Scripts/touch.gd").new()
+ var profile := Profile.new()
+ var settings: Dictionary
+ var endings: Dictionary
+@@ -114,7 +115,7 @@
+ 	interface.setup(self)
+ 	apply_options()
+ 	if not headless:
+-		if qa_mode=="" and not settings.fullscreen:
++		if OS.has_feature("pc") and qa_mode=="" and not settings.fullscreen:
+ 			var bounds := DisplayServer.screen_get_usable_rect()
+ 			var size := DisplayServer.window_get_size()
+ 			var fit := minf(float(bounds.size.x-48)/size.x,float(bounds.size.y-78)/size.y)
+@@ -171,12 +172,13 @@
+ 	apply_difficulty()
+ 	if world:
+ 		world.set_quality(settings.detail,settings.brightness,settings.reduced)
+-	if qa_mode=="":
++	if OS.has_feature("pc") and qa_mode=="":
+ 		var desired := DisplayServer.WINDOW_MODE_FULLSCREEN if settings.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
+ 		if DisplayServer.window_get_mode()!=desired:
+ 			DisplayServer.window_set_mode(desired)
+ 	var viewport := get_viewport()
+-	viewport.scaling_3d_scale = [.68,.852,1.0][int(settings.detail)]
++	var height := maxf(1.0, DisplayServer.window_get_size().y)
++	viewport.scaling_3d_scale = clampf([540.,675.,810.][int(settings.detail)] / height, .25, 1.)
+ 	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+ 	if RenderingServer.get_current_rendering_method()=="forward_plus":
+ 		viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if settings.detail<2 else Viewport.SCALING_3D_MODE_BILINEAR
+@@ -209,7 +211,7 @@
+ 		can_continue = true
+ 		save_clock = 2.21
+ 	else:
+-		notify("Không ghi được mốc lưu. Kiểm tra thư mục AppData.",4.1)
++		notify("Không ghi được mốc lưu. Kiểm tra dung lượng trống.",4.1)
+ 
+ func ui_sound() -> void:
+ 	audio.play("click",-20.1,1.38)
+@@ -227,7 +229,8 @@
+ 	interface.focus(index)
+ 	input_delay = .078
+ 	toast_time = 0.
+-	if qa_mode=="":
++	touch.reset()
++	if OS.has_feature("pc") and qa_mode=="":
+ 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if next in ["play","catch"] else Input.MOUSE_MODE_VISIBLE
+ 	# Simulations send controls through the same handlers without grabbing the desktop mouse.
+ 	if next=="play":
+@@ -348,10 +351,10 @@
+ 	narration_time = .0
+ 	set_mode("play")
+ 	match stage:
+-		0:narrate("W A S D    Di chuyển          SHIFT    Chạy          E    Tương tác",6.4)
++		0:narrate("Kéo cần trái để đi, vuốt bên phải để nhìn. Chạm Dùng để tương tác.",6.4)
+ 		1:narrate("Thẻ trực đã nhận. Sảnh A1 ở cuối hàng đèn.",4.4)
+ 		2:narrate("A11.   Đồng hồ vẫn chỉ 02:17.",4.6)
+-		4:narrate("Tìm băng ở 102, 103 và 106.  R để chớp đèn, Ctrl để cúi.",5.3)
++		4:narrate("Tìm băng ở 102, 103 và 106.  Chạm Chớp để đẩy lùi nó.",5.3)
+ 		7:narrate("Chạy về thang máy! Đừng dừng lại.",3.1)
+ 		8:narrate("Qua sân rồi rẽ phải. Cổng vẫn còn mở!",4.9)
+ 
+@@ -704,7 +707,7 @@
+ 			if note_return=="play":
+ 				if note_key=="power":
+ 					audio.play("bell",-11.,.847,true)
+-					narrate("R    Chớp đèn       CTRL    Cúi       E    Nấp trong tủ",4.27)
++					narrate("Chạm Chớp để làm nó khựng lại. Chạm Dùng để nấp trong tủ.",4.27)
+ 				elif note_key.begins_with("tape"):
+ 					audio.play("static",-14.3,.925)
+ 					world.blackout = .35
+@@ -720,13 +723,19 @@
+ 		"death","ending":to_menu()
+ 
+ func _notification(what: int) -> void:
+-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and qa_mode=="" and mode=="play" and is_inside_tree():
++	if what==NOTIFICATION_WM_GO_BACK_REQUEST and is_inside_tree():
++		if mode=="title": shutdown()
++		else: back_out()
++	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and qa_mode=="" and mode=="play" and is_inside_tree():
+ 		set_mode("pause")
+ 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_inside_tree():
+ 		shutdown()
+ 
+ func _input(event: InputEvent) -> void:
+-	if mode=="boot" or mode=="catch":return
++	if mode in ["boot", "catch", "shutdown"]:return
++	if event is InputEventScreenTouch or event is InputEventScreenDrag:
++		touch.handle(self, event)
++		return
+ 	if mode=="transition":
+ 		if ride.time>.49 and event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_E,KEY_ESCAPE,KEY_ENTER,KEY_SPACE]:
+ 			ride.skip=true
+@@ -836,7 +845,7 @@
+ 		if p.z<109.31 and once("gate"):
+ 			audio.located("static",Vector3(-20.94,1.3,106),-4.6,.942,17.)
+ 			narrate("Chiếc đài trong chốt bảo vệ vẫn mở.",3.14)
+-		if progress_clock>8.2 and once("hint"):narrate("Nhấn TAB để xem sơ đồ và gợi ý.",3.84)
++		if progress_clock>8.2 and once("hint"):narrate("Chạm Sổ tay để xem sơ đồ và gợi ý.",3.84)
+ 	if stage==1:
+ 		if p.z<86. and once("figure"):
+ 			enemy.apparate(Vector3(.381,.16,64.96),p,5.5)
+@@ -878,7 +887,7 @@
+ 		if p.z>=113.43 and p.x> -37.11 and p.x< -20.8:
+ 			conclude("returned" if restored else "absent")
+ 	if progress_clock>44 and stage<7 and once("help"+str(stage)+str(tapes.size())):
+-		narrate("Mở sổ tay bằng TAB để xem gợi ý.",3.77)
++		narrate("Mở Sổ tay để xem gợi ý.",3.77)
+ 	if p.y< -3.:
+ 		start_from_save()
+ 
+@@ -888,7 +897,10 @@
+ 	game_clock+=dt
+ 	progress_clock+=dt
+ 	tutorial_time+=dt
+-	player.tick(dt,stress,true,auto_walk,qa_vector,qa_fast,qa_low)
++	if auto_walk or (touch.stick_id == -1 and not touch.crouch):
++		player.tick(dt,stress,true,auto_walk,qa_vector,qa_fast,qa_low)
++	else:
++		player.tick(dt,stress,true,true,touch.direction,touch.sprint,touch.crouch)
+ 	direct_events()
+ 	if mode!="play":return
+ 	enemy.tick(dt,player,stage,tapes.size())
+--- a/Scripts/profile.gd
++++ b/Scripts/profile.gd
+@@ -1,6 +1,6 @@
+ extends RefCounted
+ 
+-const DEFAULTS = {"detail":1,"brightness":1.0,"volume":68,"sense":1.0,"fullscreen":false,
++const DEFAULTS = {"detail":0,"brightness":1.0,"volume":68,"sense":1.0,"fullscreen":false,
+ 	"reduced":false,"assist":true,"difficulty":1}
+ const STORY = preload("res://Scripts/story.gd")
+ var location := "user://night.cfg"
+--- a/Scripts/interface.gd
++++ b/Scripts/interface.gd
+@@ -136,7 +136,7 @@
+ 	center(label,x+w*.5,y,17,col,BOLD)
+ func footer(hint="Quay lại",id="back"):
+ 	var active = zone(id,85,803,355,61)
+-	keycap("ESC",103,843,65,WHITE if active else FOG)
++	keycap("‹",103,843,65,WHITE if active else FOG)
+ 	txt(hint,188,845,21,WHITE if active else FOG,FONT)
+ 
+ func tally(x,y,k=1.,col=RED) -> void:
+@@ -206,7 +206,16 @@
+ func controls():
+ 	tag("HƯỚNG DẪN    /    HCM-UTE",108,103,RED)
+ 	txt("Cách chơi",101,202,71,WHITE,BOOK)
+-	var rows = [["W A S D","Di chuyển"],["CHUỘT","Nhìn xung quanh"],["SHIFT","Giữ để chạy"],["CTRL / C","Giữ để cúi, giảm tiếng bước chân"],["E","Tương tác, vào và ra khỏi tủ"],["F","Bật hoặc tắt đèn pin"],["R","Chớp đèn vào mặt thực thể"],["TAB / J","Sổ tay và sơ đồ phòng"],["ESC","Tạm dừng hoặc quay lại"]]
++	var rows = [
++		["CẦN TRÁI","Kéo để đi, kéo ra ngoài vòng để chạy"],
++		["VUỐT","Vuốt bên phải để nhìn xung quanh"],
++		["CÚI","Chạm để cúi hoặc đứng dậy"],
++		["DÙNG","Tương tác, vào và ra khỏi tủ"],
++		["ĐÈN","Bật hoặc tắt đèn pin"],
++		["CHỚP","Chớp đèn vào mặt thực thể"],
++		["SỔ TAY","Xem sơ đồ, gợi ý và nghe lại băng"],
++		["DỪNG","Tạm dừng ca trực"],
++		["QUAY LẠI","Dùng nút hoặc cử chỉ quay lại"]]
+ 	for i in range(rows.size()):
+ 		var y := 276+i*54
+ 		keycap(rows[i][0],110,y,121)
+@@ -214,13 +223,13 @@
+ 	line(786,243,786,738,Color(FOG,.37))
+ 	tag("KHI LOA GỌI TÊN",855,280,GOLD)
+ 	var y = paragraph("Nó lần theo tiếng chạy và ánh đèn. Muốn cắt đuôi, hãy vòng qua cửa còn lại của lớp học, tắt đèn rồi núp vào tủ sắt.",855,341,619,24)
+-	y = paragraph("Nếu bị dồn, nhìn thẳng vào nó và bấm R. Đèn chớp cần 15 giây để nạp lại. Khi chuông cuối vang lên, tủ không còn an toàn.",855,y+31,605,24)
++	y = paragraph("Nếu bị dồn, nhìn thẳng vào nó và chạm Chớp. Đèn chớp cần 15 giây để nạp lại. Khi chuông cuối vang lên, tủ không còn an toàn.",855,y+31,605,24)
+ 	paragraph("Sổ tay lưu các nhãn băng và gợi ý. Khi đọc hoặc giải đố, thời gian trong game tạm dừng.",855,y+31,605,23,FOG)
+ 	footer()
+ 	var info := zone("credits",608,800,384,72)
+ 	center("Giới thiệu và nguồn",800,842,20,WHITE if info else FOG,BOLD)
+ 	if info:line(690,854,910,854,RED,2.)
+-	right("F11    Toàn màn hình",1488,843,19,FOG)
++	right("Vuốt ngang để xoay góc nhìn",1488,843,19,FOG)
+ 
+ func credits():
+ 	tag("HCM-UTE    /    CA TRỰC ĐÊM",108,110,RED)
+@@ -245,8 +254,7 @@
+ 		["quality","Đồ họa",["Hiệu năng","Cân bằng","Cao"][int(s.detail)]],
+ 		["brightness","Độ sáng","%d %%"%roundi(100.*s.brightness)],
+ 		["volume","Âm lượng","%d %%"%s.volume],
+-		["sensitivity","Độ nhạy chuột","%.1f"%s.sense],
+-		["fullscreen","Toàn màn hình","Bật" if s.fullscreen else "Tắt"],
++		["sensitivity","Độ nhạy vuốt","%.1f"%s.sense],
+ 		["reduced","Giảm rung và chớp sáng","Bật" if s.reduced else "Tắt"],
+ 		["guidance","Chỉ dẫn mục tiêu","Bật" if s.assist else "Tắt"],
+ 		["difficulty","Mức độ",["Cốt truyện","Sinh tồn","Ác mộng"][int(s.difficulty)]]]
+@@ -260,7 +268,7 @@
+ 		center("‹",1011,y-1,32,RED if active else ASH)
+ 		center(rows[i][2],1193,y,24,WHITE)
+ 		center("›",1367,y-1,32,RED if active else ASH)
+-	right("Dùng ←  → hoặc bấm vào hai bên giá trị để đổi.",1401,799,18,FOG)
++	right("Chạm vào hai bên giá trị để đổi.",1401,799,18,FOG)
+ 	footer()
+ 
+ func draw_note():
+@@ -290,7 +298,7 @@
+ 		txt("ĐANG PHÁT" if played<1. else "HẾT BĂNG",x+73,y+463,14,STAMP,wide)
+ 		right("0:0"+str(floori(played*6.))+"   /   0:06",x+786,y+463,15,INK,BOLD)
+ 	zone("read",x-70,y-61,1008,839)
+-	center("E   /   ENTER      Khép lại",800,833,20,WHITE,BOLD)
++	center("Chạm vào trang để khép lại",800,833,20,WHITE,BOLD)
+ 
+ func journal():
+ 	tag("CA TRỰC    /    02 : 17",116,96,RED)
+@@ -370,7 +378,7 @@
+ 		txt(Story.NOTES[key][1] if owned else "Chưa tìm thấy",855,y,21,WHITE if owned else ASH)
+ 		if owned:right("Đọc lại  →",1448,y,18,RED if active else FOG)
+ 	footer("Khép sổ")
+-	right("TAB    /    J",1491,844,16,FOG,wide)
++	right("SỔ TAY",1491,844,16,FOG,wide)
+ 
+ func switchboard():
+ 	tag("PHÒNG 104      /      ĐIỆN TỔNG",366,156,GOLD)
+@@ -392,7 +400,7 @@
+ 			line(x-36,yy+11+j*6,x+36,yy+11+j*6,Color(INK,.77),1.3)
+ 		center("BẬT" if live else "TẮT",x,593,17,TEAL if live else FOG,wide)
+ 	center("Ghi chú ở bìa sổ    /    Lẻ bật, chẵn tắt",800,703,23,WHITE,FONT)
+-	center("1 – 4    Gạt từng cần           ENTER    Cấp điện",800,755,19,FOG)
++	center("Chạm từng cần rồi chọn CẤP ĐIỆN",800,755,19,FOG)
+ 	var selected := zone("power",1057,798,269,67)
+ 	rect(1057,798,269,67,RED if selected else Color("9d3b31"))
+ 	center("CẤP ĐIỆN",1191,838,18,WHITE,wide)
+@@ -420,7 +428,7 @@
+ 		rect(x,y,109,94,GOLD if active else Color(FOG,.26),false,1.22)
+ 		center(keys[i],x+54,y+58,30 if keys[i].length()==1 else 20,WHITE if i!=11 else TEAL,BOLD)
+ 	footer()
+-	right("0 – 9    Nhập mã      /      ENTER    Mở khóa",1472,843,18,FOG)
++	right("Chạm các chữ số rồi chọn MỞ",1472,843,18,FOG)
+ 
+ func deck():
+ 	tag("PHÒNG 107   /   ĐANG PHÁT",303,171,RED)
+@@ -439,8 +447,8 @@
+ 	if game.mode=="death":
+ 		tag(("SÂN TRƯỚC" if game.stage==8 else "A11")+"    /    MẤT TÍN HIỆU",119,224,RED)
+ 		txt("Đã bị gọi tên",111,354,76,WHITE,BOOK)
+-		var tip:="Hãy dùng R khi nó ở ngay trước mặt. Cắt tầm nhìn rồi trốn vào tủ trước khi nó đến sát."
+-		if game.stage>=7:tip="Giữ Shift để chạy. Khi nó áp sát, quay lại và chớp đèn bằng R. "+("Rẽ phải cuối sân để ra cổng." if game.stage==8 else "Tủ đã khóa. Chạy về thang máy.")
++		var tip:="Hãy chạm Chớp khi nó ở ngay trước mặt. Cắt tầm nhìn rồi trốn vào tủ trước khi nó đến sát."
++		if game.stage>=7:tip="Kéo cần ra ngoài vòng để chạy. Khi nó áp sát, quay lại và chạm Chớp. "+("Rẽ phải cuối sân để ra cổng." if game.stage==8 else "Tủ đã khóa. Chạy về thang máy.")
+ 		paragraph(tip,121,440,641,24,FOG)
+ 		choice("checkpoint","Thử lại từ mốc đã lưu",123,626,643)
+ 		choice("title","Về màn hình chính",123,694,580)
+@@ -457,7 +465,7 @@
+ func hud():
+ 	if game.player.hidden:
+ 		center("ĐANG ẨN NẤP",800,83,16,TEAL,wide)
+-		center("E     Rời khỏi tủ",800,805,22,WHITE,BOLD)
++		center("Chạm Ra tủ để rời chỗ nấp",800,805,22,WHITE,BOLD)
+ 		return
+ 	if game.objective_time>0. or game.settings.assist:
+ 		rect(56,57,3,56,RED if game.stage>=7 else Color(GOLD,.77))
+@@ -474,8 +482,7 @@
+ 		var caption: String = game.prompt()
+ 		var w: float = BOLD.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+104
+ 		rect(800-w*.5,511,w,58,Color(.018,.029,.029,.85))
+-		keycap("E",816-w*.5,549,35,GOLD)
+-		txt(caption,867-w*.5,548,22,WHITE,BOLD)
++		center(caption,800,548,22,GOLD,BOLD)
+ 	else:
+ 		draw_circle(Vector2(800,450),3.2,Color(0,0,0,.57))
+ 		draw_circle(Vector2(800,450),1.95,Color(WHITE,.88))
+@@ -495,23 +502,6 @@
+ 				else:
+ 					draw_polyline(PackedVector2Array([pin+Vector2(0,-7),pin+Vector2(5.5,0),pin+Vector2(0,7),pin+Vector2(-5.5,0),pin+Vector2(0,-7)]),Color(clr,alpha),2.,true)
+ 				center(str(roundi(d))+" m",pin.x,pin.y+29,15,Color(WHITE,.88),BOLD)
+-	if game.player.energy<.982:
+-		rect(58,765,187,4,Color(WHITE,.19))
+-		rect(58,765,187*game.player.energy,4,WHITE if game.player.energy>.3 else RED)
+-	if game.stage>=3:
+-		var f=game.player.charge
+-		var col=TEAL if f>=1. else FOG
+-		keycap("R",58,825,37,col)
+-		txt("CHỚP ĐÈN" if f>=1. else "NẠP   %d s"%ceili((1.-f)*15.),109,823,14,col,wide)
+-		rect(109,839,134,2,Color(WHITE,.19))
+-		rect(109,839,134*f,2,col)
+-	else:
+-		keycap("F",58,825,37,FOG)
+-		txt("ĐÈN PIN",110,823,14,FOG,wide)
+-	if not game.player.standing:
+-		txt("ĐANG CÚI",58,743,14,TEAL,wide)
+-	keycap("TAB",1383,825,63,FOG)
+-	txt("SỔ TAY",1460,823,14,FOG,wide)
+ 	if game.enemy and game.enemy.hunting and game.enemy.hurt<=0.:
+ 		center("CHẠY",800,84,17,RED,wide)
+ 	if game.narration_time>0.:
+@@ -540,13 +530,15 @@
+ 		"keypad": keypad()
+ 		"choice": deck()
+ 		"death","ending": final_page()
+-		"play": hud()
++		"play":
++			hud()
++			game.touch.draw(self)
+ 		"transition":
+ 			if game.ride.time>.7 and not game.ride.skip:
+ 				if game.ride.entering:
+ 					tag("THANG MÁY    /    A1",88,807,FOG)
+ 					txt("02 : 17",88,844,19,WHITE,BOLD)
+-				right("E     Bỏ qua",1517,839,17,FOG,BOLD)
++				right("Chạm để bỏ qua",1517,839,17,FOG,BOLD)
+ 	if game.toast_time>0. and game.mode not in ["transition","boot"]:
+ 		var wd=FONT.get_string_size(game.toast,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x+54
+ 		rect(800-wd*.5,59,wd,55,Color(.024,.033,.035,.96))
+--- a/Scripts/story.gd
++++ b/Scripts/story.gd
+@@ -23,7 +23,7 @@
+ 	"Tìm băng trên bàn có đèn ở các phòng 102, 103 và 106. Cúi thấp, tắt đèn để tránh bị phát hiện.",
+ 	"Đến cửa 107 cạnh cuối hành lang. Nhập ba chữ số trên nhãn băng theo thứ tự phòng từ nhỏ đến lớn.",
+ 	"Máy ghi âm hai cuộn đang chạy ở giữa phòng. Tìm đủ hồ sơ 102, 105 và 108 để hiểu chuyện đã xảy ra.",
+-	"Rời phòng 107, rẽ phải. Chạy ngược về phía phòng 101. Nhìn thang máy và nhấn E.",
++	"Rời phòng 107, rẽ phải. Chạy ngược về phía phòng 101. Nhìn thang máy và chạm Dùng.",
+ 	"Xuống bậc thềm, chạy thẳng dọc hàng đèn. Khi hết đường lát gạch, rẽ phải về phía cổng có đèn đỏ.",
+ ]
+ const VERBS = {
+@@ -43,7 +43,7 @@
+ 	"notice":[
+ 		"THÔNG BÁO     /     A11", "Nội quy ca đêm",
+ 		"Các tủ sắt có khe thông gió dọc hành lang đều mở được từ bên trong. Tắt đèn, vào tủ trước khi nó tới sát người.",
+-		"Nó nghe được tiếng chạy. Khi bị phát hiện, chiếu thẳng đèn vào mặt nó rồi bấm R. Tụ điện cần 15 giây để nạp lại.",
++		"Nó nghe được tiếng chạy. Khi bị phát hiện, chiếu thẳng đèn vào mặt nó rồi chạm Chớp. Tụ điện cần 15 giây để nạp lại.",
+ 		"Không đứng lại chờ tiếng chân thứ hai."
+ 	],
+ 	"register":[
