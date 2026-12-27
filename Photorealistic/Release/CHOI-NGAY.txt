@@ -1,0 +1,45 @@
+ĐIỂM DANH    /    CA TRỰC ĐÊM                                  v1.0.0
+HCM-UTE    •    Windows 64-bit    •    Một người chơi    •    Tiếng Việt
+
+02:17. Lớp có 41 sinh viên. Trong sổ vừa xuất hiện dòng thứ 42.
+
+GIỜ TRỰC
+
+Giải nén thư mục rồi mở DiemDanh.exe. Trò chơi chạy ngoại tuyến.
+Chọn Ca trực mới. Qua cổng, rẽ phải về phía chiếc đài trên bàn có đèn
+vàng. Nhìn vào chiếc thẻ và nhấn E. Nếu quên đường, hãy mở Tab.
+
+Có tiếng động bất ngờ, truy đuổi và đèn chớp. Trước khi chơi có thể
+giảm âm lượng, bật Giảm rung và chớp sáng trong Thiết lập. Một số
+thay đổi ánh sáng vẫn còn.
+
+ĐIỀU KHIỂN
+
+  W A S D        Đi lại                 Chuột         Nhìn quanh
+  Shift          Chạy                   Ctrl hoặc C   Cúi và đi nhẹ
+  E              Tương tác, vào/ra tủ   F             Đèn pin
+  R              Chớp đèn tự vệ         Tab           Sơ đồ và băng đã nhặt
+  1–4            Gạt cầu dao            Enter         Xác nhận
+  0–9            Mã cửa                 Backspace     Xóa số
+  Esc            Tạm dừng, quay lại     F11           Toàn màn hình
+
+Chớp đèn vào mặt thứ đang đuổi theo để có thời gian cắt tầm nhìn.
+Đèn cần 15 giây để hồi. Nếu nó đã sát bên, đừng vội mở tủ.
+
+DỮ LIỆU VÀ HỖ TRỢ
+
+Trò chơi tự lưu ở %APPDATA%\HCM-UTE\DiemDanh. Để chơi tiếp, chọn
+Tiếp tục. Ca trực mới sẽ thay mốc cũ sau khi bạn xác nhận.
+
+Ưu tiên Vulkan. Nếu gặp lỗi hiển thị, mở PowerShell trong thư mục game
+và thử lệnh sau. Chế độ này có thể làm thay đổi ánh sáng và sương.
+
+.\DiemDanh.exe --rendering-method gl_compatibility
+
+Bản phát hành chưa ký số. Đối chiếu SHA-256 với SHA256SUMS.txt ở trang
+phát hành. Xem thư mục Credits và Typography để biết nguồn, giấy phép.
+
+https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.0.0
+https://github.com/dangminhtai/diem-danh-hcm-ute/issues
+
+Các nhân vật, biến cố và sơ đồ phòng đều hư cấu. Đây là dự án độc lập.
