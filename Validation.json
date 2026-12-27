@@ -1,0 +1,17 @@
+{
+  "blender": "4.3.2",
+  "expected_meshes": 130,
+  "expected_nodes": 1194,
+  "glb": {
+    "imported_mesh_nodes": 1194,
+    "embedded_textures": 11,
+    "materials": 65,
+    "max_position_error_m": 0
+  },
+  "fbx": {
+    "imported": 130,
+    "issues": [],
+    "missing_images": [],
+    "max_dimension_difference_from_csv_m": 0.0005018005371084655
+  }
+}
