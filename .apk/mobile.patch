@@ -720,7 +720,7 @@
  	await frame(2)
  	place(Vector3(.142,.019,19.471),Vector3(.042,1.534,6.2))
  	await shot("08_Hall",25)
-@@ -192,7 +192,7 @@
+@@ -192,9 +192,11 @@
  var focus_world
  var key_states := []
  
@@ -728,8 +728,12 @@
 +func wait_for(target: String, limit: int=3000) -> bool:
  	for i in range(limit):
  		if g.mode==target:return true
++		# Fixed-FPS headless QA can advance thousands of frames during one disk read.
++		if not render and g.mode=="boot":OS.delay_msec(1)
  		await get_tree().process_frame
-@@ -274,7 +274,7 @@
+ 	return check(false,"timed out waiting for "+target+" from "+str(g.mode))
+ 
+@@ -274,7 +276,7 @@
  	return true
  
  func route() -> void:
@@ -738,7 +742,7 @@
  	await frame(3)
  	check(g.mode=="play" and g.stage==0,"new game at campus")
  	if not await walk(Vector2(-30.63,107.23)):return
-@@ -337,10 +337,10 @@
+@@ -337,10 +339,10 @@
  	print("QA: route simulation ",move_count," movement ticks, ",chase_ticks," close pursuit ticks, ",stun_count," flashes hit, ",caught_count," captures")
  
  func systems() -> void:
@@ -751,7 +755,7 @@
  	await frame(2)
  	g.enemy.spawn(Vector3(0,.014,9.4),false)
  	g.enemy.safe=0.
-@@ -380,24 +380,24 @@
+@@ -380,24 +382,24 @@
  	g.stage=6
  	g.tapes={"tape102":g.code[0],"tape103":g.code[1],"tape106":g.code[2]}
  	g.save_progress()
@@ -780,7 +784,7 @@
  
  func measure(label: String, pos: Vector3, target: Vector3) -> void:
  	place(pos,target)
-@@ -446,13 +446,13 @@
+@@ -446,13 +448,13 @@
  	for preset in ([1,0,2] if case_name=="perf" else [1]):
  		g.settings.detail=preset
  		g.apply_options()
@@ -796,7 +800,7 @@
  		await frame(3)
  		await measure("hall",Vector3(.142,.019,19.471),Vector3(.042,1.534,6.2))
  		g.enemy.spawn(Vector3(.161,.017,9.42),false)
-@@ -466,7 +466,7 @@
+@@ -466,7 +468,7 @@
  	rec.set_recording_active(true)
  	check(not AudioServer.is_bus_mute(0) and g.audio.rain.playing and g.audio.drone.playing and g.audio.danger.playing,"three ambient layers active on sound bus")
  	await get_tree().create_timer(1.0).timeout
@@ -805,7 +809,7 @@
  	await frame(3)
  	place(Vector3(-22.42,.009,106.287),g.world.interact.guard.p)
  	g.simulation_active=true
-@@ -479,7 +479,7 @@
+@@ -479,7 +481,7 @@
  	g.simulation_active=false
  	g.stage=4
  	g.save_progress()
@@ -814,7 +818,7 @@
  	await frame(3)
  	for tape in g.Story.ORDER:
  		g.read(tape)
-@@ -515,7 +515,7 @@
+@@ -515,7 +517,7 @@
  	g.apply_options()
  	g.fade=0.
  	await shot("A_Title",35)
@@ -823,7 +827,7 @@
  	await frame(4)
  	g.interface.hide()
  	place(Vector3(-30.64,.073,123.57),Vector3(-28.21,3.22,110.8))
-@@ -533,7 +533,7 @@
+@@ -533,7 +535,7 @@
  	await shot("F_Steps",19)
  	g.stage=2
  	g.save_progress()
@@ -832,7 +836,7 @@
  	await frame(3)
  	place(Vector3(.113,.014,18.42),Vector3(.206,1.617,4.311))
  	await shot("G_Corridor",22)
-@@ -608,7 +608,7 @@
+@@ -608,7 +610,7 @@
  		if dir.file_exists(stem+ext):dir.remove(stem+ext)
  
  func navigation() -> void:
@@ -841,7 +845,7 @@
  	await frame(3)
  	var gate:Vector3=g.guide.destination(g.world,0,{},g.player.position)
  	check(gate.z<111. and absf(gate.x+30.6)<1.,"guide uses open bay through gate")
-@@ -616,7 +616,7 @@
+@@ -616,7 +618,7 @@
  	check(absf(turn.x)<1. and turn.z>91.,"guide points around fence")
  	g.stage=2
  	g.save_progress()
@@ -850,7 +854,7 @@
  	await frame(3)
  	var cases := [
  		[2,.08,19.3,"register"],[2,-7.,13.4,"register"],[3,-7.1,13.0,"panel"],
-@@ -648,10 +648,12 @@
+@@ -648,10 +650,12 @@
  		e.button_index=button
  		g.input_delay=0.
  		g._input(e)
@@ -863,7 +867,7 @@
  	await frame(7)
  	key(KEY_DOWN)
  	key(KEY_ENTER)
-@@ -671,12 +673,12 @@
+@@ -671,12 +675,12 @@
  	await click_target("reduced")
  	await click_target("guidance")
  	await click_target("difficulty",MOUSE_BUTTON_LEFT,520.)
@@ -878,7 +882,7 @@
  	var motion:=InputEventMouseMotion.new()
  	motion.screen_relative=Vector2(61.,-7.)
  	var old:float=g.player.rotation.y
-@@ -744,16 +746,16 @@
+@@ -744,16 +748,16 @@
  	g.tapes={}
  	if stage>=5:g.tapes={"tape102":g.code[0],"tape103":g.code[1],"tape106":g.code[2]}
  	g.save_progress()
@@ -898,7 +902,7 @@
  	await assume_stage(1)
  	place(Vector3(-.12,1.483,22.85),g.world.interact.entrance.p)
  	key(KEY_E)
-@@ -764,21 +766,21 @@
+@@ -764,21 +768,21 @@
  	check(g.world.cabin_alarm and g.world.readout.text.strip_edges()=="42","unexpected floor")
  	await ride_pose(4.12,"Cab3_Opening")
  	check(g.world.elevator_open>.67 and g.enemy.visible,"opening reveals figure")
@@ -924,7 +928,7 @@
  	check(g.ride.skip and g.ride.time<2.9 and not g.world.outdoor and g.stage==2,"skip still enters corridor")
  
  # Deterministic camera and input beats for --write-movie at 30 FPS.
-@@ -787,7 +789,7 @@
+@@ -787,7 +791,7 @@
  	g.settings.detail=2
  	g.apply_options()
  	await frame(67)
