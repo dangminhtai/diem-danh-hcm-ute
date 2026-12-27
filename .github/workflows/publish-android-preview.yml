@@ -1,0 +1,36 @@
+name: Publish Android preview 1
+on:
+  push:
+    branches: [android-apk]
+    paths: ['.github/workflows/publish-android-preview.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52168956499
+          name: DiemDanh-Android-arm64.apk
+          skip-decompress: true
+          path: incoming
+      - name: Verify original signed APK and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=DiemDanh-Android-arm64.apk
+          cp "$(find incoming -type f -print -quit)" "$apk"
+          echo "15988aaafbb6c48cf3d628d372056359ba105234a0fb60f0b512ed8943406a91  $apk" > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          gh release create v1.0.0-android-preview.1 "$apk" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
+            --target d8cce845ec5968668738ab842c1ec2652bc57347 --prerelease \
+            --title "Điểm Danh · Android ARM64 · Bản thử nghiệm 1" \
+            --notes "Tải **DiemDanh-Android-arm64.apk** bên dưới để cài trên điện thoại Android 7.0 trở lên dùng ARM64. Chơi ngang màn hình. Kéo cần trái để đi, vuốt bên phải để nhìn và chạm Dùng để tương tác.
+
+          Bản thử nghiệm đã ký, chưa kiểm thử trên điện thoại thật. Các bản thử sau có thể dùng khóa ký khác. Gỡ ứng dụng sẽ xóa tiến độ trên máy.
+
+          [Hướng dẫn điều khiển và mã nguồn Android](https://github.com/dangminhtai/diem-danh-hcm-ute/tree/d8cce845ec5968668738ab842c1ec2652bc57347/.apk)"
