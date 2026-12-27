@@ -23,9 +23,17 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_USER_HOME="$HOME/.android" ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           image='system-images;android-34;google_apis;x86_64'
           timeout 180 sdkmanager --install 'emulator' "$image" > sdk.log
           echo no | timeout 30 avdmanager create avd -n phone -k "$image" --device pixel_5
+          if [[ ! -f "$ANDROID_AVD_HOME/phone.ini" ]]; then
+            ini=$(find "$HOME" "$RUNNER_TEMP" -name phone.ini -print -quit)
+            test -n "$ini"
+            export ANDROID_AVD_HOME="$(dirname "$ini")"
+          fi
+          emulator -list-avds
           if [[ ! -w /dev/kvm ]]; then sudo setfacl -m u:"$(id -un)":rw /dev/kvm; fi
           emulator @phone -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -no-metrics -memory 4096 -cores 2 >emulator.log 2>&1 &
           trap 'tail -35 emulator.log; timeout 6 adb logcat -d | grep -Ei "godot|diemdanh|fatal signal|FATAL EXCEPTION" | tail -100 || true; timeout 6 adb emu kill || true' EXIT
