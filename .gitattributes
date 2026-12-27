@@ -1,0 +1,33 @@
+* text=auto eol=lf
+*.gd text diff
+*.gdshader text diff
+*.tscn text
+*.godot text
+*.tres text
+*.uid text
+*.cfg text
+*.import text
+*.py text
+*.csv text
+*.md text
+*.txt text
+*.json text
+*.log text
+*.svg text
+*.ttf binary
+*.glb binary
+*.gltf -text
+*.blend binary
+*.fbx binary
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.ogg binary
+*.wav binary
+*.webp binary
+*.bin binary
+*.glb linguist-generated=true
+*.import linguist-generated=true
+*.uid linguist-generated=true
+Photorealistic/QA/** linguist-generated=true
+Source/kit.py linguist-vendored=true
