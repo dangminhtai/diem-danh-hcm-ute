@@ -1,0 +1,50 @@
+name: Android launch test
+on:
+  push:
+    branches: [android-apk]
+    paths: ['.github/workflows/android-startup.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  launch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Get original Android preview
+        run: |
+          curl -fLsS --retry 2 'https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.0-android-preview.1/DiemDanh-Android-arm64.apk' -o test.apk
+          echo '15988aaafbb6c48cf3d628d372056359ba105234a0fb60f0b512ed8943406a91  test.apk' | sha256sum -c -
+      - name: Install APK and launch game on clean Android 14
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          image='system-images;android-34;google_apis;x86_64'
+          sdkmanager --install 'emulator' "$image" >/dev/null
+          echo no | avdmanager create avd -n phone -k "$image" --device pixel_5
+          if [[ ! -w /dev/kvm ]]; then sudo setfacl -m u:"$(id -un)":rw /dev/kvm; fi
+          emulator @phone -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 2 >emulator.log 2>&1 &
+          trap 'tail -20 emulator.log; adb logcat -d | grep -Ei "godot|diemdanh|fatal signal|FATAL EXCEPTION" | tail -100 || true; adb emu kill || true' EXIT
+          timeout 180 bash -c 'adb wait-for-device; until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          adb shell getprop ro.product.cpu.abilist
+          adb shell input keyevent 82
+          adb shell wm size 540x960
+          adb shell wm density 240
+          adb install test.apk
+          app=com.dangminhtai.diemdanh.preview
+          adb logcat -c
+          component=$(adb shell cmd package resolve-activity --brief "$app" | tail -1 | tr -d '\r')
+          adb shell am start -W -n "$component"
+          for i in 1 2 3 4 5 6; do
+            sleep 7
+            echo "Elapsed $SECONDS s"
+            adb shell pidof "$app"
+            adb exec-out screencap -p > "frame$i.png"
+            if [[ "$i" == 3 ]]; then adb shell input tap 156 325; fi
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: launch-frames
+          path: frame*.png
+          retention-days: 3
