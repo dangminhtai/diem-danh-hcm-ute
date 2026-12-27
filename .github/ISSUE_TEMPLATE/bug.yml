@@ -1,0 +1,55 @@
+name: Báo lỗi game
+description: Ghi lại lỗi khi chơi Điểm Danh hoặc khi mở dự án Godot.
+title: "[Lỗi] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Cảm ơn bạn đã báo lỗi. Đây là trang công khai. Hãy che tên tài khoản, đường dẫn cá nhân và thông tin riêng trong ảnh hoặc nhật ký trước khi gửi. Nếu tiết lộ kết thúc, hãy đánh dấu spoiler ở tiêu đề.
+  - type: input
+    id: build
+    attributes:
+      label: Bản game
+      placeholder: 1.0.0, Windows x64, ZIP hoặc EXE
+    validations:
+      required: true
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Ảnh hưởng
+      options:
+        - Không mở được game hoặc game bị thoát
+        - Mất tiến độ hoặc không thể chơi tiếp
+        - Vẫn chơi được nhưng một chức năng bị lỗi
+        - Hình ảnh, âm thanh hoặc chữ hiển thị sai
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Các bước tái hiện
+      description: Ghi địa điểm trong game, độ khó, mục tiêu hiện tại và thao tác đã làm.
+      placeholder: |
+        1. Chọn Ca trực mới ở mức Sinh tồn.
+        2. Đi đến ...
+        3. Nhấn ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Bạn mong đợi điều gì?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Chuyện gì thực sự xảy ra?
+      description: Ghi lỗi hiển thị và tần suất gặp lại. Có thể đính kèm ảnh chụp màn hình đã che thông tin cá nhân.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Máy và thiết lập
+      placeholder: Windows 11, GPU, độ phân giải, mức đồ họa, Vulkan hoặc OpenGL
