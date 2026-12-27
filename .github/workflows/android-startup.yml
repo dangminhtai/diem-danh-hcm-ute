@@ -11,37 +11,63 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - name: Get original Android preview
-        run: |
-          curl -fLsS --retry 2 'https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.0-android-preview.1/DiemDanh-Android-arm64.apk' -o test.apk
-          echo '15988aaafbb6c48cf3d628d372056359ba105234a0fb60f0b512ed8943406a91  test.apk' | sha256sum -c -
+      - name: Get signed Preview 2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52172469906
+          name: DiemDanh-Android-arm64.apk
+          skip-decompress: true
+          path: incoming
       - name: Install APK and launch game on clean Android 14
         run: |
           set -euo pipefail
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           image='system-images;android-34;google_apis;x86_64'
-          sdkmanager --install 'emulator' "$image" >/dev/null
-          echo no | avdmanager create avd -n phone -k "$image" --device pixel_5
+          timeout 180 sdkmanager --install 'emulator' "$image" > sdk.log
+          echo no | timeout 30 avdmanager create avd -n phone -k "$image" --device pixel_5
           if [[ ! -w /dev/kvm ]]; then sudo setfacl -m u:"$(id -un)":rw /dev/kvm; fi
-          emulator @phone -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 2 >emulator.log 2>&1 &
-          trap 'tail -20 emulator.log; adb logcat -d | grep -Ei "godot|diemdanh|fatal signal|FATAL EXCEPTION" | tail -100 || true; adb emu kill || true' EXIT
-          timeout 180 bash -c 'adb wait-for-device; until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          emulator @phone -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -no-metrics -memory 4096 -cores 2 >emulator.log 2>&1 &
+          trap 'tail -35 emulator.log; timeout 6 adb logcat -d | grep -Ei "godot|diemdanh|fatal signal|FATAL EXCEPTION" | tail -100 || true; timeout 6 adb emu kill || true' EXIT
+          vm=$!
+          adb start-server
+          for i in {1..75}; do
+            kill -0 "$vm" || exit 1
+            if timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+            sleep 2
+          done
+          adb shell getprop sys.boot_completed | grep -q 1
           adb shell getprop ro.product.cpu.abilist
           adb shell input keyevent 82
           adb shell wm size 540x960
           adb shell wm density 240
-          adb install test.apk
-          app=com.dangminhtai.diemdanh.preview
+          cp "$(find incoming -type f -print -quit)" test.apk
+          timeout 90 adb install test.apk
+          app=com.dangminhtai.diemdanh.preview2
           adb logcat -c
           component=$(adb shell cmd package resolve-activity --brief "$app" | tail -1 | tr -d '\r')
-          adb shell am start -W -n "$component"
-          for i in 1 2 3 4 5 6; do
-            sleep 7
-            echo "Elapsed $SECONDS s"
-            adb shell pidof "$app"
-            adb exec-out screencap -p > "frame$i.png"
-            if [[ "$i" == 3 ]]; then adb shell input tap 156 325; fi
+          timeout 45 adb shell am start -W -n "$component"
+          SECONDS=0
+          for i in {1..12}; do
+            sleep 2
+            adb logcat -d -s godot:I > game.log
+            if grep -q DD_TITLE game.log; then break; fi
           done
+          sleep 3
+          adb exec-out screencap -p > frame-menu.png
+          adb shell input tap 146 325
+          for i in {1..25}; do
+            sleep 3
+            adb shell pidof "$app"
+            adb logcat -d -s godot:I > game.log
+            if grep -q DD_PLAY game.log; then break; fi
+            if [[ "$i" == 4 ]] && ! grep -q DD_LOAD game.log; then adb shell input tap 146 325; fi
+          done
+          sleep 4
+          adb exec-out screencap -p > frame-play.png
+          cat game.log | tail -70
+          grep -F DD_PLAY game.log
+          if grep -E 'SCRIPT ERROR:|FATAL EXCEPTION' game.log; then exit 1; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
