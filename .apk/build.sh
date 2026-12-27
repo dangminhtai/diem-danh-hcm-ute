@@ -38,8 +38,8 @@ run_game() {
   if grep -E 'SCRIPT ERROR:|^ERROR:' "$work/godot.log"; then exit 1; fi
 }
 run_game --import
-for suite in storage navigation controls; do
-  run_game --quit-after 2400 -- "--qa=$suite"
+for suite in storage navigation controls systems route resume; do
+  run_game --fixed-fps 60 --quit-after 30000 -- "--qa=$suite"
   grep -E "QA: FINISH $suite PASSES [1-9][0-9]* FAILURES 0" "$work/godot.log"
 done
 run_game --script res://touch_test.gd
@@ -59,9 +59,18 @@ fi
 apk="$work/DiemDanh-Android-arm64.apk"
 run_game --export-release Android "$apk"
 "$tools" verify --verbose --print-certs "$apk"
-"$(dirname "$tools")/aapt" dump badging "$apk" > "$work/badging"
-grep -F "package: name='com.dangminhtai.diemdanh.preview'" "$work/badging"
-grep -F "native-code: 'arm64-v8a'" "$work/badging"
+# Godot writes Vulkan uses-feature flags as strings. Legacy aapt badging expects
+# integers there. Read the binary manifest with aapt2 and verify the actual ABI files.
+"$(dirname "$tools")/aapt2" dump xmltree "$apk" --file AndroidManifest.xml > "$work/manifest"
+grep -F 'package="com.dangminhtai.diemdanh.preview"' "$work/manifest"
+grep -E 'minSdkVersion|targetSdkVersion|android.hardware.vulkan|android:required' "$work/manifest"
+unzip -Z1 "$apk" > "$work/entries"
+grep -Fx 'lib/arm64-v8a/libgodot_android.so' "$work/entries"
+test "$(awk -F/ '/^lib\// { print $2 }' "$work/entries" | sort -u)" = arm64-v8a
+grep -F 'assets/project.binary' "$work/entries"
+grep -F 'assets/Models/Campus.json' "$work/entries"
+grep -F 'assets/Models/A11.json' "$work/entries"
+grep -F 'assets/Scripts/touch.gd' "$work/entries"
 unzip -tq "$apk"
 sha256sum "$apk"
 cp "$apk" dist/
