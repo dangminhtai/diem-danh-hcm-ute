@@ -1,0 +1,104 @@
+HCM-UTE    /    01 VÕ VĂN NGÂN
+Bộ mô hình môi trường cho game trên Windows
+27.12.2026   •   Blender 4.3.2   •   Đơn vị mét
+
+MỞ NHANH
+
+1. Giải nén cả gói. Giữ FBX và Textures cạnh nhau.
+2. Mở HCM_UTE.blend để xem và chỉnh cảnh. Các texture đã nằm trong tệp.
+   Không cần cài thêm addon hay cho phép chạy mã khi mở.
+3. Mở Danh_muc.html bằng trình duyệt để tìm mẫu theo mã, chọn khu, xem
+   vị trí, kích thước, số tam giác và đường dẫn FBX. Dùng ngoại tuyến.
+4. Thư mục Views có 10 ảnh đã render. Để đổi góc trong Blender, chọn
+   camera trong bộ sưu tập 99 rồi nhấn Ctrl + Num 0. Nhấn Num 0 để
+   thoát góc camera. Nhấn Home để thấy toàn cảnh, Num . để xem vật đã chọn.
+5. Máy có ít VRAM nên bắt đầu với Solid và chỉ hiện các khu đang sửa.
+   Alt + Z bật/tắt X-Ray. Shift + dấu huyền mở Walk Navigation trong
+   cấu hình Blender mặc định. Chưa có va chạm hoặc nhân vật điều khiển.
+
+CẤU TRÚC
+
+130 mẫu lưới, 1.194 vật thể lưới trong cảnh. Xe, cây, bàn và các mẫu
+lặp lại dùng chung mesh. Các màu xe tách riêng. Kích thước có trong
+Assets.csv. Layout.csv ghi gốc, góc quay trục Z theo độ và tỷ lệ của
+từng vật thể trong hệ Blender, có gốc gần tâm A1, +Z hướng lên, +Y đi
+từ sân trước về phía thư viện. Không dùng các tọa độ này làm GPS.
+
+• Đổi một mẫu bằng Edit Mode để sửa các bản dùng chung. Muốn chỉnh
+  riêng, vào Object > Relations > Make Single User > Object & Data.
+• Mỗi mẫu tòa nhà gộp nhiều phần hình học. Rê chuột lên một phần rồi
+  nhấn L trong Edit Mode, P > Selection để tách riêng. Có thể chọn
+  theo vật liệu. Chữ và biểu trưng đều là lưới, không cần cài phông.
+• Các mẫu gốc đã được đánh dấu Asset. Ở Asset Browser, dùng Current
+  File hoặc thêm thư mục chứa .blend vào Asset Libraries. Nếu cần
+  một tài sản đúng gốc cục bộ, lấy tệp trong FBX.
+• Ví dụ, Gate_Main_01 là cổng, A1_ThapTrungTam là tháp, A11_Tay
+  có phòng mẫu ở tầng dưới. Tắt nhóm 15 nếu chỉ cần ngoại thất.
+  Các tệp Pho_* và nhóm 16–18 chứa quán và đồ dùng minh họa.
+
+ĐƯA SANG UE5
+
+HCM_UTE.glb chứa toàn cảnh và texture, giữ quan hệ dùng chung mesh.
+Chọn chế độ nhập cảnh nếu công cụ nhập glTF của bản UE đang dùng có
+hỗ trợ. Với từng mô hình, dùng FBX/<mã>.fbx, ví dụ Gate_Main_01.fbx.
+Giữ nguyên Textures, kiểm tra lại vật liệu nếu đổi máy. Mỗi FBX đưa
+mẫu về gốc cục bộ, bỏ scale và rotation đặt trong cảnh. Các mảng nền
+toàn khu vẫn dùng gốc ở A1 để có thể ghép lại. Không thả tất cả FBX
+tại cùng một điểm rồi kỳ vọng chúng ở đúng vị trí.
+
+Để thử trước, nhập cổng và kiểm tra bề rộng tổng có lối phụ khoảng
+1.639 cm (16,39 m). Không nhân thêm 100 lần nếu trình nhập đã đổi
+đơn vị. Tạo va chạm hộp riêng cho trụ cổng, dầm, tường và sàn. Một
+khối lồi bao trọn cổng sẽ chặn lối đi. Dùng lại mesh cho cây và xe.
+Thiết lập LOD, culling, vật liệu hai mặt cho cờ/lá nếu cần, kiểm tra
+UV ánh sáng và tối ưu vật liệu trước khi đo FPS. UV0 lặp theo mét
+dùng cho bề mặt. Chưa làm UV lightmap riêng, LOD, rig, gameplay,
+collision, Nanite, âm thanh hay đóng gói bản chạy .exe. Chưa thử
+trong UE5 hoặc trên GPU Windows của anh.
+
+ĐỘ SÁT THỰC TẾ
+
+Đây là cảnh low-poly phục vụ dựng game, giới hạn tại cơ sở 01 Võ Văn
+Ngân và một đoạn phố. Cổng chính, tháp A1, cánh nhà, sân trước và
+một phần khu F có ảnh tham chiếu rõ nhất. Phần lớn nhà còn lại là
+vỏ ngoại thất. Phòng A11, cửa hàng, xe và nội thất là mẫu sáng tác.
+Sáu kiểu mặt tiền quán được lặp lại để tạo đoạn phố. Tên, biển hiệu,
+giờ hoạt động, số tuyến xe và vị trí quán không đại diện địa chỉ thật.
+
+Sơ đồ có niên đại khác nhau. Cổng dựa trên ảnh năm 2026. Mẫu lát
+sân gợi lại dịp kỷ niệm 60 năm. Chữ trên nóc tháp được phỏng theo
+tên mới. Ký túc xá dựa theo sơ đồ cũ. Không dùng cảnh này để chỉ đường.
+Chưa xác minh từng phòng, tầng, nội thất, kiến trúc mặt khuất hoặc
+mọi thay đổi mới tại trường. Không có video liên tục kèm thước chuẩn
+để khớp camera và đo đạc. Không có sai số thực địa đáng tin cậy.
+
+Tỷ lệ bố cục ban đầu khoảng 0,875 m trên một pixel sơ đồ M01 ở bản
+718 × 768. Ước lượng từ đường bao thô 213.917 pixel vuông và diện tích
+quy hoạch 163.794,3 m². Sau đó nắn các trục, khoảng trống và nhịp nhà
+để dễ dùng trong game. Cổng cao khoảng 9,22 m gồm cờ, tháp cao khoảng
+49,19 m gồm biển chữ trong mô hình. Đây chỉ là kích thước thiết kế.
+
+Evidence.md liệt kê từng vật thể và nguồn suy luận. Estimated nghĩa
+là có căn cứ về hình ảnh hoặc bố cục, guessed nghĩa là sáng tác hay
+chưa kiểm chứng. Không vật thể nào được gắn nhãn đo thực địa.
+Validation.json chỉ so tệp xuất với mô hình, không đo sai số ngoài đời.
+Xem NGUON.md để mở các ảnh, sơ đồ đối chiếu và tài liệu tham khảo.
+
+TÁI DỰNG TỪ MÃ NGUỒN
+
+Có thể bỏ qua phần này nếu chỉ muốn mở .blend. Dùng một cửa sổ dòng
+lệnh trong thư mục vừa giải nén với lệnh blender trỏ tới Blender 4.3.2.
+Không chạy build.py trong cảnh đang chỉnh. Mã khởi tạo một cảnh trống.
+Lệnh đầu tạo thư mục Rebuilt riêng. Dùng thư mục mới nếu đã có bản sửa.
+
+blender -b --factory-startup --python-exit-code 1 -P Source/build.py
+blender -b Rebuilt/HCM_UTE.blend --python-exit-code 1 -P Source/export.py
+blender -b Rebuilt/HCM_UTE.blend --python-exit-code 1 -P Source/views.py -- 1344 880 24 01 02 03 04
+
+Để kiểm tra gói hiện tại, lệnh sau ghi lại Validation.json.
+blender -b --factory-startup --python-exit-code 1 -P Source/check_exports.py
+
+Source/kit.py thuộc TiElixir/blender-anything, kèm giấy phép MIT.
+Phông DejaVu đi kèm giấy phép. Các mô hình tự dựng bằng mã, không
+nhập mesh từ thư viện. Không kèm ảnh báo chí, mô hình của bên khác
+hoặc tài nguyên từ game có sẵn.
