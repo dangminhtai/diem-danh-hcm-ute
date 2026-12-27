@@ -1,0 +1,66 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded A11 — 156 colliders, 16 interactions, 50 materials
+QA: begin route on headless
+Loaded Campus — 194 colliders, 3 interactions, 59 materials
+QA: PASS new game at campus
+QA: at guard position (-22.33987, -0.008506, 106.0785) target guard hunter (0.0, 0.0, 0.0) state silent
+QA: PASS walk to and aim at guard
+QA: PASS card registered
+QA: at entrance position (-0.066666, 1.454983, 22.82534) target entrance hunter (0.381, 0.16, 64.96) state apparition
+QA: PASS walk to and aim at entrance
+QA: PASS climbed A1 entrance stairs
+Loaded A11 — 156 colliders, 16 interactions, 50 materials
+QA: PASS entered hallway
+QA: at register position (-7.115054, -0.004016, 13.14813) target register hunter (0.18, 0.008, 11.35) state apparition
+QA: PASS walk to and aim at register
+QA: PASS register read
+QA: at panel position (7.165067, -0.004007, 2.534912) target panel hunter (0.103, 0.015, -5.33) state apparition
+QA: PASS walk to and aim at panel
+QA: PASS opened switch puzzle
+QA: PASS incorrect switch order rejected
+QA: PASS power restored, pursuer active
+QA: at tape103 position (-7.012276, -0.004006, 3.08) target tape103 hunter (0.346709, -0.002162, -15.09892) state roam
+QA: PASS walk to and aim at tape103
+QA: PASS acquired tape103
+QA: at tape102 position (7.158083, -0.004006, 13.16841) target tape102 hunter (-0.523989, -0.002162, -7.349842) state roam
+QA: PASS walk to and aim at tape102
+QA: PASS acquired tape102
+QA: at evidence102 position (6.243529, -0.004006, 17.88602) target evidence102 hunter (0.729548, -0.002163, -4.460644) state search
+QA: PASS walk to and aim at evidence102
+QA: PASS acquired evidence102
+QA: at hide_5 position (0.553577, -0.020364, 5.189653) target hide_5 hunter (1.109999, -0.002183, 2.942709) state stunned
+QA: PASS walk to and aim at hide_5
+QA: PASS break line of sight inside a locker
+QA: hiding ends, hunter (-0.40996, -0.002183, 12.31188) state roam charge 1.0
+QA: at evidence105 position (-7.280214, -0.004006, -7.370004) target evidence105 hunter (-1.55, -0.002163, 0.286969) state search
+QA: PASS walk to and aim at evidence105
+QA: PASS acquired evidence105
+QA: at hide_-5 position (-0.519398, -0.004007, -5.014097) target hide_-5 hunter (-2.68995, -0.002203, -4.647791) state pursuit
+QA: PASS walk to and aim at hide_-5
+QA: PASS break line of sight inside a locker
+QA: hiding ends, hunter (-0.414206, -0.002183, 9.258506) state roam charge 0.99999999999998
+QA: at tape106 position (7.10512, -0.004006, -6.99) target tape106 hunter (-0.41, -0.002183, 12.23759) state roam
+QA: PASS walk to and aim at tape106
+QA: PASS acquired tape106
+QA: at evidence108 position (7.158856, -0.004007, -17.21814) target evidence108 hunter (0.350566, -0.002182, 8.056691) state roam
+QA: PASS walk to and aim at evidence108
+QA: PASS acquired evidence108
+QA: PASS inventory complete
+QA: PASS locked door blocks navigation
+QA: at keypad position (-0.568584, -0.004007, -11.5815) target keypad hunter (-0.316974, -0.002162, 12.00172) state roam
+QA: PASS walk to and aim at keypad
+QA: PASS keypad available
+QA: PASS bad code rejected
+QA: PASS correct generated code opens door
+QA: at deck position (-7.029276, -0.004007, -15.50652) target deck hunter (-0.06687, -0.002162, 14.70508) state roam
+QA: PASS walk to and aim at deck
+QA: PASS choose broadcast ending
+QA: PASS final chase after restoring name
+QA: at lift position (-0.03, -0.004006, 20.35406) target lift hunter (-0.03, -0.002183, 5.239573) state pursuit
+QA: PASS walk to and aim at lift
+Loaded Campus — 194 colliders, 3 interactions, 59 materials
+QA: PASS return to campus
+QA: PASS escaped on foot with all evidence
+QA: route simulation 6304 movement ticks, 92 close pursuit ticks, 1 flashes hit, 0 captures
+QA: FINISH route PASSES 40 FAILURES 0

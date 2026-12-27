@@ -1,0 +1,20 @@
+{
+  "case": "resume",
+  "checks": [
+    [
+      "persisted checkpoint reloaded",
+      true
+    ],
+    [
+      "tape state across processes",
+      true
+    ],
+    [
+      "evidence and ending across processes",
+      true
+    ]
+  ],
+  "errors": [],
+  "failures": 0,
+  "passes": 3
+}

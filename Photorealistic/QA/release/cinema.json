@@ -1,0 +1,40 @@
+{
+  "case": "cinema",
+  "checks": [
+    [
+      "board lift via badge reader",
+      true
+    ],
+    [
+      "closed doors lead to real hallway",
+      true
+    ],
+    [
+      "unexpected floor",
+      true
+    ],
+    [
+      "opening reveals figure",
+      true
+    ],
+    [
+      "return to first person",
+      true
+    ],
+    [
+      "return ride",
+      true
+    ],
+    [
+      "return to exterior",
+      true
+    ],
+    [
+      "skip still enters corridor",
+      true
+    ]
+  ],
+  "errors": [],
+  "failures": 0,
+  "passes": 8
+}

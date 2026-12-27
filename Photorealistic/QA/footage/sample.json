@@ -1,0 +1,28 @@
+{
+  "case": "sample",
+  "checks": [
+    [
+      "shot of guard card",
+      true
+    ],
+    [
+      "shot of boarding cabin",
+      true
+    ],
+    [
+      "shot of successful breakers",
+      true
+    ],
+    [
+      "shot of advancing pursuer",
+      true
+    ],
+    [
+      "shot of stun",
+      true
+    ]
+  ],
+  "errors": [],
+  "failures": 0,
+  "passes": 5
+}

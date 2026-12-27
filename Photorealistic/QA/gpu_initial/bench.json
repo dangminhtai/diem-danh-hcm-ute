@@ -1,0 +1,81 @@
+{
+  "case": "bench",
+  "checks": [
+    [
+      "timed 1_gate",
+      true
+    ],
+    [
+      "timed 1_yard",
+      true
+    ],
+    [
+      "timed 1_hall",
+      true
+    ],
+    [
+      "timed 1_pursuit",
+      true
+    ]
+  ],
+  "errors": [],
+  "failures": 0,
+  "metrics": {
+    "1_gate": {
+      "cpu_median_ms": 2.01,
+      "frames": 135,
+      "gpu_median_ms": 5.15,
+      "gpu_p95_ms": 5.39,
+      "max_ms": 50.49,
+      "mean_draw_calls": 795,
+      "mean_fps": 20.0,
+      "mean_primitives": 858836,
+      "median_ms": 49.99,
+      "p95_ms": 50.32,
+      "vram_MiB": 465
+    },
+    "1_hall": {
+      "cpu_median_ms": 5.47,
+      "frames": 135,
+      "gpu_median_ms": 5.76,
+      "gpu_p95_ms": 5.97,
+      "max_ms": 52.78,
+      "mean_draw_calls": 3369,
+      "mean_fps": 20.0,
+      "mean_primitives": 1432835,
+      "median_ms": 50.02,
+      "p95_ms": 50.31,
+      "vram_MiB": 458
+    },
+    "1_pursuit": {
+      "cpu_median_ms": 6.59,
+      "frames": 135,
+      "gpu_median_ms": 5.89,
+      "gpu_p95_ms": 6.1,
+      "max_ms": 50.66,
+      "mean_draw_calls": 3883,
+      "mean_fps": 20.0,
+      "mean_primitives": 1713053,
+      "median_ms": 50.0,
+      "p95_ms": 50.38,
+      "vram_MiB": 461
+    },
+    "1_yard": {
+      "cpu_median_ms": 2.16,
+      "frames": 135,
+      "gpu_median_ms": 5.02,
+      "gpu_p95_ms": 5.26,
+      "max_ms": 50.46,
+      "mean_draw_calls": 812,
+      "mean_fps": 20.0,
+      "mean_primitives": 798222,
+      "median_ms": 50.02,
+      "p95_ms": 50.3,
+      "vram_MiB": 465
+    },
+    "adapter": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+    "renderer": "forward_plus",
+    "window": "(1440, 810)"
+  },
+  "passes": 4
+}

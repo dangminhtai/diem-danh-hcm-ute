@@ -1,0 +1,51 @@
+{
+  "case": "sample",
+  "checks": [
+    [
+      "shot of guard card",
+      true
+    ],
+    [
+      "shot of boarding cabin",
+      true
+    ],
+    [
+      "shot of successful breakers",
+      true
+    ],
+    [
+      "shot of advancing pursuer",
+      true
+    ],
+    [
+      "shot of stun",
+      true
+    ]
+  ],
+  "errors": [],
+  "failures": 0,
+  "passes": 5,
+  "streams": [
+    {
+      "codec_name": "h264",
+      "codec_type": "video",
+      "width": 1440,
+      "height": 810,
+      "r_frame_rate": "30/1",
+      "duration": "28.200000",
+      "nb_frames": "846"
+    },
+    {
+      "codec_name": "aac",
+      "codec_type": "audio",
+      "sample_rate": "48000",
+      "channels": 2,
+      "r_frame_rate": "0/0",
+      "duration": "28.202000",
+      "nb_frames": "1323"
+    }
+  ],
+  "bytes": 33168470,
+  "sha256_exe": "e61a9cfb88b032449b181127a956527d2be2501552cc846b25114f08d782592c",
+  "sha256_clip": "964eceafebad0b2695c5e1bf1d0d94c91ab8880da7d241ae4e4884f64f1ac830"
+}

@@ -1,0 +1,49 @@
+{
+  "case": "soundcheck",
+  "checks": [
+    [
+      "three ambient layers active on sound bus",
+      true
+    ],
+    [
+      "starts recording tape102",
+      true
+    ],
+    [
+      "stops tape102",
+      true
+    ],
+    [
+      "starts recording tape103",
+      true
+    ],
+    [
+      "stops tape103",
+      true
+    ],
+    [
+      "starts recording tape106",
+      true
+    ],
+    [
+      "stops tape106",
+      true
+    ],
+    [
+      "chase reaches the attack with audio on",
+      true
+    ],
+    [
+      "game-only stereo output recorded",
+      true
+    ]
+  ],
+  "errors": [],
+  "failures": 0,
+  "metrics": {
+    "rate": 44100,
+    "recorded_s": 11.8886167800454,
+    "stereo": true
+  },
+  "passes": 9
+}

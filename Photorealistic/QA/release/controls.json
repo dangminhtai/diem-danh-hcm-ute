@@ -1,0 +1,104 @@
+{
+  "case": "controls",
+  "checks": [
+    [
+      "keyboard menu navigation",
+      true
+    ],
+    [
+      "credits reached via controls",
+      true
+    ],
+    [
+      "credits returns to controls",
+      true
+    ],
+    [
+      "mouse selection",
+      true
+    ],
+    [
+      "volume adjustment with pointer",
+      true
+    ],
+    [
+      "volume adjustment with arrows",
+      true
+    ],
+    [
+      "reduced effects, guidance and hard difficulty",
+      true
+    ],
+    [
+      "settings saved on close",
+      true
+    ],
+    [
+      "start game from title button",
+      true
+    ],
+    [
+      "mouse look",
+      true
+    ],
+    [
+      "flashlight toggle",
+      true
+    ],
+    [
+      "right mouse flash",
+      true
+    ],
+    [
+      "sprint consumes stamina",
+      true
+    ],
+    [
+      "crouching overrides sprint and lowers view",
+      true
+    ],
+    [
+      "left mouse physical interaction",
+      true
+    ],
+    [
+      "journal opens",
+      true
+    ],
+    [
+      "journal returns to pause",
+      true
+    ],
+    [
+      "overwriting progress requires confirmation",
+      true
+    ],
+    [
+      "cancel overwrite and resume",
+      true
+    ],
+    [
+      "lab display reacts to missing recording",
+      true
+    ],
+    [
+      "replay tape 103 from journal",
+      true
+    ],
+    [
+      "return to full journal after replay",
+      true
+    ],
+    [
+      "frame rate hotkey",
+      true
+    ],
+    [
+      "fullscreen preference hotkey persisted in QA slot",
+      true
+    ]
+  ],
+  "errors": [],
+  "failures": 0,
+  "passes": 24
+}

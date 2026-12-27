@@ -1,0 +1,39 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 610.47 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3050 Ti Laptop GPU
+
+WARNING: Screen-space AA is only available when using the Forward+ or Mobile renderer.
+   at: viewport_set_screen_space_aa (servers/rendering/renderer_viewport.cpp:1463)
+Loaded A11 — 156 colliders, 16 interactions, 50 materials
+QA: begin review on Windows
+QA: capture 01_Menu 0 (1280, 720)
+QA: capture 02_Controls 0 (1280, 720)
+QA: capture 03_Settings 0 (1280, 720)
+Loaded Campus — 194 colliders, 3 interactions, 59 materials
+QA: capture 04_Entrance 0 (1280, 720)
+QA: capture 05_Guard 0 (1280, 720)
+QA: PASS guard interaction
+QA: capture 06_Note 0 (1280, 720)
+QA: capture 07_JournalOut 0 (1280, 720)
+Loaded A11 — 156 colliders, 16 interactions, 50 materials
+QA: capture 08_Hall 0 (1280, 720)
+QA: capture 09_Paused 0 (1280, 720)
+QA: capture 10_Journal 0 (1280, 720)
+QA: capture 11_Register 0 (1280, 720)
+QA: PASS register interaction
+QA: PASS breaker interaction
+QA: capture 12_Panel 0 (1280, 720)
+QA: PASS breaker resolved
+QA: capture 13_Caller 0 (1280, 720)
+QA: PASS locker
+QA: capture 14_Hide 0 (1280, 720)
+QA: PASS read tape102
+QA: capture 15_Tape 0 (1280, 720)
+QA: PASS read tape103
+QA: PASS read tape106
+QA: PASS keypad interaction
+QA: capture 16_Keypad 0 (1280, 720)
+QA: PASS unlock room
+QA: PASS deck interaction
+QA: capture 17_Decision 0 (1280, 720)
+QA: capture 18_Ending 0 (1280, 720)
+QA: FINISH review PASSES 11 FAILURES 0

@@ -1,0 +1,107 @@
+{
+  "exe": "DiemDanh.exe",
+  "sha256": "e61a9cfb88b032449b181127a956527d2be2501552cc846b25114f08d782592c",
+  "bytes": 258559048,
+  "cases": {
+    "storage": {
+      "result": "PASS",
+      "return": 0,
+      "elapsed_s": 1.88,
+      "checks": 16,
+      "failures": 0,
+      "errors": [],
+      "warnings": []
+    },
+    "navigation": {
+      "result": "PASS",
+      "return": 0,
+      "elapsed_s": 0.73,
+      "checks": 14,
+      "failures": 0,
+      "errors": [],
+      "warnings": []
+    },
+    "systems": {
+      "result": "PASS",
+      "return": 0,
+      "elapsed_s": 1.11,
+      "checks": 14,
+      "failures": 0,
+      "errors": [],
+      "warnings": []
+    },
+    "route": {
+      "result": "PASS",
+      "return": 0,
+      "elapsed_s": 4.44,
+      "checks": 40,
+      "failures": 0,
+      "errors": [],
+      "warnings": []
+    },
+    "resume": {
+      "result": "PASS",
+      "return": 0,
+      "elapsed_s": 0.56,
+      "checks": 3,
+      "failures": 0,
+      "errors": [],
+      "warnings": []
+    },
+    "controls": {
+      "result": "PASS",
+      "return": 0,
+      "elapsed_s": 11.53,
+      "checks": 24,
+      "failures": 0,
+      "errors": [],
+      "warnings": []
+    },
+    "review": {
+      "result": "PASS",
+      "return": 0,
+      "elapsed_s": 26.2,
+      "checks": 11,
+      "failures": 0,
+      "errors": [],
+      "warnings": []
+    },
+    "graphics": {
+      "result": "PASS",
+      "return": 0,
+      "elapsed_s": 45.42,
+      "checks": 5,
+      "failures": 0,
+      "errors": [],
+      "warnings": []
+    },
+    "cinema": {
+      "result": "PASS",
+      "return": 0,
+      "elapsed_s": 14.75,
+      "checks": 8,
+      "failures": 0,
+      "errors": [],
+      "warnings": []
+    },
+    "soundcheck": {
+      "result": "PASS",
+      "return": 0,
+      "elapsed_s": 15.58,
+      "checks": 9,
+      "failures": 0,
+      "errors": [],
+      "warnings": []
+    },
+    "perf": {
+      "result": "PASS",
+      "return": 0,
+      "elapsed_s": 90.72,
+      "checks": 12,
+      "failures": 0,
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "standalone_copy": true
+}

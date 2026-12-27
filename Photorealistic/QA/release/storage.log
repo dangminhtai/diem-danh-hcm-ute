@@ -1,0 +1,21 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded A11 — 156 colliders, 16 interactions, 50 materials
+QA: begin storage on headless
+QA: PASS test saves isolated from player
+QA: PASS settings-only file written and reopened
+QA: PASS settings read even before new game
+QA: PASS first checkpoint written
+QA: PASS next checkpoint and backup written
+QA: PASS normal save read-back
+QA: PASS missing code recovers previous checkpoint
+QA: PASS recovered checkpoint written and read
+QA: PASS good backup preserved after recovery
+QA: PASS invalid checkpoint rejected { "stage": 9 }
+QA: PASS invalid checkpoint rejected { "stage": 2, "code": "132", "docs": [], "tapes": {  } }
+QA: PASS invalid checkpoint rejected { "stage": 5, "code": "312", "docs": {  }, "tapes": {  } }
+QA: PASS invalid checkpoint rejected { "stage": 4, "code": "312", "docs": {  }, "tapes": { "tape103": "2" } }
+QA: PASS invalid checkpoint rejected { "stage": 3, "code": "112", "docs": {  }, "tapes": {  } }
+QA: PASS invalid checkpoint rejected { "stage": 1, "code": "-72", "docs": {  }, "tapes": {  } }
+QA: PASS invalid checkpoint rejected { "stage": 7, "code": "123", "docs": {  }, "tapes": { "tape102": "1", "tape103": "2", "tape106": "3" }, "restored": true }
+QA: FINISH storage PASSES 16 FAILURES 0

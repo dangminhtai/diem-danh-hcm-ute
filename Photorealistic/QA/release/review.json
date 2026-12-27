@@ -1,0 +1,52 @@
+{
+  "case": "review",
+  "checks": [
+    [
+      "guard interaction",
+      true
+    ],
+    [
+      "register interaction",
+      true
+    ],
+    [
+      "breaker interaction",
+      true
+    ],
+    [
+      "breaker resolved",
+      true
+    ],
+    [
+      "locker",
+      true
+    ],
+    [
+      "read tape102",
+      true
+    ],
+    [
+      "read tape103",
+      true
+    ],
+    [
+      "read tape106",
+      true
+    ],
+    [
+      "keypad interaction",
+      true
+    ],
+    [
+      "unlock room",
+      true
+    ],
+    [
+      "deck interaction",
+      true
+    ]
+  ],
+  "errors": [],
+  "failures": 0,
+  "passes": 11
+}

@@ -1,0 +1,217 @@
+{
+  "case": "perf",
+  "checks": [
+    [
+      "timed 1_gate",
+      true
+    ],
+    [
+      "timed 1_yard",
+      true
+    ],
+    [
+      "timed 1_hall",
+      true
+    ],
+    [
+      "timed 1_pursuit",
+      true
+    ],
+    [
+      "timed 0_gate",
+      true
+    ],
+    [
+      "timed 0_yard",
+      true
+    ],
+    [
+      "timed 0_hall",
+      true
+    ],
+    [
+      "timed 0_pursuit",
+      true
+    ],
+    [
+      "timed 2_gate",
+      true
+    ],
+    [
+      "timed 2_yard",
+      true
+    ],
+    [
+      "timed 2_hall",
+      true
+    ],
+    [
+      "timed 2_pursuit",
+      true
+    ]
+  ],
+  "errors": [],
+  "failures": 0,
+  "metrics": {
+    "0_gate": {
+      "cpu_median_ms": 1.31,
+      "frames": 135,
+      "gpu_median_ms": 1.84,
+      "gpu_p95_ms": 1.85,
+      "max_ms": 127.13,
+      "mean_draw_calls": 348,
+      "mean_fps": 8.1,
+      "mean_primitives": 294203,
+      "median_ms": 123.44,
+      "p95_ms": 126.08,
+      "vram_MiB": 443
+    },
+    "0_hall": {
+      "cpu_median_ms": 0.68,
+      "frames": 135,
+      "gpu_median_ms": 1.67,
+      "gpu_p95_ms": 1.67,
+      "max_ms": 22.21,
+      "mean_draw_calls": 733,
+      "mean_fps": 130.9,
+      "mean_primitives": 287516,
+      "median_ms": 5.19,
+      "p95_ms": 20.16,
+      "vram_MiB": 444
+    },
+    "0_pursuit": {
+      "cpu_median_ms": 0.68,
+      "frames": 135,
+      "gpu_median_ms": 1.67,
+      "gpu_p95_ms": 1.67,
+      "max_ms": 9.11,
+      "mean_draw_calls": 686,
+      "mean_fps": 145.0,
+      "mean_primitives": 313785,
+      "median_ms": 6.93,
+      "p95_ms": 8.52,
+      "vram_MiB": 444
+    },
+    "0_yard": {
+      "cpu_median_ms": 0.68,
+      "frames": 135,
+      "gpu_median_ms": 1.67,
+      "gpu_p95_ms": 1.68,
+      "max_ms": 127.46,
+      "mean_draw_calls": 273,
+      "mean_fps": 28.3,
+      "mean_primitives": 246671,
+      "median_ms": 7.4,
+      "p95_ms": 126.44,
+      "vram_MiB": 443
+    },
+    "1_gate": {
+      "cpu_median_ms": 2.69,
+      "frames": 135,
+      "gpu_median_ms": 5.73,
+      "gpu_p95_ms": 5.96,
+      "max_ms": 50.53,
+      "mean_draw_calls": 1497,
+      "mean_fps": 20.0,
+      "mean_primitives": 1453094,
+      "median_ms": 50.0,
+      "p95_ms": 50.37,
+      "vram_MiB": 499
+    },
+    "1_hall": {
+      "cpu_median_ms": 3.88,
+      "frames": 135,
+      "gpu_median_ms": 5.15,
+      "gpu_p95_ms": 5.4,
+      "max_ms": 61.2,
+      "mean_draw_calls": 1776,
+      "mean_fps": 20.3,
+      "mean_primitives": 790895,
+      "median_ms": 47.55,
+      "p95_ms": 60.73,
+      "vram_MiB": 502
+    },
+    "1_pursuit": {
+      "cpu_median_ms": 5.02,
+      "frames": 135,
+      "gpu_median_ms": 5.72,
+      "gpu_p95_ms": 5.91,
+      "max_ms": 126.44,
+      "mean_draw_calls": 2807,
+      "mean_fps": 11.7,
+      "mean_primitives": 1373052,
+      "median_ms": 61.03,
+      "p95_ms": 124.29,
+      "vram_MiB": 503
+    },
+    "1_yard": {
+      "cpu_median_ms": 1.92,
+      "frames": 135,
+      "gpu_median_ms": 4.99,
+      "gpu_p95_ms": 5.24,
+      "max_ms": 50.68,
+      "mean_draw_calls": 808,
+      "mean_fps": 20.0,
+      "mean_primitives": 779089,
+      "median_ms": 50.0,
+      "p95_ms": 50.34,
+      "vram_MiB": 499
+    },
+    "2_gate": {
+      "cpu_median_ms": 0.68,
+      "frames": 135,
+      "gpu_median_ms": 1.67,
+      "gpu_p95_ms": 1.67,
+      "max_ms": 17.14,
+      "mean_draw_calls": 1497,
+      "mean_fps": 87.4,
+      "mean_primitives": 1454424,
+      "median_ms": 11.24,
+      "p95_ms": 13.88,
+      "vram_MiB": 537
+    },
+    "2_hall": {
+      "cpu_median_ms": 0.68,
+      "frames": 135,
+      "gpu_median_ms": 1.67,
+      "gpu_p95_ms": 1.67,
+      "max_ms": 18.68,
+      "mean_draw_calls": 2841,
+      "mean_fps": 67.0,
+      "mean_primitives": 1332217,
+      "median_ms": 14.87,
+      "p95_ms": 16.76,
+      "vram_MiB": 540
+    },
+    "2_pursuit": {
+      "cpu_median_ms": 0.68,
+      "frames": 135,
+      "gpu_median_ms": 1.67,
+      "gpu_p95_ms": 1.67,
+      "max_ms": 20.36,
+      "mean_draw_calls": 4416,
+      "mean_fps": 58.4,
+      "mean_primitives": 2304894,
+      "median_ms": 17.05,
+      "p95_ms": 19.79,
+      "vram_MiB": 543
+    },
+    "2_yard": {
+      "cpu_median_ms": 0.68,
+      "frames": 135,
+      "gpu_median_ms": 1.67,
+      "gpu_p95_ms": 1.67,
+      "max_ms": 11.42,
+      "mean_draw_calls": 808,
+      "mean_fps": 108.5,
+      "mean_primitives": 780857,
+      "median_ms": 9.17,
+      "p95_ms": 10.47,
+      "vram_MiB": 537
+    },
+    "adapter": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+    "renderer": "forward_plus",
+    "window": "(1440, 810)"
+  },
+  "passes": 12
+}

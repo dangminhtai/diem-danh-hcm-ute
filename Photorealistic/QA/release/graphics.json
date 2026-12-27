@@ -1,0 +1,28 @@
+{
+  "case": "graphics",
+  "checks": [
+    [
+      "campus card removed",
+      true
+    ],
+    [
+      "powered panel reflects correct pair",
+      true
+    ],
+    [
+      "wheelchair crossed doorway",
+      true
+    ],
+    [
+      "attack camera active",
+      true
+    ],
+    [
+      "death overlay",
+      true
+    ]
+  ],
+  "errors": [],
+  "failures": 0,
+  "passes": 5
+}

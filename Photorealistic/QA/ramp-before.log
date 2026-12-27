@@ -1,0 +1,11 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded A11 — 155 colliders, 16 interactions, 51 materials
+QA: begin route on headless
+Loaded Campus — 194 colliders, 3 interactions, 58 materials
+QA: PASS new game at campus
+QA: at guard position (-22.33987, -0.008506, 106.0785) target guard hunter (0.0, 0.0, 0.0) state silent
+QA: PASS walk to and aim at guard
+QA: PASS card registered
+QA: FAIL blocked stage 1 at (0.040001, 1.327679, 25.90019) grid point (0.040001, 25.5) final (-0.14, 22.81)
+QA: FINISH route PASSES 3 FAILURES 1

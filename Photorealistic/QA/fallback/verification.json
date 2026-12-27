@@ -1,0 +1,19 @@
+{
+  "exe": "DiemDanh.exe",
+  "sha256": "e61a9cfb88b032449b181127a956527d2be2501552cc846b25114f08d782592c",
+  "bytes": 258559048,
+  "cases": {
+    "review:gl_compatibility": {
+      "result": "PASS",
+      "return": 0,
+      "elapsed_s": 67.36,
+      "checks": 11,
+      "failures": 0,
+      "errors": [],
+      "warnings": [
+        "WARNING: Screen-space AA is only available when using the Forward+ or Mobile renderer."
+      ]
+    }
+  },
+  "standalone_copy": true
+}

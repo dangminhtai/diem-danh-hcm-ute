@@ -1,0 +1,72 @@
+{
+  "case": "storage",
+  "checks": [
+    [
+      "test saves isolated from player",
+      true
+    ],
+    [
+      "settings-only file written and reopened",
+      true
+    ],
+    [
+      "settings read even before new game",
+      true
+    ],
+    [
+      "first checkpoint written",
+      true
+    ],
+    [
+      "next checkpoint and backup written",
+      true
+    ],
+    [
+      "normal save read-back",
+      true
+    ],
+    [
+      "missing code recovers previous checkpoint",
+      true
+    ],
+    [
+      "recovered checkpoint written and read",
+      true
+    ],
+    [
+      "good backup preserved after recovery",
+      true
+    ],
+    [
+      "invalid checkpoint rejected { \"stage\": 9 }",
+      true
+    ],
+    [
+      "invalid checkpoint rejected { \"stage\": 2, \"code\": \"132\", \"docs\": [], \"tapes\": {  } }",
+      true
+    ],
+    [
+      "invalid checkpoint rejected { \"stage\": 5, \"code\": \"312\", \"docs\": {  }, \"tapes\": {  } }",
+      true
+    ],
+    [
+      "invalid checkpoint rejected { \"stage\": 4, \"code\": \"312\", \"docs\": {  }, \"tapes\": { \"tape103\": \"2\" } }",
+      true
+    ],
+    [
+      "invalid checkpoint rejected { \"stage\": 3, \"code\": \"112\", \"docs\": {  }, \"tapes\": {  } }",
+      true
+    ],
+    [
+      "invalid checkpoint rejected { \"stage\": 1, \"code\": \"-72\", \"docs\": {  }, \"tapes\": {  } }",
+      true
+    ],
+    [
+      "invalid checkpoint rejected { \"stage\": 7, \"code\": \"123\", \"docs\": {  }, \"tapes\": { \"tape102\": \"1\", \"tape103\": \"2\", \"tape106\": \"3\" }, \"restored\": true }",
+      true
+    ]
+  ],
+  "errors": [],
+  "failures": 0,
+  "passes": 16
+}

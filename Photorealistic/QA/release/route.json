@@ -1,0 +1,168 @@
+{
+  "case": "route",
+  "checks": [
+    [
+      "new game at campus",
+      true
+    ],
+    [
+      "walk to and aim at guard",
+      true
+    ],
+    [
+      "card registered",
+      true
+    ],
+    [
+      "walk to and aim at entrance",
+      true
+    ],
+    [
+      "climbed A1 entrance stairs",
+      true
+    ],
+    [
+      "entered hallway",
+      true
+    ],
+    [
+      "walk to and aim at register",
+      true
+    ],
+    [
+      "register read",
+      true
+    ],
+    [
+      "walk to and aim at panel",
+      true
+    ],
+    [
+      "opened switch puzzle",
+      true
+    ],
+    [
+      "incorrect switch order rejected",
+      true
+    ],
+    [
+      "power restored, pursuer active",
+      true
+    ],
+    [
+      "walk to and aim at tape103",
+      true
+    ],
+    [
+      "acquired tape103",
+      true
+    ],
+    [
+      "walk to and aim at tape102",
+      true
+    ],
+    [
+      "acquired tape102",
+      true
+    ],
+    [
+      "walk to and aim at evidence102",
+      true
+    ],
+    [
+      "acquired evidence102",
+      true
+    ],
+    [
+      "walk to and aim at hide_5",
+      true
+    ],
+    [
+      "break line of sight inside a locker",
+      true
+    ],
+    [
+      "walk to and aim at evidence105",
+      true
+    ],
+    [
+      "acquired evidence105",
+      true
+    ],
+    [
+      "walk to and aim at hide_-5",
+      true
+    ],
+    [
+      "break line of sight inside a locker",
+      true
+    ],
+    [
+      "walk to and aim at tape106",
+      true
+    ],
+    [
+      "acquired tape106",
+      true
+    ],
+    [
+      "walk to and aim at evidence108",
+      true
+    ],
+    [
+      "acquired evidence108",
+      true
+    ],
+    [
+      "inventory complete",
+      true
+    ],
+    [
+      "locked door blocks navigation",
+      true
+    ],
+    [
+      "walk to and aim at keypad",
+      true
+    ],
+    [
+      "keypad available",
+      true
+    ],
+    [
+      "bad code rejected",
+      true
+    ],
+    [
+      "correct generated code opens door",
+      true
+    ],
+    [
+      "walk to and aim at deck",
+      true
+    ],
+    [
+      "choose broadcast ending",
+      true
+    ],
+    [
+      "final chase after restoring name",
+      true
+    ],
+    [
+      "walk to and aim at lift",
+      true
+    ],
+    [
+      "return to campus",
+      true
+    ],
+    [
+      "escaped on foot with all evidence",
+      true
+    ]
+  ],
+  "errors": [],
+  "failures": 0,
+  "passes": 40
+}

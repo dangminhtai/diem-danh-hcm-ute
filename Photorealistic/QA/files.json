@@ -1,0 +1,255 @@
+{
+  "file": "DiemDanh.exe",
+  "platform": "Windows x86_64",
+  "sha256": "e61a9cfb88b032449b181127a956527d2be2501552cc846b25114f08d782592c",
+  "bytes": 258559048,
+  "release_tested_copy": true,
+  "verified_source_files": 118,
+  "models": {
+    "A11": {
+      "meshes": 20,
+      "source_triangles": 118060,
+      "actions": [
+        "hide_15.1",
+        "hide_5",
+        "hide_-5",
+        "hide_-15",
+        "notice",
+        "lift",
+        "register",
+        "tape103",
+        "evidence105",
+        "keypad",
+        "deck",
+        "tape102",
+        "evidence102",
+        "panel",
+        "tape106",
+        "evidence108"
+      ],
+      "collision_boxes": 156
+    },
+    "Caller": {
+      "meshes": 7,
+      "source_triangles": 37676
+    },
+    "Campus": {
+      "meshes": 40,
+      "source_triangles": 340586,
+      "actions": [
+        "guard",
+        "entrance",
+        "exit"
+      ],
+      "collision_boxes": 194
+    },
+    "RainTree": {
+      "meshes": 1,
+      "source_triangles": 3960
+    }
+  },
+  "tracks": {
+    "beat": {
+      "seconds": 1.13,
+      "peak_dbfs": -2.33,
+      "loop": false
+    },
+    "bell": {
+      "seconds": 5.912,
+      "peak_dbfs": -6.59,
+      "loop": false
+    },
+    "breaker": {
+      "seconds": 1.408,
+      "peak_dbfs": -2.98,
+      "loop": false
+    },
+    "breath": {
+      "seconds": 2.22,
+      "peak_dbfs": -5.88,
+      "loop": false
+    },
+    "caster": {
+      "seconds": 3.203,
+      "peak_dbfs": -3.65,
+      "loop": false
+    },
+    "click": {
+      "seconds": 0.47,
+      "peak_dbfs": -4.14,
+      "loop": false
+    },
+    "drip": {
+      "seconds": 0.654,
+      "peak_dbfs": -5.19,
+      "loop": false
+    },
+    "flash": {
+      "seconds": 1.13,
+      "peak_dbfs": -4.48,
+      "loop": false
+    },
+    "key": {
+      "seconds": 0.47,
+      "peak_dbfs": -8.54,
+      "loop": false
+    },
+    "knock": {
+      "seconds": 2.03,
+      "peak_dbfs": -1.83,
+      "loop": false
+    },
+    "lift_motor": {
+      "seconds": 4.25,
+      "peak_dbfs": -2.73,
+      "loop": false
+    },
+    "loop_buzz": {
+      "seconds": 2.55,
+      "peak_dbfs": -6.85,
+      "loop": true
+    },
+    "loop_danger": {
+      "seconds": 6.35,
+      "peak_dbfs": -4.47,
+      "loop": true
+    },
+    "loop_drone": {
+      "seconds": 29.5,
+      "peak_dbfs": -3.45,
+      "loop": true
+    },
+    "loop_rain": {
+      "seconds": 22.9,
+      "peak_dbfs": -1.43,
+      "loop": true
+    },
+    "page": {
+      "seconds": 0.47,
+      "peak_dbfs": -5.15,
+      "loop": false
+    },
+    "scream": {
+      "seconds": 5.32,
+      "peak_dbfs": -4.11,
+      "loop": false
+    },
+    "slam": {
+      "seconds": 3.675,
+      "peak_dbfs": -2.42,
+      "loop": false
+    },
+    "sliding_door": {
+      "seconds": 2.07,
+      "peak_dbfs": -1.92,
+      "loop": false
+    },
+    "static": {
+      "seconds": 3.34,
+      "peak_dbfs": -4.14,
+      "loop": false
+    },
+    "step0": {
+      "seconds": 0.62,
+      "peak_dbfs": -3.62,
+      "loop": false
+    },
+    "step1": {
+      "seconds": 0.62,
+      "peak_dbfs": -3.69,
+      "loop": false
+    },
+    "step2": {
+      "seconds": 0.62,
+      "peak_dbfs": -3.43,
+      "loop": false
+    },
+    "step3": {
+      "seconds": 0.62,
+      "peak_dbfs": -3.61,
+      "loop": false
+    },
+    "step4": {
+      "seconds": 0.62,
+      "peak_dbfs": -3.42,
+      "loop": false
+    },
+    "step5": {
+      "seconds": 0.62,
+      "peak_dbfs": -3.45,
+      "loop": false
+    },
+    "tape102": {
+      "seconds": 6.123,
+      "peak_dbfs": -2.27,
+      "loop": false
+    },
+    "tape103": {
+      "seconds": 6.123,
+      "peak_dbfs": -2.07,
+      "loop": false
+    },
+    "tape106": {
+      "seconds": 6.123,
+      "peak_dbfs": -2.28,
+      "loop": false
+    },
+    "three": {
+      "seconds": 5.38,
+      "peak_dbfs": -1.04,
+      "loop": false
+    },
+    "thunder": {
+      "seconds": 6.86,
+      "peak_dbfs": -1.4,
+      "loop": false
+    },
+    "wet0": {
+      "seconds": 0.62,
+      "peak_dbfs": -3.04,
+      "loop": false
+    },
+    "wet1": {
+      "seconds": 0.62,
+      "peak_dbfs": -2.71,
+      "loop": false
+    },
+    "wet2": {
+      "seconds": 0.62,
+      "peak_dbfs": -2.55,
+      "loop": false
+    },
+    "wet3": {
+      "seconds": 0.62,
+      "peak_dbfs": -2.36,
+      "loop": false
+    },
+    "wet4": {
+      "seconds": 0.62,
+      "peak_dbfs": -2.78,
+      "loop": false
+    },
+    "wet5": {
+      "seconds": 0.62,
+      "peak_dbfs": -2.83,
+      "loop": false
+    },
+    "whisper": {
+      "seconds": 7.05,
+      "peak_dbfs": -4.17,
+      "loop": false
+    },
+    "wrong": {
+      "seconds": 0.47,
+      "peak_dbfs": -7.66,
+      "loop": false
+    }
+  },
+  "mix": {
+    "sample_rate": 44100,
+    "channels": 2,
+    "duration_s": 11.889,
+    "peak_dbfs": -4.75,
+    "rms_dbfs": -25.45
+  }
+}

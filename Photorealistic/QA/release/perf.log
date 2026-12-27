@@ -1,0 +1,36 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3050 Ti Laptop GPU
+
+Loaded A11 — 156 colliders, 16 interactions, 50 materials
+QA: begin perf on Windows
+Loaded Campus — 194 colliders, 3 interactions, 59 materials
+QA: frame metric 1_gate { "mean_fps": 20.0, "frames": 135, "p95_ms": 50.37, "median_ms": 50.0, "max_ms": 50.53, "mean_draw_calls": 1497, "mean_primitives": 1453094, "vram_MiB": 499, "gpu_median_ms": 5.73, "gpu_p95_ms": 5.96, "cpu_median_ms": 2.69 }
+QA: PASS timed 1_gate
+QA: frame metric 1_yard { "mean_fps": 20.0, "frames": 135, "p95_ms": 50.34, "median_ms": 50.0, "max_ms": 50.68, "mean_draw_calls": 808, "mean_primitives": 779089, "vram_MiB": 499, "gpu_median_ms": 4.99, "gpu_p95_ms": 5.24, "cpu_median_ms": 1.92 }
+QA: PASS timed 1_yard
+Loaded A11 — 156 colliders, 16 interactions, 50 materials
+QA: frame metric 1_hall { "mean_fps": 20.3, "frames": 135, "p95_ms": 60.73, "median_ms": 47.55, "max_ms": 61.2, "mean_draw_calls": 1776, "mean_primitives": 790895, "vram_MiB": 502, "gpu_median_ms": 5.15, "gpu_p95_ms": 5.4, "cpu_median_ms": 3.88 }
+QA: PASS timed 1_hall
+QA: frame metric 1_pursuit { "mean_fps": 11.7, "frames": 135, "p95_ms": 124.29, "median_ms": 61.03, "max_ms": 126.44, "mean_draw_calls": 2807, "mean_primitives": 1373052, "vram_MiB": 503, "gpu_median_ms": 5.72, "gpu_p95_ms": 5.91, "cpu_median_ms": 5.02 }
+QA: PASS timed 1_pursuit
+Loaded Campus — 194 colliders, 3 interactions, 59 materials
+QA: frame metric 0_gate { "mean_fps": 8.1, "frames": 135, "p95_ms": 126.08, "median_ms": 123.44, "max_ms": 127.13, "mean_draw_calls": 348, "mean_primitives": 294203, "vram_MiB": 443, "gpu_median_ms": 1.84, "gpu_p95_ms": 1.85, "cpu_median_ms": 1.31 }
+QA: PASS timed 0_gate
+QA: frame metric 0_yard { "mean_fps": 28.3, "frames": 135, "p95_ms": 126.44, "median_ms": 7.4, "max_ms": 127.46, "mean_draw_calls": 273, "mean_primitives": 246671, "vram_MiB": 443, "gpu_median_ms": 1.67, "gpu_p95_ms": 1.68, "cpu_median_ms": 0.68 }
+QA: PASS timed 0_yard
+Loaded A11 — 156 colliders, 16 interactions, 50 materials
+QA: frame metric 0_hall { "mean_fps": 130.9, "frames": 135, "p95_ms": 20.16, "median_ms": 5.19, "max_ms": 22.21, "mean_draw_calls": 733, "mean_primitives": 287516, "vram_MiB": 444, "gpu_median_ms": 1.67, "gpu_p95_ms": 1.67, "cpu_median_ms": 0.68 }
+QA: PASS timed 0_hall
+QA: frame metric 0_pursuit { "mean_fps": 145.0, "frames": 135, "p95_ms": 8.52, "median_ms": 6.93, "max_ms": 9.11, "mean_draw_calls": 686, "mean_primitives": 313785, "vram_MiB": 444, "gpu_median_ms": 1.67, "gpu_p95_ms": 1.67, "cpu_median_ms": 0.68 }
+QA: PASS timed 0_pursuit
+Loaded Campus — 194 colliders, 3 interactions, 59 materials
+QA: frame metric 2_gate { "mean_fps": 87.4, "frames": 135, "p95_ms": 13.88, "median_ms": 11.24, "max_ms": 17.14, "mean_draw_calls": 1497, "mean_primitives": 1454424, "vram_MiB": 537, "gpu_median_ms": 1.67, "gpu_p95_ms": 1.67, "cpu_median_ms": 0.68 }
+QA: PASS timed 2_gate
+QA: frame metric 2_yard { "mean_fps": 108.5, "frames": 135, "p95_ms": 10.47, "median_ms": 9.17, "max_ms": 11.42, "mean_draw_calls": 808, "mean_primitives": 780857, "vram_MiB": 537, "gpu_median_ms": 1.67, "gpu_p95_ms": 1.67, "cpu_median_ms": 0.68 }
+QA: PASS timed 2_yard
+Loaded A11 — 156 colliders, 16 interactions, 50 materials
+QA: frame metric 2_hall { "mean_fps": 67.0, "frames": 135, "p95_ms": 16.76, "median_ms": 14.87, "max_ms": 18.68, "mean_draw_calls": 2841, "mean_primitives": 1332217, "vram_MiB": 540, "gpu_median_ms": 1.67, "gpu_p95_ms": 1.67, "cpu_median_ms": 0.68 }
+QA: PASS timed 2_hall
+QA: frame metric 2_pursuit { "mean_fps": 58.4, "frames": 135, "p95_ms": 19.79, "median_ms": 17.05, "max_ms": 20.36, "mean_draw_calls": 4416, "mean_primitives": 2304894, "vram_MiB": 543, "gpu_median_ms": 1.67, "gpu_p95_ms": 1.67, "cpu_median_ms": 0.68 }
+QA: PASS timed 2_pursuit
+QA: FINISH perf PASSES 12 FAILURES 0

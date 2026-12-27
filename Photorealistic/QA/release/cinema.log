@@ -1,0 +1,22 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3050 Ti Laptop GPU
+
+Loaded A11 — 156 colliders, 16 interactions, 50 materials
+QA: begin cinema on Windows
+Loaded Campus — 194 colliders, 3 interactions, 59 materials
+QA: PASS board lift via badge reader
+Loaded A11 — 156 colliders, 16 interactions, 50 materials
+QA: capture Cab1_Lift 0 (1280, 720)
+QA: PASS closed doors lead to real hallway
+QA: capture Cab2_Alarm 0 (1280, 720)
+QA: PASS unexpected floor
+QA: capture Cab3_Opening 0 (1280, 720)
+QA: PASS opening reveals figure
+QA: PASS return to first person
+QA: PASS return ride
+QA: capture Cab4_Return 0 (1280, 720)
+Loaded Campus — 194 colliders, 3 interactions, 59 materials
+QA: PASS return to exterior
+Loaded A11 — 156 colliders, 16 interactions, 50 materials
+QA: PASS skip still enters corridor
+QA: FINISH cinema PASSES 8 FAILURES 0

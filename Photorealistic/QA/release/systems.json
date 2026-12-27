@@ -1,0 +1,64 @@
+{
+  "case": "systems",
+  "checks": [
+    [
+      "pursuer sees player",
+      true
+    ],
+    [
+      "flash stuns pursuer",
+      true
+    ],
+    [
+      "flash cooldown",
+      true
+    ],
+    [
+      "pause freezes enemy",
+      true
+    ],
+    [
+      "caught leads to game over",
+      true
+    ],
+    [
+      "safe restart",
+      true
+    ],
+    [
+      "enter locker",
+      true
+    ],
+    [
+      "concealed",
+      true
+    ],
+    [
+      "leave locker",
+      true
+    ],
+    [
+      "footstep detection",
+      true
+    ],
+    [
+      "ending called",
+      true
+    ],
+    [
+      "erase recording",
+      true
+    ],
+    [
+      "ending absent",
+      true
+    ],
+    [
+      "post-ending replay",
+      true
+    ]
+  ],
+  "errors": [],
+  "failures": 0,
+  "passes": 14
+}

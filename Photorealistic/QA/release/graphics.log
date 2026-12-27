@@ -1,0 +1,31 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3050 Ti Laptop GPU
+
+Loaded A11 — 156 colliders, 16 interactions, 50 materials
+QA: begin graphics on Windows
+QA: capture A_Title 0 (1600, 900)
+Loaded Campus — 194 colliders, 3 interactions, 59 materials
+QA: capture B_Main_gate 0 (1600, 900)
+QA: capture C_Desk 0 (1600, 900)
+QA: PASS campus card removed
+QA: capture D_Courtyard 0 (1600, 900)
+QA: capture E_A1 0 (1600, 900)
+QA: capture F_Steps 0 (1600, 900)
+Loaded A11 — 156 colliders, 16 interactions, 50 materials
+QA: capture G_Corridor 0 (1600, 900)
+QA: capture H_Class 0 (1600, 900)
+QA: capture I_Lab 0 (1600, 900)
+QA: capture J_Breakers 0 (1600, 900)
+QA: PASS powered panel reflects correct pair
+QA: capture K_Electric 0 (1600, 900)
+QA: capture L_Wheelchair 0 (1600, 900)
+QA: PASS wheelchair crossed doorway
+QA: capture M_Ward 0 (1600, 900)
+QA: capture N_Studio 0 (1600, 900)
+QA: capture O_Presence 0 (1600, 900)
+QA: capture P_Face 0 (1600, 900)
+QA: capture Q_Catch 0 (1600, 900)
+QA: PASS attack camera active
+QA: capture R_Caught 0 (1600, 900)
+QA: PASS death overlay
+QA: FINISH graphics PASSES 5 FAILURES 0

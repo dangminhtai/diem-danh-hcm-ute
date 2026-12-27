@@ -1,0 +1,23 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded A11 — 156 colliders, 16 interactions, 50 materials
+QA: begin systems on headless
+Loaded Campus — 194 colliders, 3 interactions, 59 materials
+Loaded A11 — 156 colliders, 16 interactions, 50 materials
+QA: PASS pursuer sees player
+QA: PASS flash stuns pursuer
+QA: PASS flash cooldown
+QA: PASS pause freezes enemy
+QA: PASS caught leads to game over
+QA: PASS safe restart
+QA: PASS enter locker
+QA: PASS concealed
+QA: PASS leave locker
+QA: PASS footstep detection
+QA: PASS ending called
+QA: PASS erase recording
+Loaded Campus — 194 colliders, 3 interactions, 59 materials
+QA: PASS ending absent
+Loaded A11 — 156 colliders, 16 interactions, 50 materials
+QA: PASS post-ending replay
+QA: FINISH systems PASSES 14 FAILURES 0

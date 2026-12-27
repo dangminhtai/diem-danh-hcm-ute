@@ -1,0 +1,64 @@
+{
+  "case": "navigation",
+  "checks": [
+    [
+      "guide uses open bay through gate",
+      true
+    ],
+    [
+      "guide points around fence",
+      true
+    ],
+    [
+      "guide path to register near (0.08, 0.011, 19.3)",
+      true
+    ],
+    [
+      "guide path to register near (-7.0, 0.011, 13.4)",
+      true
+    ],
+    [
+      "guide path to panel near (-7.1, 0.011, 13.0)",
+      true
+    ],
+    [
+      "guide path to panel near (-7.1, 0.011, 3.1)",
+      true
+    ],
+    [
+      "guide path to panel near (7.1, 0.011, 2.4)",
+      true
+    ],
+    [
+      "guide path to tape106 near (0.2, 0.011, -4.1)",
+      true
+    ],
+    [
+      "guide path to tape103 near (-3.17, 0.011, 2.55)",
+      true
+    ],
+    [
+      "guide path to tape102 near (6.5, 0.011, 14.8)",
+      true
+    ],
+    [
+      "guide path to keypad near (7.1, 0.011, -17.34)",
+      true
+    ],
+    [
+      "guide path to deck near (-0.16, 0.011, -12.3)",
+      true
+    ],
+    [
+      "guide path to lift near (-6.64, 0.011, -15.66)",
+      true
+    ],
+    [
+      "collected item removed from guidance",
+      true
+    ]
+  ],
+  "errors": [],
+  "failures": 0,
+  "passes": 14
+}

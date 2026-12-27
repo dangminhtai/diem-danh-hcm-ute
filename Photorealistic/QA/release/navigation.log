@@ -1,0 +1,32 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded A11 — 156 colliders, 16 interactions, 50 materials
+QA: begin navigation on headless
+Loaded Campus — 194 colliders, 3 interactions, 59 materials
+QA: PASS guide uses open bay through gate
+QA: PASS guide points around fence
+Loaded A11 — 156 colliders, 16 interactions, 50 materials
+QA: guide (0.08, 0.011, 19.3) toward (-7.12, 1.034, 11.903) register
+QA: PASS guide path to register near (0.08, 0.011, 19.3)
+QA: guide (-7.0, 0.011, 13.4) toward (-7.12, 1.034, 11.903) register
+QA: PASS guide path to register near (-7.0, 0.011, 13.4)
+QA: guide (-7.1, 0.011, 13.0) toward (-1.55, 1.44, 12.01) panel
+QA: PASS guide path to panel near (-7.1, 0.011, 13.0)
+QA: guide (-7.1, 0.011, 3.1) toward (7.190001, 1.44, 1.559999) panel
+QA: PASS guide path to panel near (-7.1, 0.011, 3.1)
+QA: guide (7.1, 0.011, 2.4) toward (7.12, 1.618, 0.861) panel
+QA: PASS guide path to panel near (7.1, 0.011, 2.4)
+QA: guide (0.2, 0.011, -4.1) toward (2.25, 1.44, -7.18) tape106
+QA: PASS guide path to tape106 near (0.2, 0.011, -4.1)
+QA: guide (-3.17, 0.011, 2.55) toward (-7.079, 1.047, 1.908) tape103
+QA: PASS guide path to tape103 near (-3.17, 0.011, 2.55)
+QA: guide (6.5, 0.011, 14.8) toward (7.159, 1.053, 11.961) tape102
+QA: PASS guide path to tape102 near (6.5, 0.011, 14.8)
+QA: guide (7.1, 0.011, -17.34) toward (2.82, 1.44, -13.83) keypad
+QA: PASS guide path to keypad near (7.1, 0.011, -17.34)
+QA: guide (-0.16, 0.011, -12.3) toward (-5.16, 1.44, -14.21) deck
+QA: PASS guide path to deck near (-0.16, 0.011, -12.3)
+QA: guide (-6.64, 0.011, -15.66) toward (-2.31, 1.44, -12.12) lift
+QA: PASS guide path to lift near (-6.64, 0.011, -15.66)
+QA: PASS collected item removed from guidance
+QA: FINISH navigation PASSES 14 FAILURES 0
