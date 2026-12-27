@@ -1,0 +1,337 @@
+{
+  "Game/Materials/fern_alpha.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_alpha_1k.jpg",
+    "md5": "f2f725efc89ed87132c8706ca3ad223e",
+    "bytes": 246038
+  },
+  "Game/Materials/leaves_alpha.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/jacaranda_tree/jacaranda_tree_leaves_alpha_1k.jpg",
+    "md5": "80da0d21e783a3f81a096bf5139fce47",
+    "bytes": 533665
+  },
+  "Game/Materials/leaves_diff.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/jacaranda_tree/jacaranda_tree_leaves_diff_1k.jpg",
+    "md5": "8ae91737f39567629768a255817d80be",
+    "bytes": 533896
+  },
+  "Game/Materials/leaves_nor_gl.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/jacaranda_tree/jacaranda_tree_leaves_nor_gl_1k.jpg",
+    "md5": "7cbd82c0dd4b8c8a4ab314338f50404d",
+    "bytes": 700843
+  },
+  "Game/Props/SchoolChair_01/SchoolChair_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/SchoolChair_01/SchoolChair_01.bin",
+    "md5": "d1f13f71f9f9979cde18c798e25dd9d3",
+    "bytes": 134912
+  },
+  "Game/Props/SchoolChair_01/SchoolChair_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/SchoolChair_01/SchoolChair_01_1k.gltf",
+    "md5": "dea922d55d029fb99085b50196d1eec0",
+    "bytes": 2695
+  },
+  "Game/Props/SchoolChair_01/textures/SchoolChair_01_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/SchoolChair_01/SchoolChair_01_arm_1k.jpg",
+    "md5": "559daea007902aae5b5d5623a34b3a13",
+    "bytes": 104994
+  },
+  "Game/Props/SchoolChair_01/textures/SchoolChair_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/SchoolChair_01/SchoolChair_01_diff_1k.jpg",
+    "md5": "2d5c9c77d97ba2edd5084a9d72b5dd63",
+    "bytes": 52590
+  },
+  "Game/Props/SchoolChair_01/textures/SchoolChair_01_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/SchoolChair_01/SchoolChair_01_nor_gl_1k.jpg",
+    "md5": "223a0e5d115fb86cf1ae675fe73dc04a",
+    "bytes": 189532
+  },
+  "Game/Props/boombox/boombox.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/boombox/boombox.bin",
+    "md5": "ba9bafe30c57ad41db783ab5b7e352cf",
+    "bytes": 328752
+  },
+  "Game/Props/boombox/boombox.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/boombox/boombox_1k.gltf",
+    "md5": "5ee2b292c7bce0849e3a4ee7cc971460",
+    "bytes": 4656
+  },
+  "Game/Props/boombox/textures/boombox_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/boombox/boombox_arm_1k.jpg",
+    "md5": "6ac0afa41b5df4c5c4e1672c3f561c15",
+    "bytes": 415692
+  },
+  "Game/Props/boombox/textures/boombox_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/boombox/boombox_diff_1k.jpg",
+    "md5": "9f1c66463f38afd0c6bbd2df200133c4",
+    "bytes": 471435
+  },
+  "Game/Props/boombox/textures/boombox_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/boombox/boombox_nor_gl_1k.jpg",
+    "md5": "e1f5256415729fe490c773df9025e648",
+    "bytes": 491377
+  },
+  "Game/Props/boombox/textures/boombox_speakers_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/boombox/boombox_speakers_arm_1k.jpg",
+    "md5": "538e3be9297c7ce6dd99cebfdffab747",
+    "bytes": 717847
+  },
+  "Game/Props/boombox/textures/boombox_speakers_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/boombox/boombox_speakers_diff_1k.jpg",
+    "md5": "8864d80c9109df1e1868e3624afadcd4",
+    "bytes": 638537
+  },
+  "Game/Props/cardboard_box_01/cardboard_box_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/cardboard_box_01/cardboard_box_01.bin",
+    "md5": "64bea3a77434981017b8a06da4ccb0df",
+    "bytes": 381936
+  },
+  "Game/Props/cardboard_box_01/cardboard_box_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/cardboard_box_01/cardboard_box_01_1k.gltf",
+    "md5": "84572b118cc3640acdd9e978869bb3ee",
+    "bytes": 2903
+  },
+  "Game/Props/cardboard_box_01/textures/cardboard_box_01_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/cardboard_box_01/cardboard_box_01_arm_1k.jpg",
+    "md5": "39ea452f95d71ec1362e47dff453c706",
+    "bytes": 398433
+  },
+  "Game/Props/cardboard_box_01/textures/cardboard_box_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/cardboard_box_01/cardboard_box_01_diff_1k.jpg",
+    "md5": "a306e586325d1759ba3225d2b6ad5121",
+    "bytes": 567741
+  },
+  "Game/Props/cardboard_box_01/textures/cardboard_box_01_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/cardboard_box_01/cardboard_box_01_nor_gl_1k.jpg",
+    "md5": "24768abd73f71cfdd7f5be92b18634a7",
+    "bytes": 817424
+  },
+  "Game/Props/desk_lamp_arm_01/desk_lamp_arm_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/desk_lamp_arm_01/desk_lamp_arm_01.bin",
+    "md5": "29ffa5bb6bee35b066e46073124fee1a",
+    "bytes": 736804
+  },
+  "Game/Props/desk_lamp_arm_01/desk_lamp_arm_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/desk_lamp_arm_01/desk_lamp_arm_01_1k.gltf",
+    "md5": "29b204485d30e66ee3f183ef45bf4bb3",
+    "bytes": 4453
+  },
+  "Game/Props/desk_lamp_arm_01/textures/desk_lamp_arm_01_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/desk_lamp_arm_01/desk_lamp_arm_01_arm_1k.jpg",
+    "md5": "0b887af80f561216baa3da94d001d51a",
+    "bytes": 780379
+  },
+  "Game/Props/desk_lamp_arm_01/textures/desk_lamp_arm_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/desk_lamp_arm_01/desk_lamp_arm_01_diff_1k.jpg",
+    "md5": "a5c1bf5465da39ca6ca9039dd4e3fd66",
+    "bytes": 702522
+  },
+  "Game/Props/desk_lamp_arm_01/textures/desk_lamp_arm_01_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/desk_lamp_arm_01/desk_lamp_arm_01_nor_gl_1k.jpg",
+    "md5": "5aabbfe920ea6726d5299be7d6224551",
+    "bytes": 651826
+  },
+  "Game/Props/fern_02/fern_02.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fern_02/fern_02.bin",
+    "md5": "c061e9255f7d36ae9ce0e92ef3e100b2",
+    "bytes": 176176
+  },
+  "Game/Props/fern_02/fern_02.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fern_02/fern_02_1k.gltf",
+    "md5": "cf276874d37bfb73c299504a6b355b77",
+    "bytes": 6899
+  },
+  "Game/Props/fern_02/textures/fern_02_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_arm_1k.jpg",
+    "md5": "1bbb2b22951f450720d28e17d93a2987",
+    "bytes": 280359
+  },
+  "Game/Props/fern_02/textures/fern_02_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_diff_1k.jpg",
+    "md5": "82c18a6cfd5ae91c37c0e078f591181c",
+    "bytes": 315705
+  },
+  "Game/Props/fern_02/textures/fern_02_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_nor_gl_1k.jpg",
+    "md5": "43aed63dff79554f6064627515afd9d7",
+    "bytes": 367222
+  },
+  "Game/Props/fire_alarm/fire_alarm.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/fire_alarm/fire_alarm.bin",
+    "md5": "517104e2e304785ae0425efb479bca80",
+    "bytes": 112072
+  },
+  "Game/Props/fire_alarm/fire_alarm.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fire_alarm/fire_alarm_1k.gltf",
+    "md5": "d4a586d6eaeb2f3aa74f4914a70153ee",
+    "bytes": 4264
+  },
+  "Game/Props/fire_alarm/textures/fire_alarm_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fire_alarm/fire_alarm_arm_1k.jpg",
+    "md5": "d1f8f0db345f229194be811413ca4c5f",
+    "bytes": 650243
+  },
+  "Game/Props/fire_alarm/textures/fire_alarm_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fire_alarm/fire_alarm_diff_1k.jpg",
+    "md5": "43ddc895bc8eadfc583f0ded6ed4567f",
+    "bytes": 540983
+  },
+  "Game/Props/fire_alarm/textures/fire_alarm_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fire_alarm/fire_alarm_nor_gl_1k.jpg",
+    "md5": "45faa21f22b249704acf2ca86d17461d",
+    "bytes": 642044
+  },
+  "Game/Props/korean_fire_extinguisher_01/korean_fire_extinguisher_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/korean_fire_extinguisher_01/korean_fire_extinguisher_01.bin",
+    "md5": "e4b0452f70679815817e0b6f87ba5e52",
+    "bytes": 279480
+  },
+  "Game/Props/korean_fire_extinguisher_01/korean_fire_extinguisher_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/korean_fire_extinguisher_01/korean_fire_extinguisher_01_1k.gltf",
+    "md5": "842e3c682b1bd286ba90af70848a0fbf",
+    "bytes": 7450
+  },
+  "Game/Props/korean_fire_extinguisher_01/textures/korean_fire_extinguisher_01_body_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/korean_fire_extinguisher_01/korean_fire_extinguisher_01_body_arm_1k.jpg",
+    "md5": "e4367435179d89d78d4c8f14fe6f2ee9",
+    "bytes": 209865
+  },
+  "Game/Props/korean_fire_extinguisher_01/textures/korean_fire_extinguisher_01_body_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/korean_fire_extinguisher_01/korean_fire_extinguisher_01_body_diff_1k.jpg",
+    "md5": "5e893385064d90ba8bef74a9625409ef",
+    "bytes": 127270
+  },
+  "Game/Props/korean_fire_extinguisher_01/textures/korean_fire_extinguisher_01_body_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/korean_fire_extinguisher_01/korean_fire_extinguisher_01_body_nor_gl_1k.jpg",
+    "md5": "684dc2f34e0673fd5ecdb71a87366031",
+    "bytes": 95607
+  },
+  "Game/Props/korean_fire_extinguisher_01/textures/korean_fire_extinguisher_01_glass_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/korean_fire_extinguisher_01/korean_fire_extinguisher_01_glass_arm_1k.jpg",
+    "md5": "377ae0f369cfa52b2589f36f6d4a3be4",
+    "bytes": 61925
+  },
+  "Game/Props/korean_fire_extinguisher_01/textures/korean_fire_extinguisher_01_glass_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/korean_fire_extinguisher_01/korean_fire_extinguisher_01_glass_diff_1k.jpg",
+    "md5": "15c48dd9f2a9b11647f5212179bc0d30",
+    "bytes": 150097
+  },
+  "Game/Props/korean_fire_extinguisher_01/textures/korean_fire_extinguisher_01_glass_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/korean_fire_extinguisher_01/korean_fire_extinguisher_01_glass_nor_gl_1k.jpg",
+    "md5": "1da8b9a645f7e0940ea9505879d8f489",
+    "bytes": 36344
+  },
+  "Game/Props/korean_fire_extinguisher_01/textures/korean_fire_extinguisher_01_paper_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/korean_fire_extinguisher_01/korean_fire_extinguisher_01_paper_arm_1k.jpg",
+    "md5": "4d30630a842d22459188b53848538fd1",
+    "bytes": 221117
+  },
+  "Game/Props/korean_fire_extinguisher_01/textures/korean_fire_extinguisher_01_paper_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/korean_fire_extinguisher_01/korean_fire_extinguisher_01_paper_diff_1k.jpg",
+    "md5": "bfe0fd9be862d04df812e7d3fb6d2c29",
+    "bytes": 161849
+  },
+  "Game/Props/korean_fire_extinguisher_01/textures/korean_fire_extinguisher_01_paper_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/korean_fire_extinguisher_01/korean_fire_extinguisher_01_paper_nor_gl_1k.jpg",
+    "md5": "a168897334529d98a67df80a486076ed",
+    "bytes": 267306
+  },
+  "Game/Props/power_box_01/power_box_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/power_box_01/power_box_01.bin",
+    "md5": "e76df413e15ce8a76eb50971266d2450",
+    "bytes": 782096
+  },
+  "Game/Props/power_box_01/power_box_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/power_box_01/power_box_01_1k.gltf",
+    "md5": "9fbd7f7049a13eb25213f5038c1ef42c",
+    "bytes": 4417
+  },
+  "Game/Props/power_box_01/textures/power_box_01_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/power_box_01/power_box_01_arm_1k.jpg",
+    "md5": "2173121335747b6b20b747363d530006",
+    "bytes": 801803
+  },
+  "Game/Props/power_box_01/textures/power_box_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/power_box_01/power_box_01_diff_1k.jpg",
+    "md5": "c5d43a1a9cf48a616852a05401ad8f20",
+    "bytes": 490782
+  },
+  "Game/Props/power_box_01/textures/power_box_01_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/power_box_01/power_box_01_nor_gl_1k.jpg",
+    "md5": "92c88449b0ce7dad3cd1d7e055870af5",
+    "bytes": 646545
+  },
+  "Game/Props/trashbag/textures/trashbag_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/trashbag/trashbag_arm_1k.jpg",
+    "md5": "1efc021580dd12ef73a27b5d974056aa",
+    "bytes": 684660
+  },
+  "Game/Props/trashbag/textures/trashbag_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/trashbag/trashbag_diff_1k.jpg",
+    "md5": "255360a490bf3838f55e7f21c7ab57ab",
+    "bytes": 332301
+  },
+  "Game/Props/trashbag/textures/trashbag_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/trashbag/trashbag_nor_gl_1k.jpg",
+    "md5": "e576356779a07ac478126012544ab7b7",
+    "bytes": 573449
+  },
+  "Game/Props/trashbag/trashbag.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/trashbag/trashbag.bin",
+    "md5": "ad6ebbf5b9aa0179feeea87a4bd289a3",
+    "bytes": 106316
+  },
+  "Game/Props/trashbag/trashbag.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/trashbag/trashbag_1k.gltf",
+    "md5": "c29158e170beeeb6bb518fe8d4407fe5",
+    "bytes": 2738
+  },
+  "Game/Props/vintage_flashlight/textures/vintage_flashlight_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_flashlight/vintage_flashlight_arm_1k.jpg",
+    "md5": "5106205b55117ae98f43efe217ad2813",
+    "bytes": 620007
+  },
+  "Game/Props/vintage_flashlight/textures/vintage_flashlight_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_flashlight/vintage_flashlight_diff_1k.jpg",
+    "md5": "3a402729b84c43bcd4150dc93013d35a",
+    "bytes": 550114
+  },
+  "Game/Props/vintage_flashlight/textures/vintage_flashlight_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_flashlight/vintage_flashlight_nor_gl_1k.jpg",
+    "md5": "5dbb094acddadbf642b05dce91392175",
+    "bytes": 164093
+  },
+  "Game/Props/vintage_flashlight/vintage_flashlight.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/vintage_flashlight/vintage_flashlight.bin",
+    "md5": "eeec634019c4a4246fb865aa978578f5",
+    "bytes": 493512
+  },
+  "Game/Props/vintage_flashlight/vintage_flashlight.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/vintage_flashlight/vintage_flashlight_1k.gltf",
+    "md5": "6d504f26cdfb17fd728b7294134f7e4a",
+    "bytes": 7510
+  },
+  "Game/Props/wheelchair_01/textures/wheelchair_01_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wheelchair_01/wheelchair_01_arm_1k.jpg",
+    "md5": "4c4d70458a7848b9d4f60d0b2ec84d2c",
+    "bytes": 225508
+  },
+  "Game/Props/wheelchair_01/textures/wheelchair_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wheelchair_01/wheelchair_01_diff_1k.jpg",
+    "md5": "8f3f7ef28ebe675f20fefb8fbafb8ac3",
+    "bytes": 126137
+  },
+  "Game/Props/wheelchair_01/textures/wheelchair_01_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wheelchair_01/wheelchair_01_nor_gl_1k.jpg",
+    "md5": "256c08e1dcf3a937b7d66a845bd21f04",
+    "bytes": 210295
+  },
+  "Game/Props/wheelchair_01/wheelchair_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/wheelchair_01/wheelchair_01.bin",
+    "md5": "419414082dc40cae13c9141d8922a218",
+    "bytes": 1183752
+  },
+  "Game/Props/wheelchair_01/wheelchair_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wheelchair_01/wheelchair_01_1k.gltf",
+    "md5": "53901a369849ad929d030279a3d1f719",
+    "bytes": 2702
+  }
+}
