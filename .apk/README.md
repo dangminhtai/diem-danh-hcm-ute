@@ -2,7 +2,15 @@
 
 Bản thử nghiệm cho điện thoại ARM64, chơi ngoại tuyến ở màn hình ngang. Mã Android nằm ở nhánh `android-apk`. Bản Windows giữ nguyên ở [Photorealistic/Game](../Photorealistic/Game).
 
+## Preview 2
+
+Menu dùng ảnh hành lang trong kho, không dựng tầng A11 khi khởi động. Sau khi chọn ca, màn hình hiển thị bước đang chạy và số giây đã qua. Mô hình nạp ở luồng nền. Bản này giới hạn cạnh dài của các ảnh vật liệu và đạo cụ ở 512 px để giảm bộ nhớ. Nút **Cao** tăng độ phân giải khung hình và hiệu ứng, không khôi phục chi tiết của ảnh gốc.
+
+Tên ứng dụng **Điểm Danh P2** và mã gói riêng cho phép cài song song với Preview 1. Mỗi bản giữ tiến độ riêng.
+
 ## Tải về điện thoại
+
+Tìm tệp APK ở [GitHub Releases](https://github.com/dangminhtai/diem-danh-hcm-ute/releases). Để lấy bản kiểm thử từ Actions, làm theo các bước dưới đây.
 
 1. Đăng nhập GitHub trên trình duyệt và mở [các lượt build Android](https://github.com/dangminhtai/diem-danh-hcm-ute/actions?query=branch%3Aandroid-apk).
 2. Chọn lượt **Điểm Danh Android** có dấu tích xanh mới nhất. Ở **Summary**, nhấn **Tải Điểm Danh cho Android ARM64** hoặc tìm **DiemDanh-Android-arm64.apk** trong **Artifacts**.
@@ -30,4 +38,4 @@ bash .apk/build.sh
 
 Script tải Godot 4.8 stable và export templates, đối chiếu SHA-256, chạy kiểm thử headless, xuất và xác minh chữ ký của `dist/DiemDanh-Android-arm64.apk`. Để ký các bản cập nhật bằng cùng một khóa trên máy riêng, cung cấp `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER` và `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD` qua môi trường. Giữ khóa và mật khẩu ngoài kho mã.
 
-Để mở bản Android trong Godot trên Linux, chạy `bash .apk/stage.sh /tmp/DiemDanhMobile` với đường dẫn chưa tồn tại. Mở `project.godot` trong thư mục vừa tạo. Script ghép mã chung với `mobile.patch`, `touch.gd` và preset Android. Nếu sửa logic chung, kiểm tra lại patch trước khi build.
+Để mở bản Android trong Godot trên Linux, chạy `bash .apk/stage.sh /tmp/DiemDanhMobile` với đường dẫn chưa tồn tại. Mở `project.godot` trong thư mục vừa tạo. Script ghép mã chung với `mobile.patch`, `touch.gd` cơ chế tải cảnh trong `level_load.gd` và preset Android. Nếu sửa logic chung, kiểm tra lại patch trước khi build.
