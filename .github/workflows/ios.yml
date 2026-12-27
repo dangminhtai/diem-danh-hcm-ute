@@ -1,0 +1,37 @@
+name: Điểm Danh iOS
+on:
+  push:
+    branches: [ios]
+    paths:
+      - '.github/workflows/ios.yml'
+      - '.ios/**'
+      - '.apk/**'
+      - 'Photorealistic/Game/**'
+      - 'Photorealistic/QA/release/G_Corridor.png'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test, export and compile for iPhone and iPad
+        run: bash .ios/build.sh
+      - name: Xcode project for signing
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: dist/ios/DiemDanh-Xcode.zip
+          archive: false
+          if-no-files-found: error
+      - name: Unsigned ARM64 app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: dist/ios/DiemDanh-unsigned.ipa
+          archive: false
+          if-no-files-found: error
+      - run: cat dist/ios/SHA256SUMS.txt >> "$GITHUB_STEP_SUMMARY"
