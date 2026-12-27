@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/ios.yml'
       - '.ios/**'
+      - '!.ios/*.md'
       - '.apk/**'
       - 'Photorealistic/Game/**'
       - 'Photorealistic/QA/release/G_Corridor.png'
@@ -13,14 +14,14 @@ on:
 permissions:
   contents: read
 jobs:
-  ios:
-    runs-on: macos-26
+  export:
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Test, export and compile for iPhone and iPad
+      - name: Test game and prepare Xcode project
         run: bash .ios/build.sh
       - name: Xcode project for signing
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -28,6 +29,24 @@ jobs:
           path: dist/ios/DiemDanh-Xcode.zip
           archive: false
           if-no-files-found: error
+  device:
+    needs: export
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: .ios
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: DiemDanh-Xcode.zip
+          skip-decompress: true
+          path: dist/ios
+      - name: Compile and inspect device binary
+        run: bash .ios/compile.sh dist/ios
       - name: Unsigned ARM64 app
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
