@@ -62,7 +62,7 @@ func handle(game, event: InputEvent) -> void:
 		game._input(click)
 		return
 	for action in BUTTONS:
-		if action == "map" and (not game.world or not game.world.outdoor or game.player.hidden):
+		if action == "map" and not ui.game.library and (not game.world or not game.world.outdoor or game.player.hidden):
 			continue
 		if BUTTONS[action].has_point(p):
 			if game.input_delay > 0.0:
@@ -101,7 +101,7 @@ func draw(ui) -> void:
 		ui.rect(115, 813, 214, 6, ink)
 		ui.rect(115, 813, 214 * player.energy, 6, ui.WHITE if player.energy > 0.3 else ui.RED)
 	for action in BUTTONS:
-		if action == "map" and (not ui.game.world or not ui.game.world.outdoor):
+		if action == "map" and not ui.game.library and (not ui.game.world or not ui.game.world.outdoor):
 			continue
 		if player.hidden and action not in ["pause", "book", "use"]:
 			continue
@@ -109,7 +109,7 @@ func draw(ui) -> void:
 		var label: String = LABELS[action]
 		var active: bool = (action == "low" and crouch) or (action == "lamp" and player.flashlight)
 		if action == "use":
-			active = player.hidden or ui.game.nearest != ""
+			active = ui.game.library.focus_id!="" if ui.game.library else player.hidden or ui.game.nearest != ""
 			if player.hidden:
 				label = "Ra tủ"
 		if action == "flash" and player.charge < 1.0:

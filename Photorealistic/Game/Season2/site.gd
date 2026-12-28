@@ -3,6 +3,9 @@ const Routes = preload("res://Scripts/routes.gd")
 const FontSet = preload("res://Scripts/finishes.gd")
 const TEXTURES = {"plaster":"plaster","tile":"tile","oak":"oak","pine":"oak","wood":"oak","bark":"bark","brick":"brick","felt":"fabric","soil":"ground","silver":"metal"}
 const TARGET = [2,0,1]
+var weather=preload("res://Scripts/atmosphere.gd").new()
+var outdoor=false
+var paint=FontSet.new()
 var graph = Routes.new()
 var data
 var model
@@ -80,14 +83,12 @@ func set_grid():
 func surface(m):
 	var k = m.resource_name
 	if cache.has(k):return cache[k]
-	if k in ["plaster","tile","wood","oak","pine"]:
-		var coat=ShaderMaterial.new()
-		coat.shader=preload("res://Season2/finish.gdshader")
-		coat.set_shader_parameter("surface_type",0 if k=="tile" else 1 if k=="plaster" else 2)
-		coat.set_shader_parameter("tex",load("res://Materials/"+("glass" if k=="tile" else TEXTURES[k])+"_diff.jpg"))
-		coat.set_shader_parameter("tint",m.albedo_color)
-		cache[k]=coat
-		return coat
+	var material_id={"plaster":"wall","pine":"table","oak":"frame","silver":"metal"}.get(k,k)
+	if FontSet.SCANS.has(material_id):
+		var mat=paint.material(material_id)
+		mat.set_shader_parameter("project_uv",true)
+		cache[k]=mat
+		return mat
 	var out = m.duplicate()
 	if k in TEXTURES:
 		var tex = TEXTURES[k]
@@ -122,30 +123,14 @@ func label(t,at,h,tint,yaw=0):
 	add_child(l)
 	return l
 
+func clear_between(a,b):
+	return clear(a,b)
+
 func figure():
-	var n = load("res://Models/Caller.glb").instantiate()
+	var n=preload("res://Scripts/presence.gd").new()
 	add_child(n)
-	n.visible=false
-	# Caller.glb stores the limbs at their respective joint origins.
-	var head=n.get_node("Head")
-	head.position=Vector3(0,1.895,.164)
-	head.rotation.x=.14
-	for side in [-1,1]:
-		var suffix="L" if side<0 else "R"
-		var upper=n.get_node("Upper"+suffix)
-		var lower=n.get_node("Lower"+suffix)
-		lower.reparent(upper,false)
-		upper.position=Vector3(.208*side,1.664,.016)
-		lower.position=Vector3(.103*side,-.486,.025)
-		lower.rotation.x=-.18
-	var shadow=StandardMaterial3D.new()
-	shadow.albedo_color=Color("192326")
-	for mesh in n.find_children("*","MeshInstance3D",true,false):
-		mesh.material_override=shadow
-		if mesh.name.begins_with("Lower"):
-			var sleeve=shadow.duplicate()
-			sleeve.albedo_color=Color("999e8b")
-			mesh.material_override=sleeve
+	n.install(self)
+	n.collision_layer=0
 	return n
 
 func build(d,gentle):
@@ -178,13 +163,10 @@ func build(d,gentle):
 		if a[6]!="":
 			if not lamps.has(a[6]):lamps[a[6]]=[]
 			lamps[a[6]].append(lamp)
-	var env=WorldEnvironment.new()
-	sky=Environment.new()
-	env.environment=sky
-	sky.background_mode=Environment.BG_COLOR
-	sky.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	sky.tonemap_mode=Environment.TONE_MAPPER_FILMIC
-	add_child(env)
+	add_child(weather)
+	weather.build(false)
+	for drops in weather.rain:drops.hide()
+	sky=weather.env
 	daylight(false)
 	ghost=figure()
 	ghost.scale=Vector3(.88,.68,.85)
@@ -218,9 +200,10 @@ func build(d,gentle):
 
 func daylight(on):
 	day=on
+	sky.background_mode=Environment.BG_COLOR if on else Environment.BG_SKY
 	sky.background_color=Color("9dc1da" if on else "112637")
 	sky.ambient_light_color=Color("fff5e2" if on else "8aa4bf")
-	sky.ambient_light_energy=1.04 if on else .31
+	sky.ambient_light_energy=1.04 if on else .36
 	sky.fog_enabled=not on
 	sky.fog_density=.013
 	sky.fog_light_color=Color("223242")

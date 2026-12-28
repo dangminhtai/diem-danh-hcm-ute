@@ -1,10 +1,10 @@
-ĐIỂM DANH    /    CA TRỰC ĐÊM                                  v1.2.0
+ĐIỂM DANH    /    CA TRỰC ĐÊM                                  v1.2.1
 HCM-UTE    •    Windows 64-bit    •    Một người chơi    •    Tiếng Việt
 
-MÙA 2 · NGƯỜI KÝ THAY
-Chọn Mùa 2 ở menu chính, sau đó chọn Ca trực độc lập hoặc hồi ức.
-Vào thư viện, tiến đến máy in rồi lùi lại. H gợi ý, M bản đồ, Q hoàn tác ghế.
-Tiến độ mùa mới lưu riêng. Bản công khai có phụ đề và tiếng nhiễu bộ đàm.
+02:18 · THƯ VIỆN KHU A
+Sau A11 chọn Tiếp tục đến thư viện. Theo chỉ dẫn trên sân đến cửa thư viện.
+Ở quầy, tiến đến máy in rồi lùi lại. H gợi ý, M bản đồ, Q hoàn tác ghế.
+Chọn Tiếp tục để quay lại mốc đã lưu.
 
 02:17. Lớp có 41 sinh viên. Trong sổ vừa xuất hiện dòng thứ 42.
 
@@ -45,7 +45,7 @@ và thử lệnh sau. Chế độ này có thể làm thay đổi ánh sáng và
 Bản phát hành chưa ký số. Đối chiếu SHA-256 với SHA256SUMS.txt ở trang
 phát hành. Xem thư mục Credits và Typography để biết nguồn, giấy phép.
 
-https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.2.0
+https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.2.1
 https://github.com/dangminhtai/diem-danh-hcm-ute/issues
 
 Các nhân vật, biến cố và sơ đồ phòng đều hư cấu. Đây là dự án độc lập.

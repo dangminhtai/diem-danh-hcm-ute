@@ -76,7 +76,8 @@ func install(level) -> void:
 		idx+=1
 	head.position = Vector3(0,1.895,.164)
 	visible = false
-	graph.prepare(world,.251)
+	if world.has_method("set_grid"):graph=world.graph
+	else:graph.prepare(world,.251)
 	animate(.01)
 
 func phase(stage: int, player_position: Vector3, resume: bool=false) -> void:

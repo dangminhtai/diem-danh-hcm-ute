@@ -83,9 +83,9 @@ const TAPES = {
 	"tape106":["Giảng đường","Cả lớp đồng thanh đáp có mặt. Một người còn nán lại, thì thầm xin tôi đừng trả lời."],
 }
 const ENDINGS = {
-	"absent":["Vắng mặt","Tôi ra khỏi cổng khi mưa vừa tạnh. Trong điện thoại có một đoạn ghi âm mới. Đó là giọng tôi đang đọc tên một người lạ.","KẾT THÚC  01 / 03"],
-	"called":["Có mặt","Tôi nghe mình đáp lại. Thang máy mở ra đúng tầng cũ. Ai đó đang bước qua cổng, trên tay cầm thẻ trực của tôi.","KẾT THÚC  02 / 03"],
-	"returned":["Tan học","Tôi viết tên Linh lên nhãn trắng trước khi xóa cuộn băng. Từ phòng 101 vọng ra tiếng kéo ghế. Lần đầu tiên sau đêm ấy, đồng hồ nhích sang 02:18.","KẾT THÚC  03 / 03"],
+	"absent":["Vắng mặt","Tôi ra khỏi cổng khi mưa vừa tạnh. Trong điện thoại có một đoạn ghi âm mới. Đó là giọng tôi đang đọc tên một người lạ.","HỒ SƠ A11  01 / 03"],
+	"called":["Có mặt","Tôi nghe mình đáp lại. Thang máy mở ra đúng tầng cũ. Ai đó đang bước qua cổng, trên tay cầm thẻ trực của tôi.","HỒ SƠ A11  02 / 03"],
+	"returned":["Tan học","Tôi viết tên Linh lên nhãn trắng trước khi xóa cuộn băng. Từ phòng 101 vọng ra tiếng kéo ghế. Lần đầu tiên sau đêm ấy, đồng hồ nhích sang 02:18.","HỒ SƠ A11  03 / 03"],
 }
 
 static func page(key: String,number: String = "") -> Array:

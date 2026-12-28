@@ -1,14 +1,15 @@
 extends Control
+const Classic=preload("res://Scripts/interface.gd")
 const F=preload("res://Scripts/finishes.gd")
-const PAPER=Color("e2d6b5")
-const INK=Color("211f1c")
-const LIGHT=Color("f2e9d7")
-const MUTE=Color("abbcb5")
-const GOLD=Color("f7bc73")
-const GREEN=Color("9ad8c0")
-const RED=Color("ed795f")
+const PAPER=Classic.PAPER
+const INK=Classic.INK
+const LIGHT=Classic.WHITE
+const MUTE=Classic.FOG
+const GOLD=Classic.GOLD
+const GREEN=Classic.TEAL
+const RED=Classic.RED
 const BACK=Color(.019,.052,.061,.91)
-const STICK=Vector2(183,699)
+const STICK=Vector2(222,659)
 var g
 var ratio=1.
 var off=Vector2.ZERO
@@ -36,14 +37,17 @@ func ctr(t,y,s=24,c=LIGHT):
 func btn(id,t,x,y,w=360,h=58):
 	var a=hits.size()==index and g.mode!="play"
 	hits.append([id,Rect2(x,y,w,h)])
+	if g.mode!="play":
+		Classic.menu_row(self,t,x+8,y+h*.5+8,a,22)
+		return
 	box(x,y,w,h,GOLD if a else Color(.055,.12,.13,.93))
 	box(x,y,4,h,INK if a else GREEN)
 	txt(t,x+16,y+h*.5+8,23,INK if a else LIGHT,F.BOLD,w-25)
 
 func header(t):
-	box(168,83,1264,729,Color("102427"))
+	box(168,83,1264,729,Color(.018,.029,.029,.88))
 	box(168,83,1264,4,GOLD)
-	txt("ĐIỂM DANH     /     MÙA 2                                         HCM-UTE     •     02:18",228,154,19,GREEN,F.BOLD)
+	txt("ĐIỂM DANH     /     THƯ VIỆN                                         HCM-UTE     •     02:18",228,154,19,GREEN,F.BOLD)
 	txt(t,223,235,51,LIGHT,F.SERIF)
 	draw_line(Vector2(228,269),Vector2(1360,269),Color("46635d"),1.5)
 
@@ -102,16 +106,15 @@ func effects():
 		box(225,669,1150,71,Color(.012,.017,.02,.94))
 		var dir=g.direction(g.source)
 		ctr((dir+"   /   " if dir!="" else "")+g.subtitle,715,25,LIGHT)
-	if g.record.error:ctr("Không ghi được ô lưu mùa 2.",882,22,RED)
+	if g.record.error:ctr("Không ghi được tiến độ.",882,22,RED)
 
 func overlay():
 	if g.ending>=0:
 		effects()
 		return
-	box(42,34,695,96)
-	box(42,34,5,96,GOLD)
-	txt("01   /   "+g.AREAS[g.region].to_upper(),68,70,18,GREEN,F.BOLD)
-	txt(g.rules.goal(),68,110,25,LIGHT,F.BOLD,648)
+	box(56,57,3,56,Color(GOLD,.77))
+	txt(g.AREAS[g.region].to_upper()+"    /    02:18",79,72,14,MUTE,F.BOLD)
+	Classic.objective(self,g.rules.goal())
 	if g.rules.hint()!="":
 		box(42,136,695,85)
 		paragraph(g.rules.hint(),68,168,632,19,GOLD)
@@ -143,14 +146,11 @@ func overlay():
 		var c=Vector2(800,450)
 		var end=c+Vector2(0,-76).rotated(a)
 		for dx in [-1,1]:draw_line(end,end+Vector2(dx*7,10).rotated(a),GOLD,2.6,true)
-	draw_circle(Vector2(800,450),3,LIGHT)
-	if g.focus_id!="":
-		var t=g.site.data.use[g.focus_id][0]
-		if g.focus_id=="book" and g.d.doors.has("cut"):t="Ký thay trong sổ"
-		if g.focus_id=="printer" and g.d.doors.has("cut"):t="Đưa phiếu đối chứng"
-		if g.focus_id=="chair2" and g.rules.focus()=="pull":t="Kéo ghế ra khỏi đèn"
-		box(563,508,474,58)
-		ctr(("Dùng   /   " if g.mobile else "E   /   ")+t,546,22,GOLD)
+	if not g.host:
+		draw_circle(Vector2(800,450),3,LIGHT)
+		if g.focus_id!="":
+			box(563,508,474,58)
+			ctr(("Dùng   /   " if g.mobile else "E   /   ")+g.prompt(),546,22,GOLD)
 	if g.d.printed>0 and g.d.printed<2:
 		box(1137,185,419,212,Color(PAPER,.97))
 		txt("02:18   /   MẶT SAU",1160,223,20,INK,F.BOLD)
@@ -161,16 +161,21 @@ func overlay():
 		draw_circle(mark,13,INK,false,3)
 		draw_circle(Vector2(1344,307),6,Color("9f341b"))
 		txt("Bạn",1361,313,18,INK)
-	if g.mobile:
+	if g.touch:
+		for id in g.touch.BUTTONS:
+			hits.append(["journal" if id=="book" else id,g.touch.BUTTONS[id]])
+		if g.region=="one":btn("undo","Hoàn tác",1090,733,202,86)
+	elif g.mobile:
 		draw_circle(STICK,113,Color(.05,.14,.14,.48))
 		draw_circle(STICK+g.stick*77,39,Color(.77,.8,.76,.6))
 		btn("pause","Dừng",1405,39,142,72)
 		btn("map","Bản đồ",1213,39,164,72)
 		btn("journal","Sổ tay",1406,132,141,72)
+		btn("flash","Chớp",1406,353,140,83)
 		btn("lamp","Đèn",1406,454,140,83)
 		btn("use","Dùng",1388,570,167,123)
 		if g.region=="one":btn("undo","Hoàn tác",1365,722,192,80)
-	else:
+	elif not g.host:
 		box(49,809,750,54)
 		txt("E   Dùng      F   Đèn      M   Bản đồ      Tab   Phiếu      H   Gợi ý      Esc   Dừng",69,843,19,MUTE)
 		if g.elapsed<14:txt("W A S D    Di chuyển      Shift    Chạy",1127,845,20,LIGHT,F.BOLD)
@@ -208,7 +213,8 @@ func _draw():
 	ratio=minf(size.x/1600.,size.y/900.)
 	off=(size-Vector2(1600,900)*ratio)*.5
 	draw_set_transform(off,0.,Vector2.ONE*ratio)
-	if g.mode!="play":box(-1000,-600,3800,2300,Color(.015,.026,.037,.76))
+	if g.mode=="pause":box(-1000,-600,3800,2300,Color(.01,.016,.016,.51))
+	if g.mode not in ["play","pause"]:box(-1000,-600,3800,2300,Color(.015,.026,.037,.76))
 	match g.mode:
 		"intro":intro()
 		"play":overlay()
@@ -244,16 +250,20 @@ func _draw():
 			if g.mode=="audit":btn("close","Trở lại",227,660)
 			if g.seconds>0:txt(g.message,229,769,21,RED)
 		"pause":
-			header("Tạm dừng")
-			btn("close","Chơi tiếp",228,318,417)
-			btn("map","Bản đồ và hỗ trợ",228,394,417)
-			btn("journal","Hồ sơ và phiếu",228,470,417)
-			btn("main","Lưu và về menu",228,546,417)
+			Classic.pause_heading(self,"SÂN TRƯỜNG" if g.in_court else g.AREAS[g.region].to_upper(),"Một ô cửa còn sáng." if g.in_court else g.rules.goal())
+			btn("close","Chơi tiếp",117,421,417)
+			if not g.in_court:
+				btn("journal","Sổ tay",117,480,417)
+				btn("map","Bản đồ và hỗ trợ",117,539,417)
+				btn("reset","Tải mốc đã lưu",117,598,417)
+			btn("main","Về màn hình chính",117,657,417)
+			if g.in_court:return
+			box(708,309,619,460,Color(.01,.016,.016,.84))
 			txt("Thoại    "+str(g.record.volume)+" %",761,371,26,GOLD,F.BOLD)
 			btn("less","Giảm",760,404,170)
 			btn("more","Tăng",944,404,170)
 			btn("gentle","Giảm rung và chớp   /   "+("Bật" if g.record.gentle else "Tắt"),760,515,486)
-			txt("Khi cần, chọn Bản đồ để giữ chốt lâu hơn.",228,719,22,MUTE)
+			txt("Khi cần, chọn Bản đồ để giữ chốt lâu hơn.",761,719,22,MUTE)
 		"death":
 			header("Bị bắt ở quầy")
 			paragraph("Nấp sau giá trả sách hoặc chạy vòng phía bên phải, qua chỗ trả chìa. Lựa chọn của bạn vẫn còn.",228,356,986,27)
@@ -265,4 +275,4 @@ func _draw():
 			var final="Sau thẻ đã mất chữ. Loa học được thêm một giọng." if g.d.decision=="signed" else "Ghế 04 được ghi nhận trống. Tên mình vẫn còn sau thẻ."
 			paragraph(final+"\n\nMình trả chìa rồi. Sao ô cửa đó vẫn còn sáng?",227,423,1040,29)
 			btn("main","Về menu",228,653,411)
-			btn("restart","Chơi lại tập",663,653,412)
+			btn("restart","Chơi lại",663,653,412)

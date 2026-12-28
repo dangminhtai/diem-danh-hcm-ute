@@ -1,4 +1,15 @@
-# Mùa 2 · Người ký thay
+# Điểm Danh · Ca trực liên tục v1.2.1
+
+Nền d98eb54578d310b9d5ec678364d3720e2e857c34. Yêu cầu mới nối truyện A11, bỏ menu mùa và tiếp tục phát hành từ main. Phần bên dưới là lịch sử của bản trước.
+
+- [x] Kết quả A11 ghi nhánh vào mốc lưu. Cửa thư viện ở sân tại (1.8, -161.08), hướng vào -Z. Trở ra sân cũ để nghe bộ đàm. Nội thất tải riêng, lối vào hư cấu.
+- [x] Dùng lại nhân vật, Người Gọi Tên, giao diện mục tiêu, ngắm, phím tắt, điều khiển Android, môi trường và vật liệu A11. Mesh không có UV dùng phép chiếu theo mặt.
+- [x] Chạy 8 bộ hồi quy, 4 bộ thư viện, kiểm tra cảm ứng và chuyển khu trên desktop và project Android. Chạy kiểm tra nối cảnh từ thư mục gốc bằng `godot --headless --path Photorealistic/Game --fixed-fps 60 --quit-after 3000 --script "$PWD/Season2/continuity.gd" -- --qa=check`. Tìm dòng CONTINUITY PASS. Bài này giả lập kết quả A11 và trả chìa, các câu đố được kiểm tra riêng.
+- [x] Đối chiếu ảnh X11 OpenGL ở cửa, quầy, lúc dừng và khi về sân. Có cảnh báo giải phóng texture khi thoát trình thử. Chưa thử tay bản đóng gói trên điện thoại thật. Chưa mở lớp học sau cửa sổ.
+
+## Lịch sử v1.2.0
+
+### Người ký thay
 
 Nhánh cục bộ feature/nguoi-ky-thay. Nền v1.1.1, 7f97815b13689c233bc7377d1db7caf121599c92. Không push, tag hoặc phát hành.
 

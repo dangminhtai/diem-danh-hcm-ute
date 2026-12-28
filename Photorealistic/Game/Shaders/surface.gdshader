@@ -12,6 +12,7 @@ uniform float rough = 0.9;
 uniform float bump = 0.82;
 uniform float steel = 0.0;
 uniform float tiling = 1.0;
+uniform bool project_uv = false;
 uniform bool age = false;
 uniform bool storm = false;
 varying vec3 world;
@@ -59,6 +60,17 @@ void vertex(){
 }
 void fragment(){
 	vec2 uv=UV*tiling;
+	if(project_uv){
+		vec3 face=abs(wn);
+		bool floor_face=face.y>=max(face.x,face.z);
+		bool side_face=face.x>face.z;
+		vec3 axis=(!floor_face && side_face)?vec3(0.,0.,1.):vec3(1.,0.,0.);
+		vec3 across=normalize(cross(wn,axis));
+		vec3 along=cross(across,wn);
+		uv=vec2(dot(world,along),dot(world,across))*tiling;
+		TANGENT=normalize(mat3(VIEW_MATRIX)*along);
+		BINORMAL=normalize(mat3(VIEW_MATRIX)*across);
+	}
 	vec3 al=texture(base_map,uv).rgb;
 	vec3 orm=texture(orm_map,uv).rgb;
 	vec3 n=texture(normal_map_tex,uv).rgb;

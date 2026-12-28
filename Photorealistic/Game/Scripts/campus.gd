@@ -8,7 +8,7 @@ const PLACES = [
 	["Sảnh chính · A1","A1",Vector2(0,31),Vector2(0,0)],
 	["Hội trường lớn","Hội trường",Vector2(3,-39),Vector2(-6,-59)],
 	["Sân trong · Khu A","Sân A",Vector2(4,-132),Vector2(4,-134)],
-	["Thư viện","Thư viện",Vector2(7,-158),Vector2(4,-181)],
+	["Thư viện","Thư viện",Vector2(1.8,-158.8),Vector2(4,-181)],
 	["Khu B · Trạm y tế","Y tế",Vector2(54,-274),Vector2(43,-272)],
 	["Khu C · Giảng đường","C",Vector2(-61,-235),Vector2(-48,-239)],
 	["Khu D · Thực hành điện","D",Vector2(-61,-137),Vector2(-48,-137)],

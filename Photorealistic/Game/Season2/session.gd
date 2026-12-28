@@ -10,7 +10,9 @@ const MEMORY={"neutral":"Ca trực độc lập","absent":"Vắng mặt","called
 const AREAS={"court":"Sân trong","desk":"Quầy dịch vụ","read":"Phòng đọc mở","one":"Phòng nhóm 01","two":"Phòng nhóm 02"}
 var legacy=Legacy.new()
 var record=Record.new()
-var hero=Hero.new()
+var host
+var touch
+var hero
 var mix=Sound.new()
 var site
 var rules
@@ -46,10 +48,8 @@ var samples=[]
 var write_head=0
 var sample_time=0.
 var pursuit=-1.
-var chase=0.
-var repath=0.
-var pursuit_path=PackedVector2Array()
-var last_seen=Vector3.ZERO
+var window=Vector3(0,5.3,13.58)
+var in_court=false
 var ending=-1
 var left=0.
 var qlog=[]
@@ -68,8 +68,10 @@ func _ready():
 	record.gentle=legacy.settings.reduced
 	record.read()
 	mobile=OS.has_feature("mobile") or qa=="s2touch"
-	add_child(hero)
-	hero.setup()
+	if not host:
+		hero=Hero.new()
+		add_child(hero)
+		hero.setup()
 	hero.sense=legacy.settings.sense
 	hero.torch.shadow_enabled=not mobile and legacy.settings.detail>0
 	hero.hand.visible=false
@@ -77,7 +79,7 @@ func _ready():
 	add_child(mix)
 	mix.sources=Node3D.new()
 	mix.add_child(mix.sources)
-	for k in ["click","wrong","page","knock","caster","three","key","breaker","sliding_door","loop_rain","loop_buzz","beat","breath","static","step0","step1","wet0","wet1"]:
+	for k in ["flash","click","wrong","page","knock","caster","three","key","breaker","sliding_door","loop_rain","loop_buzz","beat","breath","static","step0","step1","step2","step3","step4","step5","wet0","wet1"]:
 		mix.streams[k]=load("res://Audio/"+k+".ogg")
 	for k in ["phone","copy","new","light","radio","window"]:
 		mix.streams[k]=load("res://Season2/PA/"+k+".ogg")
@@ -86,9 +88,13 @@ func _ready():
 	mix.rain=mix.layer("loop_rain",-31)
 	var layer=CanvasLayer.new()
 	add_child(layer)
+	layer.layer=5
 	layer.add_child(ui)
 	ui.g=self
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if host:
+		legacy.settings=host.settings
+		return
 	panel("intro")
 	if qa!="":
 		await get_tree().process_frame
@@ -128,10 +134,7 @@ func play(memory=""):
 	message=""
 	ending=-1
 	pursuit=-1.
-	chase=0
 	trail.clear()
-	pursuit_path.clear()
-	repath=0.
 	samples.clear()
 	write_head=0
 	elapsed=0.
@@ -142,6 +145,7 @@ func play(memory=""):
 	site=Site.new()
 	add_child(site)
 	site.build(d,record.gentle)
+	if host:site.weather.set_quality(host.settings.detail,host.settings.brightness)
 	hero.reduced=record.gentle
 	hero.reset_at(site.safe_point(d.checkpoint),deg_to_rad(site.data.anchors[d.checkpoint][2]))
 	hero.camera.current=true
@@ -175,11 +179,18 @@ func play(memory=""):
 			"returned":say("02:18   ·   Linh đã được trả tên. Nhãn phòng thu còn nguyên nét chữ.",6.)
 			_:say("Ca bàn giao  ·  Trả chìa phòng nhóm trước khi rời trường.",4.8)
 	else:say("Đã trở lại  ·  "+rules.goal(),3.)
-	if record.recovered:say("Đã đọc bản dự phòng của mùa này.")
+	if record.recovered:say("Đã đọc bản dự phòng của ca trực.")
 
 func say(t,duration=3.):
 	message=t
 	seconds=duration
+
+func prompt():
+	if focus_id=="":return ""
+	if focus_id=="book" and d.doors.has("cut"):return "Ký thay trong sổ"
+	if focus_id=="printer" and d.doors.has("cut"):return "Đưa phiếu đối chứng"
+	if focus_id=="chair2" and rules.focus()=="pull":return "Kéo ghế ra khỏi đèn"
+	return site.data.use[focus_id][0]
 
 func step(strength):
 	if ending>=0:return
@@ -255,15 +266,17 @@ func reflect(dt,now,pressed):
 	copy.visible=true
 	copy.position=Vector3(3.61+clampf((pose[1].x-7.46)*.12,-.28,.2),.0,-8.12+clampf((pose[1].z+7.8)*.06,-.33,.36))
 	copy.rotation.y=PI*.5+clampf(-pose[2],-.31,.31) if not pressed else PI*.5
-	var arm=copy.get_node_or_null("UpperR")
+	var arm=copy.arms[1][0]
 	if arm:arm.rotation.x=lerpf(arm.rotation.x,-1.44 if pressed else .03,dt*9.)
 	site.decals.hand.text="●" if pressed else "○"
 	site.decals.hand.modulate=Color("87ffbb") if pressed else Color("fc8e62")
 
 func warn():
 	pursuit=2.45+minf(4.,float(d.deaths)*1.5)
-	last_seen=Vector3(0,0,-4)
-	site.hunter.position=Vector3(-4.24,.01,-7.91)
+	site.hunter.spawn(Vector3(-4.24,.01,-7.91),true)
+	site.hunter.speed_scalar=maxf(.25,.52-d.deaths*.056)
+	site.hunter.found.connect(caught)
+	site.hunter.footsteps_at.connect(mix.pursuer_step)
 	site.hunter.visible=true
 	site.hunter.rotation.y=.4
 	mix.located("three",site.hunter.position,-6,.83,22.)
@@ -279,31 +292,14 @@ func hunt(dt):
 	if pursuit>0:
 		pursuit=maxf(0,pursuit-dt)
 		return
-	var n=site.hunter
-	var dist=n.position.distance_to(hero.position)
-	if dist<.98 and site.clear(n.position+Vector3.UP,hero.position+Vector3.UP):
-		d.deaths+=1
-		d.checkpoint="desk"
-		record.write()
-		mix.play("wrong",-8.,.6)
-		panel("death")
-		return
-	if site.clear(n.position+Vector3.UP*1.61,hero.position+Vector3.UP*1.35) or (hero.running and dist<9):
-		last_seen=hero.position
-	elif n.position.distance_to(last_seen)<.69:last_seen=Vector3(1.1,.02,-2.34)
-	repath-=dt
-	if repath<=0:
-		repath=.28
-		pursuit_path=site.graph.path(n.position,last_seen)
-		if randf()<.62:mix.located("step1",n.position,-8.,.67,16.)
-	while pursuit_path.size()>0 and Vector2(n.position.x,n.position.z).distance_to(pursuit_path[0])<.13:pursuit_path.remove_at(0)
-	if pursuit_path.size()>0:
-		var next=Vector3(pursuit_path[0].x,0,pursuit_path[0].y)
-		var delta=next-n.position
-		n.rotation.y=atan2(delta.x,delta.z)
-		n.position=n.position.move_toward(next,dt*maxf(1.04,2.23-d.deaths*.24))
-		n.position.y=.014+.013*sin(elapsed*9)
-		n.get_node("UpperR").rotation.x=sin(elapsed*7)*.55
+	site.hunter.tick(dt,hero,7,3)
+
+func caught():
+	d.deaths+=1
+	d.checkpoint="desk"
+	record.write()
+	mix.play("wrong",-8.,.6)
+	panel("death")
 
 func close_shift(dt):
 	# Save the returned key before the outro. Re-entering after a quit
@@ -335,15 +331,15 @@ func close_shift(dt):
 			sub_left=0
 		2:
 			ending=3
-			mix.located("caster",Vector3(0,5.3,13.58),-10.,d.last_scrape,25.)
+			mix.located("caster",window,-10.,d.last_scrape,25.)
 			subtitle="Cửa sổ   ·   Tiếng ghế kéo"
-			source=Vector3(0,5.3,13.58)
+			source=window
 			left=2.62/d.last_scrape
 			sub_left=left
 			qlog.append(["chair",d.time,left,"window"])
 		3:
 			ending=4
-			voice("window","Cửa sổ","…thì ai đang ngồi học với em?",Vector3(0,5.3,13.58))
+			voice("window","Cửa sổ","…thì ai đang ngồi học với em?",window)
 			left=sub_left+2.6
 		4:
 			d.seen=true
@@ -351,7 +347,10 @@ func close_shift(dt):
 			record.write()
 			ending=5
 			print("EP1_END ",d.decision," ",d.memory," play_seconds=",d.time)
-			panel("finish")
+			if host:
+				panel("leaving")
+				host.leave_library.call_deferred(true)
+			else:panel("finish")
 
 func action(k):
 	match k:
@@ -359,7 +358,8 @@ func action(k):
 			if d!=null:record.write()
 			mix.stop_all()
 			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
-			get_tree().change_scene_to_file("res://Main.tscn")
+			if host:host.leave_library.call_deferred(false)
+			else:get_tree().change_scene_to_file("res://Main.tscn")
 		"resume":play()
 		"restart":panel("intro")
 		"close":panel("play")
@@ -394,6 +394,12 @@ func action(k):
 			hero.reduced=record.gentle
 			record.write()
 		"pause","map":panel(k)
+		"flash":
+			if hero.fire():
+				mix.play("flash",-8.)
+				if site.hunter.stun(hero.camera.global_position,-hero.camera.global_basis.z):say("Nó khựng lại. Chạy đi!",1.9)
+		"low":
+			if touch:touch.crouch=not touch.crouch
 		"lamp":hero.flashlight=not hero.flashlight
 		"use":rules.use(focus_id)
 		"undo":rules.undo()
@@ -422,6 +428,9 @@ func _notification(what):
 			record.write()
 
 func _input(e):
+	if mode=="leaving":return
+	if in_court and mode=="play" and e is InputEventKey and e.keycode!=KEY_ESCAPE:return
+	if in_court and mode=="play" and e is InputEventMouseButton:return
 	if not is_instance_valid(ui) or not ui.is_inside_tree():return
 	if e is InputEventMouseMotion:
 		if mode=="play" and not mobile:hero.aim(e.relative)
@@ -449,6 +458,8 @@ func _input(e):
 		else:ui.hit(e.position,true)
 	if not e is InputEventKey or not e.pressed or e.echo or barrier>0:return
 	var k=e.keycode
+	if k==KEY_R and mode=="play":action("flash")
+
 	if k==KEY_ESCAPE:
 		if mode in ["finish","intro"]:action("main")
 		elif mode=="death":action("retry")
@@ -481,15 +492,39 @@ func route():
 		breadcrumb=Vector3(trail[11].x,1.24,trail[11].y)
 
 func _physics_process(dt):
-	if mode!="play" or not site:return
+	if mode!="play":return
+	if in_court:
+		host.world.tick(dt,hero.camera.global_position)
+		sub_left=maxf(0,sub_left-dt)
+		if sub_left>0:update_volume()
+		close_shift(dt)
+		return
+	if not site:return
+	if host and not d.returned and hero.position.z>.55:
+		panel("leaving")
+		host.leave_library.call_deferred(false,true)
+		return
+	if host and d.returned and (hero.position.z>.55 or ending>=0):
+		if ending<0:
+			ending=0
+			left=2.5
+		pursuit=-1.
+		seconds=0.
+		mix.rain.volume_db=-54.
+		record.write()
+		panel("leaving")
+		host.return_to_court.call_deferred()
+		return
 	elapsed+=dt
 	if site.nav_dirty:site.set_grid()
 	if ending<0:
-		hero.tick(dt,.19 if pursuit>=0 and not record.gentle else 0.,true,mobile or sim,vector if sim else stick,sprint if sim else stick.length()>.96)
+		hero.tick(dt,.19 if pursuit>=0 and not record.gentle else 0.,true,mobile or sim,vector if sim else stick,sprint if sim else stick.length()>.96,touch.crouch if touch else false)
 	else:
 		hero.velocity=Vector3.ZERO
 		hero.visual(dt,0.,false)
-	hero.torch.light_energy*=.44
+	if touch:
+		touch.direction=stick
+		touch.sprint=stick.length()>.96
 	if hero.position.y< -1:hero.reset_at(site.safe_point(d.checkpoint),0)
 	region=site.region(hero.position)
 	if region!=d.checkpoint and not d.returned and d.decision=="":
@@ -519,5 +554,10 @@ func _physics_process(dt):
 		save_timer=9.
 
 func _process(dt):
+	if host:
+		host.fade=0.
+		host.stress=site.hunter.stress if site else 0.
+		host.interface.update_fx(dt)
+		if host.interface.film:host.interface.film.set_shader_parameter("menu",1. if mode in ["pause","death"] else 0.)
 	barrier=maxf(0.,barrier-dt)
 	ui.queue_redraw()

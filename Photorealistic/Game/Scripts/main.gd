@@ -74,6 +74,128 @@ var base_speed := 1.
 var previous_target := ""
 var external_pause := false
 
+var follow := ""
+var library
+const LIBRARY_DOOR = Vector3(1.8,1.34,-161.08)
+
+func goal_text() -> String:
+	if follow=="":return Story.GOALS[stage]
+	if profile.checkpoint.get("key_back",false):return "Chìa đã trả. Ai còn ngồi bên ô cửa sáng?"
+	return "Đến thư viện khu A trả chìa phòng nhóm"
+
+func follow_shift(key: String) -> void:
+	follow=key
+	showing_menu=false
+	stage=1
+	docs=profile.checkpoint.get("docs",{}).duplicate()
+	tapes=profile.checkpoint.get("tapes",{}).duplicate()
+	guide.select_place(4)
+	install_level(true)
+	world.sync(stage,{},true)
+	world.campus.haunting.reset()
+	enemy.awake=false
+	enemy.visible=false
+	enemy.hunting=false
+	if not world.interact.has("library"):
+		world.interact.library={"p":LIBRARY_DOOR,"radius":3.6,"yaw":0.}
+		world.box(world,Vector3(1.8,2.75,-164.42),Vector3(2.56,.21,6.65),"frame")
+		for side in [-1,1]:
+			world.box(world,Vector3(1.8+side*1.15,1.32,-164.42),Vector3(.17,2.65,6.65),"frame")
+			world.box(world,Vector3(1.8+side*.53,1.14,-161.32),Vector3(1.04,2.3,.19),"door")
+			world.box(world,Vector3(1.8+side*.13,1.06,-161.18),Vector3(.035,.46,.08),"metal")
+		world.paint.sign(world,["THƯ VIỆN   /   02:18",1.8,2.52,-161.08,.19,"amber",0,0,"bold",true])
+	if profile.checkpoint.get("key_back",false):light_window()
+	var done: bool=profile.checkpoint.get("key_back",false)
+	player.reset_at(Vector3(1.8,.09,-158 if done else -146),-2.32 if done else 0.,.21 if done else 0.)
+	player.hand.visible=true
+	stress=0.
+	fade=.7
+	tutorial_time=100.
+	objective_time=9.
+	set_mode("play")
+	if done:
+		guide.select_place(-1)
+		narrate("Hình như họ vẫn đang chờ mình điểm danh.",6.)
+	elif profile.checkpoint.get("library",false):
+		enter_library(true)
+	else:
+		narrate("02:18   ·   "+{"returned":"Tên Linh vẫn trên cửa phòng thu.","absent":"Điện thoại hiện một file ghi âm lạ.","called":"Có người vừa quẹt thẻ của mình ở thư viện."}.get(key,"Hết giờ trực.")+"  Trong túi còn chìa phòng nhóm.",7.)
+
+const WINDOW=Vector3(11.68,5.15,-148.8)
+
+func light_window():
+	world.box(world,WINDOW,Vector3(.09,1.56,2.4),"window")
+	world.box(world,WINDOW-Vector3(.07,0,0),Vector3(.08,1.63,.08),"frame")
+	world.create_light([10.9,5.12,-148.8,"warm",3.,5.,"steady",false,0,0,0])
+
+func return_to_court():
+	var session=library
+	session.site.visible=false
+	session.remove_child(session.site)
+	session.site.queue_free()
+	session.site=null
+	await get_tree().process_frame
+	install_level(true)
+	world.sync(1,{},true)
+	light_window()
+	player.reset_at(Vector3(1.8,.07,-158),-2.32,.21)
+	guide.select_place(-1)
+	mode="library"
+	session.window=WINDOW
+	session.panel("play")
+	session.in_court=true
+
+func enter_library(resuming: bool=false) -> void:
+	if library or follow=="":return
+	set_mode("library")
+	persist_preferences()
+	interface.show()
+	audio.process_mode=Node.PROCESS_MODE_DISABLED
+	if world:
+		remove_child(world)
+		world.queue_free()
+		world=null
+		enemy=null
+	library=load("res://Season2/session.gd").new()
+	library.host=self
+	library.hero=player
+	add_child(library)
+	library.play("" if resuming and not library.record.run.is_empty() else follow)
+	if not library.d.doors.has("entry"):
+		library.rules.open("entry")
+	if not library.d.returned and library.d.checkpoint in ["court","desk"] and library.d.decision=="":
+		player.reset_at(Vector3(0,.03,-1.2),0.)
+		library.d.checkpoint="desk"
+		library.record.write()
+	profile.checkpoint.library=true
+	profile.flush()
+
+func leave_library(done: bool, walking: bool=false) -> void:
+	if not library:return
+	library.record.write()
+	player.step.disconnect(library.step)
+	remove_child(library)
+	library.queue_free()
+	library=null
+	interface.show()
+	audio.process_mode=Node.PROCESS_MODE_INHERIT
+	if walking:
+		profile.checkpoint.library=false
+		profile.checkpoint.inside_before=true
+		profile.flush()
+		await follow_shift(follow)
+		if world:
+			player.reset_at(Vector3(1.8,.09,-158),PI)
+			narrate("Chìa vẫn trong túi. Mình còn việc ở quầy.",4.)
+	elif done:
+		profile.checkpoint.library=false
+		profile.checkpoint.key_back=true
+		profile.flush()
+		set_mode("play")
+		objective_time=7.
+		narrate("Hình như họ vẫn đang chờ mình điểm danh.",5.)
+	else:to_menu()
+
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	for arg in OS.get_cmdline_user_args():
@@ -90,6 +212,17 @@ func _ready() -> void:
 	profile.load_data(not qa_mode.is_empty())
 	settings = profile.settings
 	endings = profile.endings
+	# Older saves only recorded which A11 outcomes were reached.
+	if qa_mode=="" and not profile.checkpoint.has("follow"):
+		var old=preload("res://Season2/record.gd").new()
+		if old.read() and not old.run.seen and not profile.checkpoint.has("unified"):
+			if profile.checkpoint.is_empty():
+				profile.checkpoint={"stage":0,"code":"123","tapes":{},"docs":{},"restored":false}
+			profile.checkpoint.follow=old.run.memory
+			profile.checkpoint.library=true
+			profile.saved=true
+		elif profile.checkpoint.get("stage",0)==6 and endings.size()==1 and not profile.checkpoint.has("unified"):
+			profile.checkpoint.follow=endings.keys()[0]
 	can_continue = profile.saved
 	add_child(player)
 	player.setup()
@@ -213,7 +346,7 @@ func persist_preferences() -> void:
 		if not profile.flush():notify("Không lưu được thiết lập.",3.)
 
 func save_progress() -> void:
-	profile.checkpoint = {"stage":stage,"docs":docs.duplicate(),"tapes":tapes.duplicate(),"code":code,"restored":restored}
+	profile.checkpoint = {"unified":true,"stage":stage,"docs":docs.duplicate(),"tapes":tapes.duplicate(),"code":code,"restored":restored}
 	if profile.flush():
 		can_continue = true
 		save_clock = 2.21
@@ -248,6 +381,8 @@ func set_mode(next: String,index: int=0) -> void:
 		qa_vector = Vector2.ZERO
 
 func to_menu() -> void:
+	follow=""
+	guide.select_place(-1)
 	persist_preferences()
 	install_level(false)
 	showing_menu = true
@@ -303,6 +438,7 @@ func new_game() -> void:
 	start_from_save()
 
 func start_from_save() -> void:
+	follow=""
 	if not profile.valid(profile.checkpoint):
 		to_menu()
 		notify("Không tìm thấy mốc phù hợp.",3.)
@@ -381,6 +517,7 @@ func switch_level(next: int) -> void:
 	ride.start(self,next)
 
 func on_step(strength: float) -> void:
+	if library:return
 	audio.step(strength)
 	if enemy and enemy.awake:
 		enemy.mark_noise(player.position,15.2 if strength>.89 else (5.12 if strength>.4 else 1.63))
@@ -437,6 +574,7 @@ func conclude(key: String) -> void:
 	profile.endings[key] = true
 	if stage>=6:
 		profile.checkpoint = {"stage":6,"docs":docs.duplicate(),"tapes":tapes.duplicate(),"code":code,"restored":false}
+	profile.checkpoint.follow=key
 	var wrote := profile.flush()
 	enemy.awake = false
 	enemy.visible = false
@@ -460,6 +598,8 @@ func conclude(key: String) -> void:
 	if not wrote:notify("Không lưu được kết thúc.",3.)
 
 func usable(key: String) -> bool:
+	if follow!="":return key=="library" and not profile.checkpoint.get("key_back",false)
+	if key=="library":return false
 	if key.begins_with("hide_"):return stage<7
 	if key.begins_with("tape"):return not tapes.has(key) and stage<7
 	if key.begins_with("evidence"):return stage<7
@@ -502,6 +642,7 @@ func find_target() -> String:
 	return candidate
 
 func prompt() -> String:
+	if nearest=="library":return "Vào thư viện"
 	if nearest.begins_with("hide_"):return "Trốn vào tủ"
 	if nearest=="guard" and stage==1:return "Đọc lại lời nhắn"
 	if nearest.begins_with("evidence") and docs.has(nearest):return "Đọc lại hồ sơ"
@@ -509,6 +650,7 @@ func prompt() -> String:
 
 func marker() -> Array:
 	if not world or not player.camera.current:return []
+	if follow!="" and guide.pin<0:return []
 	var location: Vector3=guide.destination(world,stage,tapes,player.position)
 	if guide.current_target=="" or nearest==guide.current_target:return []
 	var screen: Vector2 = player.camera.unproject_position(location)
@@ -567,6 +709,10 @@ func interact() -> void:
 	if key=="":
 		return
 	nearest = key
+	if key=="library":
+		set_mode("library")
+		enter_library.call_deferred(profile.checkpoint.get("inside_before",false))
+		return
 	if key.begins_with("hide_"):
 		hide_in(key)
 		return
@@ -655,16 +801,21 @@ func pad(value: String) -> void:
 		audio.play("key",-10.22)
 
 func command(id: String) -> void:
-	if id=="borrow" and mode=="title":
-		audio.stop_all()
-		get_tree().change_scene_to_file("res://Season2/season.tscn")
-		return
 	match id:
 		"new":
 			if can_continue:set_mode("confirm")
 			else:new_game()
 		"start":new_game()
-		"continue","checkpoint":start_from_save()
+		"follow":follow_shift(ending)
+		"continue","checkpoint":
+			var key: String=profile.checkpoint.get("follow","")
+			if key!="" and profile.checkpoint.get("library",false):
+				follow=key
+				showing_menu=false
+				enter_library(true)
+				return
+			if key!="" and (id=="continue" or follow!=""):follow_shift(key)
+			else:start_from_save()
 		"title":to_menu()
 		"quit":shutdown()
 		"credits":set_mode("credits")
@@ -697,6 +848,7 @@ func command(id: String) -> void:
 		_:
 			if id.begins_with("place_") and mode=="atlas":
 				guide.select_place(int(id.trim_prefix("place_")))
+				if follow!="" and guide.pin<0 and not profile.checkpoint.get("key_back",false):guide.select_place(4)
 				set_mode("play")
 			elif id.begins_with("toggle"):
 				var which := int(id.right(1))
@@ -744,12 +896,14 @@ func back_out() -> void:
 		"death","ending":to_menu()
 
 func _notification(what: int) -> void:
+	if library:return
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and qa_mode=="" and mode=="play" and is_inside_tree():
 		set_mode("pause")
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_inside_tree():
 		shutdown()
 
 func _input(event: InputEvent) -> void:
+	if library:return
 	if mode=="boot" or mode=="catch":return
 	if mode=="transition":
 		if ride.time>.49 and event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_E,KEY_ESCAPE,KEY_ENTER,KEY_SPACE]:
@@ -862,6 +1016,7 @@ func once(key: String) -> bool:
 	return true
 
 func direct_events() -> void:
+	if follow!="":return
 	var p := player.position
 	if world.outdoor and guide.pin>=0 and p.distance_to(guide.outdoor_goal(world,stage))<3.:
 		notify("Đã đến "+world.campus.PLACES[guide.pin][0],2.4)
@@ -923,7 +1078,7 @@ func _physics_process(dt: float) -> void:
 	progress_clock+=dt
 	tutorial_time+=dt
 	player.tick(dt,stress,true,auto_walk,qa_vector,qa_fast,qa_low)
-	if world.outdoor and stage<2:world.campus.haunting.tick(self,dt)
+	if follow=="" and world.outdoor and stage<2:world.campus.haunting.tick(self,dt)
 	direct_events()
 	if mode!="play":return
 	enemy.tick(dt,player,stage,tapes.size())
@@ -938,6 +1093,7 @@ func _physics_process(dt: float) -> void:
 	blink = move_toward(blink,0.,dt*2.84)
 
 func _process(dt: float) -> void:
+	if library:return
 	if not interface.game:return
 	input_delay = maxf(.0,input_delay-dt)
 	toast_time = maxf(.0,toast_time-dt)

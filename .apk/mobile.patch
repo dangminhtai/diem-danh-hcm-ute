@@ -7,7 +7,7 @@
 +config/quit_on_go_back=false
 +run/max_fps=60
  config/description="Một ca trực đêm tại HCM-UTE"
- config/version="1.2.0"
+ config/version="1.2.1"
  run/main_scene="res://Main.tscn"
 -config/features=PackedStringArray("4.8", "Forward Plus")
 +config/features=PackedStringArray("4.8", "GL Compatibility")
@@ -75,7 +75,36 @@
  var toast_time := 0.
  var toast := ""
  var narration_time := 0.
-@@ -114,21 +115,10 @@
+@@ -90,7 +91,7 @@
+ 	docs=profile.checkpoint.get("docs",{}).duplicate()
+ 	tapes=profile.checkpoint.get("tapes",{}).duplicate()
+ 	guide.select_place(4)
+-	install_level(true)
++	if not await install_level(true):return
+ 	world.sync(stage,{},true)
+ 	world.campus.haunting.reset()
+ 	enemy.awake=false
+@@ -135,7 +136,9 @@
+ 	session.site.queue_free()
+ 	session.site=null
+ 	await get_tree().process_frame
+-	install_level(true)
++	if not await install_level(true):
++		leave_library(false)
++		return
+ 	world.sync(1,{},true)
+ 	light_window()
+ 	player.reset_at(Vector3(1.8,.07,-158),-2.32,.21)
+@@ -158,6 +161,8 @@
+ 		enemy=null
+ 	library=load("res://Season2/session.gd").new()
+ 	library.host=self
++	touch.reset()
++	library.touch=touch
+ 	library.hero=player
+ 	add_child(library)
+ 	library.play("" if resuming and not library.record.run.is_empty() else follow)
+@@ -252,21 +257,10 @@
  	interface.film = filter
  	interface.setup(self)
  	apply_options()
@@ -98,14 +127,18 @@
  	to_menu()
  	if profile.recovered:notify("Đã khôi phục tiến độ từ bản lưu dự phòng.",4.2)
  	if qa_mode!="":
-@@ -139,28 +129,58 @@
+@@ -277,28 +271,58 @@
  		add_child(tests)
  		tests.run(self,qa_mode,qa_path)
  
 -func install_level(outdoor: bool) -> void:
+-	if world and world.outdoor==outdoor:
+-		world.blackout = .0
+-		return
 +func unload_level() -> void:
-+	if world:
-+		world.queue_free()
+ 	if world:
+-		remove_child(world)
+ 		world.queue_free()
 +		world = null
 +		enemy = null
 +	if is_instance_valid(audio.sources):
@@ -113,12 +146,8 @@
 +		audio.sources = null
 +
 +func install_level(outdoor: bool) -> bool:
- 	if world and world.outdoor==outdoor:
- 		world.blackout = .0
--		return
--	if world:
--		remove_child(world)
--		world.queue_free()
++	if world and world.outdoor==outdoor:
++		world.blackout = .0
 +		return true
 +	var previous_mode := mode
 +	set_mode("boot")
@@ -164,7 +193,7 @@
  
  func apply_difficulty() -> void:
  	if enemy:
-@@ -175,13 +195,13 @@
+@@ -313,13 +337,13 @@
  	apply_difficulty()
  	if world:
  		world.set_quality(settings.detail,settings.brightness,settings.reduced)
@@ -181,7 +210,7 @@
  	if RenderingServer.get_current_rendering_method()=="forward_plus":
  		viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if settings.detail<2 else Viewport.SCALING_3D_MODE_BILINEAR
  		viewport.fsr_sharpness = .48
-@@ -213,7 +233,7 @@
+@@ -351,7 +375,7 @@
  		can_continue = true
  		save_clock = 2.21
  	else:
@@ -190,7 +219,7 @@
  
  func ui_sound() -> void:
  	audio.play("click",-20.1,1.38)
-@@ -231,7 +251,8 @@
+@@ -369,7 +393,8 @@
  	interface.focus(index)
  	input_delay = .078
  	toast_time = 0.
@@ -200,16 +229,16 @@
  		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if next in ["play","catch"] else Input.MOUSE_MODE_VISIBLE
  	# Simulations send controls through the same handlers without grabbing the desktop mouse.
  	if next=="play":
-@@ -244,7 +265,7 @@
- 
- func to_menu() -> void:
+@@ -384,7 +409,7 @@
+ 	follow=""
+ 	guide.select_place(-1)
  	persist_preferences()
 -	install_level(false)
 +	unload_level()
  	showing_menu = true
  	menu_eye.current = true
  	menu_eye.fov = 62.
-@@ -253,14 +274,6 @@
+@@ -393,14 +418,6 @@
  	player.spill.visible = false
  	player.strobe.visible = false
  	player.hidden = false
@@ -224,7 +253,7 @@
  	shock = 0.
  	blink = 0.
  	stress = .0
-@@ -268,23 +281,7 @@
+@@ -408,23 +425,7 @@
  	narration_time = .0
  	save_clock = .0
  	set_mode("title")
@@ -249,7 +278,7 @@
  
  func new_game() -> void:
  	var deck := ["1","2","3","4","5","6","7","8","9"]
-@@ -295,7 +292,7 @@
+@@ -435,7 +436,7 @@
  	tapes.clear()
  	restored = false
  	save_progress()
@@ -257,8 +286,8 @@
 +	await start_from_save()
  
  func start_from_save() -> void:
- 	if not profile.valid(profile.checkpoint):
-@@ -314,7 +311,7 @@
+ 	follow=""
+@@ -455,7 +456,7 @@
  	shock = 0.
  	blink = 0.
  	stress = 0.
@@ -267,7 +296,7 @@
  	var spawns := [
  		[Vector3(-30.64,.073,139.57),-.042,.096],
  		[Vector3(-22.16,.074,121.272),-.79,.009],
-@@ -353,11 +350,12 @@
+@@ -494,11 +495,12 @@
  	hidden_at = ""
  	narration_time = .0
  	set_mode("play")
@@ -282,7 +311,7 @@
  		7:narrate("Chạy về thang máy! Đừng dừng lại.",3.1)
  		8:narrate("Qua sân rồi rẽ phải. Cổng vẫn còn mở!",4.9)
  
-@@ -670,7 +668,13 @@
+@@ -830,7 +832,13 @@
  		"campus":
  			if world.outdoor:
  				atlas_return=mode
@@ -297,7 +326,7 @@
  		"read":back_out()
  		"power":power()
  		"answer":conclude("called")
-@@ -719,7 +723,7 @@
+@@ -880,7 +888,7 @@
  			if note_return=="play":
  				if note_key=="power":
  					audio.play("bell",-11.,.847,true)
@@ -306,10 +335,10 @@
  				elif note_key.begins_with("tape"):
  					audio.play("static",-14.3,.925)
  					world.blackout = .35
-@@ -735,13 +739,19 @@
- 		"death","ending":to_menu()
+@@ -897,14 +905,20 @@
  
  func _notification(what: int) -> void:
+ 	if library:return
 -	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and qa_mode=="" and mode=="play" and is_inside_tree():
 +	if what==NOTIFICATION_WM_GO_BACK_REQUEST and is_inside_tree():
 +		if mode=="title": shutdown()
@@ -320,6 +349,7 @@
  		shutdown()
  
  func _input(event: InputEvent) -> void:
+ 	if library:return
 -	if mode=="boot" or mode=="catch":return
 +	if mode in ["boot", "catch", "shutdown"]:return
 +	if event is InputEventScreenTouch or event is InputEventScreenDrag:
@@ -328,7 +358,7 @@
  	if mode=="transition":
  		if ride.time>.49 and event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_E,KEY_ESCAPE,KEY_ENTER,KEY_SPACE]:
  			ride.skip=true
-@@ -861,7 +871,7 @@
+@@ -1025,7 +1039,7 @@
  		if p.z<125.31 and once("gate"):
  			audio.located("static",Vector3(-20.94,1.3,122),-4.6,.942,17.)
  			narrate("Chiếc đài trong chốt bảo vệ vẫn mở.",3.14)
@@ -337,7 +367,7 @@
  	if stage==1 and absf(p.x)<14. and p.z>20.:
  		if p.z<86. and once("figure"):
  			enemy.apparate(Vector3(.381,.16,64.96),p,5.5)
-@@ -903,7 +913,7 @@
+@@ -1067,7 +1081,7 @@
  		if p.z>=129.43 and p.x> -37.11 and p.x< -20.8:
  			conclude("returned" if restored else "absent")
  	if progress_clock>44 and stage<7 and once("help"+str(stage)+str(tapes.size())):
@@ -346,7 +376,7 @@
  	if p.y< -3.:
  		start_from_save()
  
-@@ -913,7 +923,10 @@
+@@ -1077,7 +1091,10 @@
  	game_clock+=dt
  	progress_clock+=dt
  	tutorial_time+=dt
@@ -355,10 +385,10 @@
 +		player.tick(dt,stress,true,auto_walk,qa_vector,qa_fast,qa_low)
 +	else:
 +		player.tick(dt,stress,true,true,touch.direction,touch.sprint,touch.crouch)
- 	if world.outdoor and stage<2:world.campus.haunting.tick(self,dt)
+ 	if follow=="" and world.outdoor and stage<2:world.campus.haunting.tick(self,dt)
  	direct_events()
  	if mode!="play":return
-@@ -933,9 +946,7 @@
+@@ -1098,9 +1115,7 @@
  	input_delay = maxf(.0,input_delay-dt)
  	toast_time = maxf(.0,toast_time-dt)
  	shock = move_toward(shock,.0,dt*1.8)
@@ -389,7 +419,7 @@
  var page_texture: Texture2D
  var source_texture: Texture2D
  var film: ShaderMaterial
-@@ -136,7 +137,7 @@
+@@ -143,7 +144,7 @@
  	center(label,x+w*.5,y,17,col,BOLD)
  func footer(hint="Quay lại",id="back"):
  	var active = zone(id,85,803,355,61)
@@ -398,7 +428,7 @@
  	txt(hint,188,845,21,WHITE if active else FOG,FONT)
  
  func tally(x,y,k=1.,col=RED) -> void:
-@@ -149,7 +150,28 @@
+@@ -156,7 +157,28 @@
  	rect(-600,-600,3000,2400,Color("060a0b"))
  	tally(779,365,1.42)
  	center("ĐIỂM DANH",800,481,44,WHITE,title_font)
@@ -428,7 +458,7 @@
  
  func logo(x,y):
  	tally(x+7,y-20,.81)
-@@ -206,7 +228,17 @@
+@@ -216,7 +238,17 @@
  func controls():
  	tag("HƯỚNG DẪN    /    HCM-UTE",108,103,RED)
  	txt("Cách chơi",101,202,71,WHITE,BOOK)
@@ -447,7 +477,7 @@
  	for i in range(rows.size()):
  		var y := 273+i*50
  		keycap(rows[i][0],110,y,121)
-@@ -214,13 +246,13 @@
+@@ -224,13 +256,13 @@
  	line(786,243,786,738,Color(FOG,.37))
  	tag("KHI LOA GỌI TÊN",855,280,GOLD)
  	var y = paragraph("Nó lần theo tiếng chạy và ánh đèn. Muốn cắt đuôi, hãy vòng qua cửa còn lại của lớp học, tắt đèn rồi núp vào tủ sắt.",855,341,619,24)
@@ -463,7 +493,7 @@
  
  func credits():
  	tag("HCM-UTE    /    CA TRỰC ĐÊM",108,110,RED)
-@@ -245,8 +277,7 @@
+@@ -255,8 +287,7 @@
  		["quality","Đồ họa",["Hiệu năng","Cân bằng","Cao"][int(s.detail)]],
  		["brightness","Độ sáng","%d %%"%roundi(100.*s.brightness)],
  		["volume","Âm lượng","%d %%"%s.volume],
@@ -473,7 +503,7 @@
  		["reduced","Giảm rung và chớp sáng","Bật" if s.reduced else "Tắt"],
  		["guidance","Chỉ dẫn mục tiêu","Bật" if s.assist else "Tắt"],
  		["difficulty","Mức độ",["Cốt truyện","Sinh tồn","Ác mộng"][int(s.difficulty)]]]
-@@ -260,7 +291,7 @@
+@@ -270,7 +301,7 @@
  		center("‹",1011,y-1,32,RED if active else ASH)
  		center(rows[i][2],1193,y,24,WHITE)
  		center("›",1367,y-1,32,RED if active else ASH)
@@ -482,7 +512,7 @@
  	footer()
  
  func draw_note():
-@@ -290,7 +321,7 @@
+@@ -300,7 +331,7 @@
  		txt("ĐANG PHÁT" if played<1. else "HẾT BĂNG",x+73,y+463,14,STAMP,wide)
  		right("0:0"+str(floori(played*6.))+"   /   0:06",x+786,y+463,15,INK,BOLD)
  	zone("read",x-70,y-61,1008,839)
@@ -491,7 +521,7 @@
  
  func campus_plan(area: Rect2,large: bool) -> void:
  	var campus = game.world.campus
-@@ -364,15 +395,20 @@
+@@ -376,15 +407,20 @@
  	campus_plan(Rect2(78,101,869,692),true)
  	var locked: bool = game.stage==8
  	tag("LỐI THOÁT" if locked else "CHỌN ĐIỂM ĐẾN",995,123,GOLD)
@@ -511,13 +541,13 @@
 +		if hover_row:rect(986,y-34,533,55,Color(TEAL,.13))
  		var tone := GOLD if i<0 else (TEAL if chosen or hover_row else FOG)
  		if chosen:rect(986,y-19,3,25,tone)
- 		var name_text: String=Story.GOALS[game.stage] if i<0 else places[i][0]
+ 		var name_text: String=game.goal_text() if i<0 else places[i][0]
 -		txt(name_text,1002,y,18,tone,BOLD if hover_row or chosen else FONT)
 +		txt(name_text,1002,y,21,tone,BOLD if hover_row or chosen else FONT)
  		if i<0:right("MỤC TIÊU",1508,y,13,GOLD,BOLD)
  		else:
  			var p: Vector3=game.player.position
-@@ -382,7 +418,9 @@
+@@ -394,7 +430,9 @@
  	txt("Bạn đang ở đây",106,845,17,WHITE)
  	line(290,838,324,838,GOLD if game.guide.pin<0 else TEAL,3.)
  	txt("Đường đi",338,845,17,WHITE)
@@ -528,7 +558,7 @@
  
  func location_name() -> String:
  	if not game.world.outdoor:return Story.LOCATIONS[game.stage]
-@@ -431,7 +469,7 @@
+@@ -443,7 +481,7 @@
  	else:
  		campus_plan(Rect2(116,221,594,506),false)
  		var selected := zone("campus",116,221,594,566)
@@ -537,7 +567,7 @@
  	draw_circle(Vector2(129,765),6,RED)
  	txt("Vị trí của bạn",148,772,17,WHITE)
  	if not outside:
-@@ -466,7 +504,7 @@
+@@ -478,7 +516,7 @@
  		txt(Story.NOTES[key][1] if owned else "Chưa tìm thấy",855,y,21,WHITE if owned else ASH)
  		if owned:right("Đọc lại  →",1448,y,18,RED if active else FOG)
  	footer("Khép sổ")
@@ -546,7 +576,7 @@
  
  func switchboard():
  	tag("PHÒNG 104      /      ĐIỆN TỔNG",366,156,GOLD)
-@@ -488,7 +526,7 @@
+@@ -500,7 +538,7 @@
  			line(x-36,yy+11+j*6,x+36,yy+11+j*6,Color(INK,.77),1.3)
  		center("BẬT" if live else "TẮT",x,593,17,TEAL if live else FOG,wide)
  	center("Ghi chú ở bìa sổ    /    Lẻ bật, chẵn tắt",800,703,23,WHITE,FONT)
@@ -555,7 +585,7 @@
  	var selected := zone("power",1057,798,269,67)
  	rect(1057,798,269,67,RED if selected else Color("9d3b31"))
  	center("CẤP ĐIỆN",1191,838,18,WHITE,wide)
-@@ -516,7 +554,7 @@
+@@ -528,7 +566,7 @@
  		rect(x,y,109,94,GOLD if active else Color(FOG,.26),false,1.22)
  		center(keys[i],x+54,y+58,30 if keys[i].length()==1 else 20,WHITE if i!=11 else TEAL,BOLD)
  	footer()
@@ -564,7 +594,7 @@
  
  func deck():
  	tag("PHÒNG 107   /   ĐANG PHÁT",303,171,RED)
-@@ -535,8 +573,8 @@
+@@ -547,8 +585,8 @@
  	if game.mode=="death":
  		tag(("SÂN TRƯỚC" if game.stage==8 else "A11")+"    /    MẤT TÍN HIỆU",119,224,RED)
  		txt("Đã bị gọi tên",111,354,76,WHITE,BOOK)
@@ -575,17 +605,8 @@
  		paragraph(tip,121,440,641,24,FOG)
  		choice("checkpoint","Thử lại từ mốc đã lưu",123,626,643)
  		choice("title","Về màn hình chính",123,694,580)
-@@ -553,7 +591,7 @@
- func hud():
- 	if game.player.hidden:
- 		center("ĐANG ẨN NẤP",800,83,16,TEAL,wide)
--		center("E     Rời khỏi tủ",800,805,22,WHITE,BOLD)
-+		center("Chạm Ra tủ để rời chỗ nấp",800,805,22,WHITE,BOLD)
- 		return
- 	if game.objective_time>0. or game.settings.assist or game.guide.pin>=0:
- 		rect(56,57,3,56,RED if game.stage>=7 else Color(GOLD,.77))
-@@ -571,8 +609,7 @@
- 		var caption: String = game.prompt()
+@@ -570,38 +608,15 @@
+ 		var caption: String = label_text
  		var w: float = BOLD.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+104
  		rect(800-w*.5,511,w,58,Color(.018,.029,.029,.85))
 -		keycap("E",816-w*.5,549,35,GOLD)
@@ -594,14 +615,12 @@
  	else:
  		draw_circle(Vector2(800,450),3.2,Color(0,0,0,.57))
  		draw_circle(Vector2(800,450),1.95,Color(WHITE,.88))
-@@ -592,26 +629,6 @@
- 				else:
- 					draw_polyline(PackedVector2Array([pin+Vector2(0,-7),pin+Vector2(5.5,0),pin+Vector2(0,7),pin+Vector2(-5.5,0),pin+Vector2(0,-7)]),Color(clr,alpha),2.,true)
- 				center(str(roundi(d))+" m",pin.x,pin.y+29,15,Color(WHITE,.88),BOLD)
+ 
+-func shortcuts():
 -	if game.player.energy<.982:
 -		rect(58,765,187,4,Color(WHITE,.19))
 -		rect(58,765,187*game.player.energy,4,WHITE if game.player.energy>.3 else RED)
--	if game.stage>=3:
+-	if game.library or game.stage>=3:
 -		var f=game.player.charge
 -		var col=TEAL if f>=1. else FOG
 -		keycap("R",58,825,37,col)
@@ -613,23 +632,40 @@
 -		txt("ĐÈN PIN",110,823,14,FOG,wide)
 -	if not game.player.standing:
 -		txt("ĐANG CÚI",58,743,14,TEAL,wide)
--	if game.world.outdoor:
+-	if game.library or game.world.outdoor:
 -		keycap("M",1186,825,37,TEAL)
 -		txt("BẢN ĐỒ",1238,823,14,TEAL,wide)
 -	keycap("TAB",1383,825,63,FOG)
 -	txt("SỔ TAY",1460,823,14,FOG,wide)
+-
+ func hud():
+ 	if game.player.hidden:
+ 		center("ĐANG ẨN NẤP",800,83,16,TEAL,wide)
+-		center("E     Rời khỏi tủ",800,805,22,WHITE,BOLD)
++		center("Chạm Ra tủ để rời chỗ nấp",800,805,22,WHITE,BOLD)
+ 		return
+ 	if game.objective_time>0. or game.settings.assist or game.guide.pin>=0:
+ 		rect(56,57,3,56,RED if game.stage>=7 else Color(GOLD,.77))
+@@ -629,7 +644,6 @@
+ 				else:
+ 					draw_polyline(PackedVector2Array([pin+Vector2(0,-7),pin+Vector2(5.5,0),pin+Vector2(0,7),pin+Vector2(-5.5,0),pin+Vector2(0,-7)]),Color(clr,alpha),2.,true)
+ 				center(str(roundi(d))+" m",pin.x,pin.y+29,15,Color(WHITE,.88),BOLD)
+-	shortcuts()
  	if game.enemy and game.enemy.hunting and game.enemy.hurt<=0.:
  		center("CHẠY",800,84,17,RED,wide)
  	if game.narration_time>0.:
-@@ -626,6 +643,7 @@
- 	off = (size-Vector2(1600,900)*ratio)*.5
- 	draw_set_transform(off,0.,Vector2.ONE*ratio)
- 	targets.clear()
+@@ -648,8 +662,9 @@
+ 		var room=game.library
+ 		if room.mode=="play" and room.ending<0 and room.site:
+ 			reticle(room.focus_id,room.prompt())
+-			shortcuts()
++			game.touch.draw(self)
+ 		return
 +	if game.showing_menu:menu_background()
  	match game.mode:
  		"boot": splash()
  		"title": title_screen()
-@@ -641,13 +659,15 @@
+@@ -665,13 +680,15 @@
  		"keypad": keypad()
  		"choice": deck()
  		"death","ending": final_page()
@@ -808,7 +844,7 @@
  	await frame(3)
  	check(g.mode=="play" and g.stage==0,"new game at campus")
  	if not await walk(Vector2(-30.63,123.23)):return
-@@ -338,10 +340,10 @@
+@@ -342,10 +344,10 @@
  	print("QA: route simulation ",move_count," movement ticks, ",chase_ticks," close pursuit ticks, ",stun_count," flashes hit, ",caught_count," captures")
  
  func systems() -> void:
@@ -821,7 +857,7 @@
  	await frame(2)
  	g.enemy.spawn(Vector3(0,.014,9.4),false)
  	g.enemy.safe=0.
-@@ -381,24 +383,24 @@
+@@ -385,24 +387,24 @@
  	g.stage=6
  	g.tapes={"tape102":g.code[0],"tape103":g.code[1],"tape106":g.code[2]}
  	g.save_progress()
@@ -850,7 +886,7 @@
  
  func measure(label: String, pos: Vector3, target: Vector3) -> void:
  	place(pos,target)
-@@ -447,13 +449,13 @@
+@@ -451,13 +453,13 @@
  	for preset in ([1,0,2] if case_name=="perf" else [1]):
  		g.settings.detail=preset
  		g.apply_options()
@@ -866,7 +902,7 @@
  		await frame(3)
  		await measure("hall",Vector3(.142,.019,19.471),Vector3(.042,1.534,6.2))
  		g.enemy.spawn(Vector3(.161,.017,9.42),false)
-@@ -467,7 +469,7 @@
+@@ -471,7 +473,7 @@
  	rec.set_recording_active(true)
  	check(not AudioServer.is_bus_mute(0) and g.audio.rain.playing and g.audio.drone.playing and g.audio.danger.playing,"three ambient layers active on sound bus")
  	await get_tree().create_timer(1.0).timeout
@@ -875,7 +911,7 @@
  	await frame(3)
  	place(Vector3(-22.42,.009,122.287),g.world.interact.guard.p)
  	g.simulation_active=true
-@@ -480,7 +482,7 @@
+@@ -484,7 +486,7 @@
  	g.simulation_active=false
  	g.stage=4
  	g.save_progress()
@@ -884,7 +920,7 @@
  	await frame(3)
  	for tape in g.Story.ORDER:
  		g.read(tape)
-@@ -516,7 +518,7 @@
+@@ -520,7 +522,7 @@
  	g.apply_options()
  	g.fade=0.
  	await shot("A_Title",35)
@@ -893,7 +929,7 @@
  	await frame(4)
  	g.interface.hide()
  	place(Vector3(-30.64,.073,139.57),Vector3(-28.21,3.22,126.8))
-@@ -534,7 +536,7 @@
+@@ -538,7 +540,7 @@
  	await shot("F_Steps",19)
  	g.stage=2
  	g.save_progress()
@@ -902,7 +938,7 @@
  	await frame(3)
  	place(Vector3(.113,.014,18.42),Vector3(.206,1.617,4.311))
  	await shot("G_Corridor",22)
-@@ -609,7 +611,7 @@
+@@ -613,7 +615,7 @@
  		if dir.file_exists(stem+ext):dir.remove(stem+ext)
  
  func navigation() -> void:
@@ -911,7 +947,7 @@
  	await frame(3)
  	var gate:Vector3=g.guide.destination(g.world,0,{},g.player.position)
  	check(gate.z<127. and absf(gate.x+30.6)<1.,"guide uses open bay through gate")
-@@ -617,7 +619,7 @@
+@@ -621,7 +623,7 @@
  	check(absf(turn.x)<1. and turn.z>91.,"guide points around fence")
  	g.stage=2
  	g.save_progress()
@@ -920,7 +956,7 @@
  	await frame(3)
  	var cases := [
  		[2,.08,19.3,"register"],[2,-7.,13.4,"register"],[3,-7.1,13.0,"panel"],
-@@ -649,10 +651,12 @@
+@@ -653,10 +655,12 @@
  		e.button_index=button
  		g.input_delay=0.
  		g._input(e)
@@ -933,7 +969,7 @@
  	await frame(7)
  	key(KEY_DOWN)
  	key(KEY_ENTER)
-@@ -672,12 +676,12 @@
+@@ -676,12 +680,12 @@
  	await click_target("reduced")
  	await click_target("guidance")
  	await click_target("difficulty",MOUSE_BUTTON_LEFT,520.)
@@ -948,7 +984,7 @@
  	var motion:=InputEventMouseMotion.new()
  	motion.screen_relative=Vector2(61.,-7.)
  	var old:float=g.player.rotation.y
-@@ -745,16 +749,16 @@
+@@ -749,16 +753,16 @@
  	g.tapes={}
  	if stage>=5:g.tapes={"tape102":g.code[0],"tape103":g.code[1],"tape106":g.code[2]}
  	g.save_progress()
@@ -968,7 +1004,7 @@
  	await assume_stage(1)
  	place(Vector3(-.12,1.483,22.85),g.world.interact.entrance.p)
  	key(KEY_E)
-@@ -765,21 +769,21 @@
+@@ -769,21 +773,21 @@
  	check(g.world.cabin_alarm and g.world.readout.text.strip_edges()=="42","unexpected floor")
  	await ride_pose(4.12,"Cab3_Opening")
  	check(g.world.elevator_open>.67 and g.enemy.visible,"opening reveals figure")
@@ -987,15 +1023,14 @@
  	place(Vector3(-.12,1.483,22.85),g.world.interact.entrance.p)
  	key(KEY_E)
 -	while g.mode=="transition" and g.ride.time<.72:await get_tree().process_frame
--	key(KEY_E)
--	if not await wait_for("play",1000):return
 +	while g.mode in ["transition","boot"] and g.ride.time<.72:await get_tree().process_frame
-+	key(KEY_E)
+ 	key(KEY_E)
+-	if not await wait_for("play",1000):return
 +	if not await wait_for("play",3000):return
  	check(g.ride.skip and g.ride.time<2.9 and not g.world.outdoor and g.stage==2,"skip still enters corridor")
  
  # Deterministic camera and input beats for --write-movie at 30 FPS.
-@@ -788,7 +792,7 @@
+@@ -792,7 +796,7 @@
  	g.settings.detail=2
  	g.apply_options()
  	await frame(67)
@@ -1004,7 +1039,7 @@
  	g.simulation_active=true
  	g.qa_vector=Vector2(0,-1)
  	g.narration_time=0.
-@@ -871,7 +875,7 @@
+@@ -875,7 +879,7 @@
  	await frame(5)
  
  func grounds() -> void:
@@ -1013,7 +1048,7 @@
  	await frame(3)
  	var level = g.world
  	var campus = level.campus
-@@ -947,5 +951,5 @@
+@@ -958,5 +962,5 @@
  			check(campus.haunting.chair.position.distance_to(campus.haunting.chair_start)>1.,"empty chair moves")
  		if keyname=="clinic":
  			check(campus.haunting.trolley.position.distance_to(campus.haunting.trolley_start)>5.,"clinic wheelchair moves")
@@ -1056,7 +1091,7 @@
  signal howl_at(p: Vector3)
  
 -func install(level) -> void:
-+func install(level, scene: PackedScene) -> void:
++func install(level, scene: PackedScene=load("res://Models/Caller.glb")) -> void:
  	world = level
  	collision_layer = 4
  	collision_mask = 1
