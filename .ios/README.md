@@ -7,7 +7,8 @@ Bản thử nghiệm dành cho iPhone và iPad ARM64 chạy iOS hoặc iPadOS t�
 1. Đăng nhập GitHub, mở [các lượt build iOS](https://github.com/dangminhtai/diem-danh-hcm-ute/actions?query=branch%3Aios) và chọn lượt **Điểm Danh iOS** gần nhất có cả hai bước **export** và **device** thành công. Bước **simulator** kiểm tra riêng việc vào menu trên máy ảo.
 2. Trong **Artifacts**, tải **DiemDanh-Xcode.zip** về Mac. Giải nén cả thư mục và mở **DiemDanh.xcodeproj**. Giữ tệp `.pck` và thư viện cạnh dự án.
 3. Trong Xcode, thêm tài khoản Apple ở **Settings → Accounts**. Chọn target **DiemDanh**, mở **Signing & Capabilities**, bật **Automatically manage signing** và chọn **Team** của bạn. Nếu Apple báo trùng mã ứng dụng, đổi **Bundle Identifier** thành mã duy nhất của bạn.
-4. Kết nối iPhone hoặc iPad, chọn máy làm đích chạy, bật **Developer Mode** nếu hệ thống yêu cầu và nhấn **Run**. Nếu dùng Personal Team miễn phí, bạn cần ký và cài lại khi hồ sơ hết hạn sau 7 ngày.
+4. Để cài thử bằng tài khoản cá nhân, vào **Product → Scheme → Edit Scheme… → Run → Info** và đặt **Build Configuration** thành **Debug**. Bản xuất của Godot mặc định dùng **Release** với chứng chỉ phân phối. Nếu Xcode báo xung đột khi tự quản lý chữ ký, kiểm tra **Build Settings → Code Signing Identity** và chọn **Apple Development** cho cấu hình dùng để chạy thử.
+5. Kết nối iPhone hoặc iPad, chọn máy làm đích chạy, bật **Developer Mode** nếu hệ thống yêu cầu và nhấn **Run**. Nếu dùng Personal Team miễn phí, bạn cần ký và cài lại khi hồ sơ hết hạn sau 7 ngày.
 
 **DiemDanh-unsigned.ipa** là gói ứng dụng ARM64 chưa ký. Mở liên kết tải trên iPhone sẽ không tự cài game. GitHub Actions không có khóa cá nhân, chứng chỉ hay hồ sơ cấp phép của bạn. Để chia sẻ qua TestFlight, dùng tài khoản thuộc Apple Developer Program, chọn **Product → Archive** trong Xcode rồi tải bản đã ký lên App Store Connect.
 
