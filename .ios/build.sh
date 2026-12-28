@@ -58,6 +58,13 @@ python3 - <<'PYTHON'
 from pathlib import Path
 p = Path('DiemDanh.xcodeproj/project.pbxproj')
 p.write_text(p.read_text().replace("UNASSIGNED", '""'))
+import plistlib
+info = Path("DiemDanh/DiemDanh-Info.plist")
+app = plistlib.loads(info.read_bytes())
+for key in ("NSCameraUsageDescription", "NSMicrophoneUsageDescription", "NSPhotoLibraryUsageDescription"):
+    if app.get(key) == "":
+        del app[key]
+info.write_bytes(plistlib.dumps(app, sort_keys=False))
 assert Path('DiemDanh.pck').stat().st_size > 1000000
 PYTHON
 find . -name '*.xcframework' -print

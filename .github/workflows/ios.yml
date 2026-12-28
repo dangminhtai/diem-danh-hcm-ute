@@ -31,7 +31,7 @@ jobs:
           if-no-files-found: error
   device:
     needs: export
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 20
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
@@ -54,3 +54,16 @@ jobs:
           archive: false
           if-no-files-found: error
       - run: cat dist/ios/SHA256SUMS.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Launch iPhone Simulator
+        timeout-minutes: 6
+        run: bash .ios/simulator.sh dist/ios
+      - name: Simulator app and title capture
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: iOS-simulator
+          path: |
+            dist/ios/DiemDanh-Simulator.zip
+            dist/ios/Title.png
+          compression-level: 0
+          if-no-files-found: warn
