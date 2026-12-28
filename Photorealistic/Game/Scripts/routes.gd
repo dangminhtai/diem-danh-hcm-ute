@@ -1,6 +1,6 @@
 extends RefCounted
 # Walkable cells are derived from the same rotated boxes as collision.
-var grid := AStarGrid2D.new()
+var grid: AStarGrid2D
 var origin: Vector2
 var step: float
 var extent: Vector2i
@@ -10,9 +10,21 @@ var has_door := true
 
 func prepare(level, clearance: float = .264) -> void:
 	outside = level.outdoor
-	origin = Vector2(-41,16) if outside else Vector2(-12,-22)
-	step = .38 if outside else .19
-	extent = Vector2i(149,298) if outside else Vector2i(127,233)
+	origin = Vector2(-308,-342) if outside else Vector2(-12,-22)
+	step = .5 if outside else .19
+	extent = Vector2i(1065,943) if outside else Vector2i(127,233)
+	barriers = level.solids
+	# The exterior has no changing doors. Share a single immutable grid, using
+	# the larger clearance of the player and the pursuer.
+	if outside:
+		if level.outside_grid:
+			grid = level.outside_grid
+			return
+		grid = AStarGrid2D.new()
+		level.outside_grid = grid
+		clearance = .36
+	else:
+		grid = AStarGrid2D.new()
 	grid.region = Rect2i(Vector2i.ZERO,extent)
 	grid.cell_size = Vector2(step,step)
 	grid.offset = origin
@@ -20,11 +32,10 @@ func prepare(level, clearance: float = .264) -> void:
 	grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	grid.update()
-	barriers = level.solids
 	for desc in barriers:
 		if desc[1]+desc[4]*.5 < .053 or desc[1]-desc[4]*.5>1.72:
 			continue
-		if outside and desc[1]<.8 and desc[3]>14.5 and desc[2]<24.:
+		if outside and is_equal_approx(desc[1],.725) and desc[2]==23.:
 			continue
 		block(desc,clearance,true)
 	if not outside:

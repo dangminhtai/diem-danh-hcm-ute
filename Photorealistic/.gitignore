@@ -52,3 +52,8 @@ Preview/*.tmp.mp4
 !/QA/footage/contact.jpg
 !/QA/footage/sample.log
 !/QA/footage/sample.json
+!/QA/campus/
+/QA/campus/*
+!/QA/campus/Grounds_Map.png
+!/QA/campus/Grounds_Library.png
+!/QA/campus/grounds.json

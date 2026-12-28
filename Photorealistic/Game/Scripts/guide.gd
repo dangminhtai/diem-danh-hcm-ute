@@ -9,7 +9,67 @@ var cached := Vector3.ZERO
 var current_target := ""
 var goal := Vector3.ZERO
 
+# A pin is session-only. It never becomes a story target or a save field.
+var pin := -1
+var trail := PackedVector2Array()
+var trail_end := Vector3.INF
+
+func select_place(index: int) -> void:
+	pin=index
+	last_key=""
+	trail.clear()
+
+func outdoor_goal(level,stage: int) -> Vector3:
+	if pin>=0 and stage<2:
+		var p: Vector2=level.campus.PLACES[pin][2]
+		return Vector3(p.x,1.35,p.y)
+	if stage==1:return Vector3(0,1.4,31)
+	if stage==8:return level.interact.exit.p
+	return approach("guard",level.interact.guard)
+
+func route_from(at: Vector3,finish: Vector3) -> PackedVector2Array:
+	var pos := Vector2(at.x,at.z)
+	if finish==trail_end and not trail.is_empty():
+		var closest := 0
+		for i in mini(48,trail.size()):
+			if pos.distance_squared_to(trail[i])<pos.distance_squared_to(trail[closest]):
+				closest=i
+		if pos.distance_squared_to(trail[closest])<1.:
+			if closest>0:trail=trail.slice(closest)
+			return trail
+	trail=pathfinder.path(at,finish)
+	trail_end=finish
+	return trail
+
+func outside_direction(level,stage: int,at: Vector3) -> Vector3:
+	var finish := outdoor_goal(level,stage)
+	if pin>=0 and stage<2:
+		current_target="pin"
+		goal=finish
+	else:
+		# Preserve the illuminated route for the original gate and A1 sequence.
+		if stage==0 and at.z>111.73:return Vector3(-30.55,1.46,108.11)
+		if stage==0 and at.distance_to(goal)<9. and level.clear_between(at+Vector3.UP*1.3,goal):return goal
+		if stage==1 and at.z>93.25 and absf(at.x)>5.1 and absf(at.x+22)<4. and at.z<109.:
+			return Vector3(.07,1.33,95.44)
+		if stage==1 and absf(at.x)<5.1 and at.z>=20. and at.z<=95.5:return goal
+		if stage==8 and at.z>=20. and at.z<93.6 and absf(at.x)<5.1:
+			return Vector3(-.38,1.38,97.11)
+		if stage==8 and at.z>=106. and absf(at.x+30.64)<2.1:return goal
+	var route := route_from(at,finish)
+	if route.size()<3:return goal
+	# Keep the pointer on this side of walls even on a long cross-campus trip.
+	var start := Vector3(at.x,.68,at.z)
+	for j in range(mini(60,route.size()-1),0,-1):
+		var end := Vector3(route[j].x,.68,route[j].y)
+		var dir := (end-start).normalized()
+		var margin := Vector3(dir.z,0,-dir.x)*.27
+		if level.clear_between(start,end) and level.clear_between(start+margin,end+margin) and level.clear_between(start-margin,end-margin):
+			return Vector3(end.x,1.4,end.z)
+	return Vector3(route[1].x,1.4,route[1].y)
+
 func install(level) -> void:
+	select_place(-1)
 	last_key=""
 	last_at=Vector3(999,999,999)
 	pathfinder.prepare(level,.326)
@@ -48,16 +108,7 @@ func destination(level,stage: int,tapes: Dictionary,at: Vector3) -> Vector3:
 		cached=at
 		return cached
 	if level.outdoor:
-		# An explicit route keeps the tower or the lit exit visible as the next landmark.
-		cached=goal
-		if stage==0 and at.z>111.73:cached=Vector3(-30.55,1.46,108.11)
-		elif stage==1:
-			if at.z>93.25 and absf(at.x)>5.1:cached=Vector3(.07,1.33,95.44)
-			elif absf(at.x)>6.7 and at.z<37.:cached=Vector3(.09,1.41,31.72)
-		elif stage==8:
-			if at.z<93.6:cached=Vector3(-.38,1.38,97.11)
-			elif at.x> -25.98:cached=Vector3(-29.71,1.39,104.86)
-			elif at.z<110. and absf(at.x+30.64)>2.1:cached=Vector3(-30.64,1.39,108.11)
+		cached=outside_direction(level,stage,at)
 		return cached
 	if pathfinder.has_door!=(stage<6):pathfinder.door(stage>=6)
 	if (here==room(goal) or dist<3.24) and level.clear_between(eye,goal):

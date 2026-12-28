@@ -64,6 +64,8 @@ python Tools/run.py build
 
 Dựng âm thanh cần FFmpeg trong PATH và các bản WAV thô do tác giả lưu riêng trong `Art`. Kho công khai có đủ 39 tệp OGG để chơi và xuất EXE. Nếu chỉ có bản clone, bỏ qua `sound.py` và `tapes.py`. Không đổi thứ tự `sound.py` và `tapes.py` vì các đoạn băng dùng lại tiếng động đã xuất. Các vật liệu và mô hình đã tải có danh mục trong [materials.json](Art/materials.json) và [details.json](Art/details.json). Nếu muốn tải lại, dùng `python Tools/assets.py` rồi `python Tools/detail.py`, sau đó nhập lại tài nguyên. Các tệp tại nguồn có thể thay đổi theo thời gian.
 
+Xem [hướng dẫn khuôn viên](CAMPUS.md) khi thay đổi hình học ngoài trời. Giữ các tệp `.glb.import` trong Git để dùng đúng bộ lọc cảnh của Godot.
+
 ## Kiểm tra
 
 - `python Tools/verify_release.py --folder repeat storage navigation systems route resume controls review graphics cinema soundcheck perf` kiểm tra một bản sao của EXE. Mỗi ca dùng một tiến trình riêng. Chạy `resume` ngay sau `route`. Tránh chạy hai bộ kiểm tra cùng lúc vì chúng dùng chung ô lưu thử.

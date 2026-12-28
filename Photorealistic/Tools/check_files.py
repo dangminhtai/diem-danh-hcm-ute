@@ -42,7 +42,7 @@ def main():
             assert meta['meshes']
             tris=sum(meta['accessors'][p['indices']]['count']//3 for m in meta['meshes'] for p in m['primitives'])
         report['models'][file.stem]={'meshes':len(meta['meshes']),'source_triangles':tris}
-    assert len(report['models'])==4
+    assert set(report["models"]) == {"Campus","Grounds","RainTree","A11","Caller"}
     for level in ['A11','Campus']:
         desc=data('Game/Models/'+level+'.json')
         uses=[a[0] for a in desc['use']]

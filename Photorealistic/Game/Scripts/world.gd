@@ -7,6 +7,8 @@ const Weather = preload("res://Scripts/atmosphere.gd")
 var paint = Finishes.new()
 var weather := Weather.new()
 var outdoor := false
+var campus
+var outside_grid: AStarGrid2D
 var detail := 1
 var interact: Dictionary = {}
 var props: Dictionary = {}
@@ -72,6 +74,9 @@ func build(outside: bool, preference: int, brightness: float, gentle: bool) -> v
 	static_world = StaticBody3D.new()
 	add_child(static_world)
 	solids = data.solid
+	if outdoor:
+		campus = preload("res://Scripts/campus.gd").new()
+		campus.build(self)
 	for desc in solids:
 		box_collider(static_world,desc)
 	if outdoor:
@@ -234,7 +239,7 @@ func set_dressing(pivot: Node3D, key: String) -> void:
 			fern_material.set_shader_parameter("leaves_tex",load("res://Props/fern_02/textures/fern_02_diff_1k.jpg"))
 			fern_material.set_shader_parameter("normals",load("res://Props/fern_02/textures/fern_02_nor_gl_1k.jpg"))
 			fern_material.set_shader_parameter("cutout",paint.scan("fern","alpha"))
-	if key=="wheelchair":wheelchair=pivot
+	if key=="wheelchair" and not outdoor:wheelchair=pivot
 	for mesh in unit.find_children("*","MeshInstance3D",true,false):
 		mesh.visibility_range_end=config[2]
 		mesh.visibility_range_end_margin=2.

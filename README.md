@@ -10,6 +10,18 @@
 
 *Điểm Danh* là game kinh dị sinh tồn góc nhìn thứ nhất bằng tiếng Việt, chơi đơn và ngoại tuyến. Từ sân trường mưa đêm, hãy lên thang máy ở A1, tìm ba cuộn băng trong tám căn phòng và quyết định điều sẽ được phát qua loa. Có ba kết thúc.
 
+## Khám phá trường sau 02:17 · nhánh main
+
+Mở [dự án](Photorealistic/Game/project.godot) bằng **Godot 4.8 stable**, chờ nhập tài nguyên và nhấn **F5**. Bản Windows v1.0.0 phía trên vẫn dùng sân trường cũ.
+
+Trước khi quẹt thẻ vào A1, bạn có thể đi vòng ra sau hội trường, băng qua sân A11 đến thư viện hoặc rẽ sang khu xưởng và ký túc xá. Nhấn **M** khi ở ngoài trời, chọn một trong 20 điểm bằng chuột hoặc phím mũi tên rồi nhấn **Enter**. Chọn dòng **Mục tiêu** để quay về nhiệm vụ. **Tab** mở sổ tay và sơ đồ thu nhỏ. Khi chuông cuối vang, chỉ dẫn tập trung vào lối thoát ở cổng A.
+
+| Sơ đồ cơ sở chính | Lối vào thư viện |
+| :---: | :---: |
+| ![Bản đồ và 20 điểm dẫn đường](Photorealistic/QA/campus/Grounds_Map.png) | ![Bóng người dưới đèn thư viện](Photorealistic/QA/campus/Grounds_Library.png) |
+
+[Phạm vi bản đồ, nguồn tham khảo và kiểm thử](Photorealistic/CAMPUS.md)
+
 ## Bắt đầu ca trực
 
 1. Tải gói ZIP ở trên, giải nén rồi mở **DiemDanh.exe**. Nếu chỉ tải EXE, bạn có thể mở trực tiếp. Hai bản đều chạy độc lập. Mục **Code → Download ZIP** của GitHub dành cho mã nguồn.
@@ -46,6 +58,6 @@ Dùng Godot **4.8 stable** để mở [Photorealistic/Game/project.godot](Photor
 | Lượt chơi tự động từ cổng tới kết thúc và giới hạn kiểm thử | [Báo cáo QA](Photorealistic/QA/report.md) · [Kết quả 11 nhóm](Photorealistic/QA/release/verification.json) |
 | Bộ mô hình nền, 130 mẫu FBX và mã Blender | [Hướng dẫn bộ mô hình](HUONG_DAN.txt) · [Mã tạo cảnh](Source) · [Nguồn đối chiếu](NGUON.md) |
 
-Đây là dự án game độc lập. Nhân vật, sự kiện và sơ đồ phòng đều hư cấu. Bản Photorealistic tập trung vào tuyến ca trực qua cổng, sân, A1 và A11. Một số công trình phía xa vẫn dùng hình học giản lược.
+Đây là dự án game độc lập. Nhân vật, sự kiện và sơ đồ phòng đều hư cấu. Sân trường được phỏng dựng để khám phá bằng chân. Cốt truyện vẫn đi qua cổng, A1 và tám phòng ở A11. Phần lớn tòa nhà ngoài tuyến truyện chỉ có ngoại thất.
 
 Xem [ghi công và giấy phép bên thứ ba](Photorealistic/Game/Credits), [phông chữ](Photorealistic/Game/Typography) và [nguồn của bộ mô hình](Source/LICENSE-blender-anything.txt).

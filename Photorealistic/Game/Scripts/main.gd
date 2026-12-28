@@ -21,6 +21,7 @@ var audio := Mix.new()
 var mode := "boot"
 var return_mode := "title"
 var journal_return := "play"
+var atlas_return := "play"
 var note_return := "play"
 var stage := 0
 var docs := {}
@@ -148,6 +149,9 @@ func install_level(outdoor: bool) -> void:
 	world = Level.new()
 	add_child(world)
 	world.build(outdoor,settings.detail,settings.brightness,settings.reduced)
+	# Avoid banded flashlight shadows on the long exterior facades in OpenGL.
+	if RenderingServer.get_current_rendering_method()=="gl_compatibility":
+		player.torch.shadow_bias=.25 if outdoor else .041
 	audio.install(world)
 	enemy = Caller.new()
 	world.add_child(enemy)
@@ -300,6 +304,7 @@ func start_from_save() -> void:
 		return
 	var snap: Dictionary = profile.checkpoint
 	stage = snap.stage
+	guide.select_place(-1)
 	tapes = snap.tapes.duplicate()
 	docs = snap.docs.duplicate()
 	code = snap.code
@@ -323,6 +328,7 @@ func start_from_save() -> void:
 	var point: Array = spawns[stage]
 	player.reset_at(point[0],point[1],point[2])
 	world.sync(stage,tapes,true)
+	if world.outdoor:world.campus.haunting.reset()
 	enemy.awake = false
 	enemy.hunting = false
 	enemy.force_chase = false
@@ -356,6 +362,7 @@ func start_from_save() -> void:
 		8:narrate("Qua sân rồi rẽ phải. Cổng vẫn còn mở!",4.9)
 
 func progress(next: int) -> void:
+	guide.select_place(-1)
 	stage = next
 	progress_clock = 0.
 	objective_time = 7.6
@@ -660,6 +667,10 @@ func command(id: String) -> void:
 		"journal":
 			journal_return = mode
 			set_mode("journal",game_docs_count())
+		"campus":
+			if world.outdoor:
+				atlas_return=mode
+				set_mode("atlas",guide.pin+1)
 		"read":back_out()
 		"power":power()
 		"answer":conclude("called")
@@ -675,7 +686,10 @@ func command(id: String) -> void:
 			world.blackout = .53
 			narrate("Chạy về thang máy ở đầu dãy! Đừng quay lại.",4.74)
 		_:
-			if id.begins_with("toggle"):
+			if id.begins_with("place_") and mode=="atlas":
+				guide.select_place(int(id.trim_prefix("place_")))
+				set_mode("play")
+			elif id.begins_with("toggle"):
 				var which := int(id.right(1))
 				toggles[which] = not toggles[which]
 				world.sync_breakers(toggles)
@@ -697,6 +711,7 @@ func back_out() -> void:
 			persist_preferences()
 			set_mode(return_mode)
 		"journal":set_mode(journal_return)
+		"atlas":set_mode(atlas_return)
 		"note":
 			if Story.TAPES.has(note_key):audio.cassette.stop()
 			audio.play("page",-15.,.93)
@@ -754,6 +769,7 @@ func _input(event: InputEvent) -> void:
 			match key:
 				KEY_E:interact()
 				KEY_TAB,KEY_J:command("journal")
+				KEY_M:command("campus")
 				KEY_F:
 					if not player.hidden:
 						player.flashlight=not player.flashlight
@@ -762,6 +778,12 @@ func _input(event: InputEvent) -> void:
 			return
 		if mode=="note" and key in [KEY_E,KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_TAB]:
 			back_out()
+			return
+		if mode=="atlas" and key in [KEY_M,KEY_TAB,KEY_J]:
+			back_out()
+			return
+		if mode=="journal" and key==KEY_M:
+			command("campus")
 			return
 		if mode=="journal" and key in [KEY_J,KEY_TAB]:
 			back_out()
@@ -832,12 +854,15 @@ func once(key: String) -> bool:
 
 func direct_events() -> void:
 	var p := player.position
+	if world.outdoor and guide.pin>=0 and p.distance_to(guide.outdoor_goal(world,stage))<3.:
+		notify("Đã đến "+world.campus.PLACES[guide.pin][0],2.4)
+		guide.select_place(-1)
 	if stage==0:
 		if p.z<109.31 and once("gate"):
 			audio.located("static",Vector3(-20.94,1.3,106),-4.6,.942,17.)
 			narrate("Chiếc đài trong chốt bảo vệ vẫn mở.",3.14)
 		if progress_clock>8.2 and once("hint"):narrate("Nhấn TAB để xem sơ đồ và gợi ý.",3.84)
-	if stage==1:
+	if stage==1 and absf(p.x)<14. and p.z>20.:
 		if p.z<86. and once("figure"):
 			enemy.apparate(Vector3(.381,.16,64.96),p,5.5)
 			audio.located("three",Vector3(.44,.611,66.),-1.,.941,27.)
@@ -874,7 +899,7 @@ func direct_events() -> void:
 			enemy.delay = 1.63
 			world.blackout = .48
 			audio.warning(enemy.position+Vector3.UP)
-		if p.z>85. and once("gate2"):narrate("Rẽ phải về phía cổng có đèn đỏ!",4.77)
+		if p.z>85. and absf(p.x)<14. and once("gate2"):narrate("Rẽ phải về phía cổng có đèn đỏ!",4.77)
 		if p.z>=113.43 and p.x> -37.11 and p.x< -20.8:
 			conclude("returned" if restored else "absent")
 	if progress_clock>44 and stage<7 and once("help"+str(stage)+str(tapes.size())):
@@ -889,6 +914,7 @@ func _physics_process(dt: float) -> void:
 	progress_clock+=dt
 	tutorial_time+=dt
 	player.tick(dt,stress,true,auto_walk,qa_vector,qa_fast,qa_low)
+	if world.outdoor and stage<2:world.campus.haunting.tick(self,dt)
 	direct_events()
 	if mode!="play":return
 	enemy.tick(dt,player,stage,tapes.size())

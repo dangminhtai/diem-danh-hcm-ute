@@ -183,7 +183,7 @@ func title_screen():
 		right("%d / 3  KẾT THÚC"%game.endings.size(),1493,87,14,FOG,wide)
 
 func paused():
-	tag("CA TRỰC   /   "+Story.LOCATIONS[game.stage],121,167,RED)
+	tag("CA TRỰC   /   "+location_name(),121,167,RED)
 	txt("Tạm dừng",112,291,85,WHITE,BOOK)
 	txt(Story.GOALS[game.stage],122,352,25,FOG)
 	choice("resume","Chơi tiếp",125,458)
@@ -206,9 +206,9 @@ func message_card():
 func controls():
 	tag("HƯỚNG DẪN    /    HCM-UTE",108,103,RED)
 	txt("Cách chơi",101,202,71,WHITE,BOOK)
-	var rows = [["W A S D","Di chuyển"],["CHUỘT","Nhìn xung quanh"],["SHIFT","Giữ để chạy"],["CTRL / C","Giữ để cúi, giảm tiếng bước chân"],["E","Tương tác, vào và ra khỏi tủ"],["F","Bật hoặc tắt đèn pin"],["R","Chớp đèn vào mặt thực thể"],["TAB / J","Sổ tay và sơ đồ phòng"],["ESC","Tạm dừng hoặc quay lại"]]
+	var rows = [["W A S D","Di chuyển"],["CHUỘT","Nhìn xung quanh"],["SHIFT","Giữ để chạy"],["CTRL / C","Giữ để cúi, giảm tiếng bước chân"],["E","Tương tác, vào và ra khỏi tủ"],["F","Bật hoặc tắt đèn pin"],["R","Chớp đèn vào mặt thực thể"],["TAB / J","Sổ tay và sơ đồ phòng"],["M","Bản đồ và chỉ đường ngoài trời"],["ESC","Tạm dừng hoặc quay lại"]]
 	for i in range(rows.size()):
-		var y := 276+i*54
+		var y := 273+i*50
 		keycap(rows[i][0],110,y,121)
 		txt(rows[i][1],264,y,22,WHITE)
 	line(786,243,786,738,Color(FOG,.37))
@@ -292,6 +292,111 @@ func draw_note():
 	zone("read",x-70,y-61,1008,839)
 	center("E   /   ENTER      Khép lại",800,833,20,WHITE,BOLD)
 
+func campus_plan(area: Rect2,large: bool) -> void:
+	var campus = game.world.campus
+	var guide = game.guide
+	var here: Vector3 = game.player.position
+	var k := minf(area.size.x/562.,area.size.y/499.)
+	var offset := area.get_center()-Vector2(-42,-106)*k
+	var project := Transform2D(Vector2(k,0),Vector2(0,k),offset)
+	var border := project*PackedVector2Array(campus.OUTLINE)
+	draw_rect(area,Color("101a1b"))
+	draw_rect(area,Color(FOG,.36),false,1.2)
+	for i in range(-300,225,50):
+		var x := offset.x+i*k
+		draw_line(Vector2(x,area.position.y),Vector2(x,area.end.y),Color(FOG,.06))
+	for i in range(-300,130,50):
+		var y := offset.y+i*k
+		draw_line(Vector2(area.position.x,y),Vector2(area.end.x,y),Color(FOG,.06))
+	draw_colored_polygon(border,Color("203334"))
+	border.append(border[0])
+	draw_polyline(border,Color(TEAL,.56),1.7,true)
+	for shape in campus.shapes:
+		var poly: PackedVector2Array=project*shape[0]
+		var tone: Color={"park":Color("355949"),"roof":Color("445d61"),"building":Color("52676a")}[shape[1]]
+		draw_colored_polygon(poly,tone)
+		poly.append(poly[0])
+		draw_polyline(poly,Color(TEAL,.37),1.,true)
+	var route: PackedVector2Array=guide.route_from(here,guide.outdoor_goal(game.world,game.stage))
+	var accent := TEAL if guide.pin>=0 else GOLD
+	if route.size()>1:
+		var points := project*route
+		draw_polyline(points,Color("081112"),5.,true)
+		draw_polyline(points,accent,2.5,true)
+		draw_circle(points[-1],7.,accent,false,2.,true)
+	if large:
+		for name_pos in [["A2",-36,11],["A3",-36,-12],["A4",36,11],["A5",36,-12],
+				["B1",0,-235],["B3",52,-221],["B5",93,-233],["E3",-227,-25],
+				["E4",-268,-7],["E6",-226,52],["E7",-171,39],["E10",-167,98],
+				["E13",-96,-2],["F2",102,-111],["F4",89,-179],["F5",119,-179],
+				["F6",102,-210],["F10",148,-80],["F11",169,-80],["F13",205,-83]]:
+			var c: Vector2=project*Vector2(name_pos[1],name_pos[2])
+			center(name_pos[0],c.x,c.y+5,14,FOG,BOLD)
+	for i in campus.PLACES.size():
+		if not large and i in [3,5,9,10,13,16,17,18]:continue
+		var place: Array=campus.PLACES[i]
+		var q: Vector2=project*place[3]
+		var active: bool = guide.pin==i or (large and selection==i+1)
+		var sz := 17 if large else 14
+		var width := BOLD.get_string_size(place[1],HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x
+		rect(q.x-width*.5-4,q.y-sz*.65,width+8,sz+5,TEAL if active else Color("102022"))
+		center(place[1],q.x,q.y+sz*.36,sz,INK if active else WHITE,BOLD)
+	var dot: Vector2=project*Vector2(here.x,here.z)
+	var front: Vector2=Vector2.UP.rotated(-game.player.rotation.y)
+	draw_colored_polygon(PackedVector2Array([dot+front*20,dot+front.orthogonal()*8,dot-front.orthogonal()*8]),WHITE)
+	draw_circle(dot,9,Color("101a1b"))
+	draw_circle(dot,6,RED)
+	if large:
+		txt("01   /   VÕ VĂN NGÂN",area.position.x+32,area.position.y+54,15,FOG,wide)
+		txt("Cơ sở chính",area.position.x+29,area.position.y+108,38,WHITE,BOOK)
+		var x := area.position.x+32
+		var y := area.position.y+145
+		line(x,y,x+k*50,y,TEAL,2.)
+		line(x,y-4,x,y+4,TEAL,2.)
+		line(x+k*50,y-4,x+k*50,y+4,TEAL,2.)
+		txt("50 m",x+k*50+10,y+5,14,TEAL)
+
+func atlas() -> void:
+	var places = game.world.campus.PLACES
+	rect(0,0,1600,900,Color("0b1213"))
+	txt("TRƯỜNG ĐẠI HỌC CÔNG NGHỆ KỸ THUẬT TP. HỒ CHÍ MINH",78,69,19,TEAL,BOLD)
+	right("CA TRỰC    /    02 : 17",1515,68,16,RED,wide)
+	campus_plan(Rect2(78,101,869,692),true)
+	var locked: bool = game.stage==8
+	tag("LỐI THOÁT" if locked else "CHỌN ĐIỂM ĐẾN",995,123,GOLD)
+	for i in range(-1,places.size()):
+		var y := 157+(i+1)*31
+		var hover_row := zone("place_"+str(i),986,y-22,533,31) if not locked or i<0 else false
+		var chosen: bool=game.guide.pin==i
+		if hover_row:rect(986,y-22,533,31,Color(TEAL,.13))
+		var tone := GOLD if i<0 else (TEAL if chosen or hover_row else FOG)
+		if chosen:rect(986,y-19,3,25,tone)
+		var name_text: String=Story.GOALS[game.stage] if i<0 else places[i][0]
+		txt(name_text,1002,y,18,tone,BOLD if hover_row or chosen else FONT)
+		if i<0:right("MỤC TIÊU",1508,y,13,GOLD,BOLD)
+		else:
+			var p: Vector3=game.player.position
+			var metres := Vector2(p.x,p.z).distance_to(places[i][2])
+			right("%d m"%roundi(metres),1508,y,16,tone)
+	draw_circle(Vector2(87,838),6,RED)
+	txt("Bạn đang ở đây",106,845,17,WHITE)
+	line(290,838,324,838,GOLD if game.guide.pin<0 else TEAL,3.)
+	txt("Đường đi",338,845,17,WHITE)
+	right("M    Đóng bản đồ" if locked else "↑ ↓    Chọn     /     Enter    Dẫn đường     /     M    Đóng",1516,845,17,FOG,BOLD)
+
+func location_name() -> String:
+	if not game.world.outdoor:return Story.LOCATIONS[game.stage]
+	var p: Vector3=game.player.position
+	if absf(p.x)<22. and p.z>20. and p.z<99.:return "SÂN TRƯỚC"
+	if p.x< -210. and p.z<89.:return "KHU E  /  XƯỞNG THỰC HÀNH"
+	if absf(p.x)<68. and absf(p.z)<32. and absf(p.x)>20.:
+		if p.x<0.:return "GIẢNG ĐƯỜNG A2 – A3"
+		return "GIẢNG ĐƯỜNG A4 – A5"
+	if p.x>70. and p.z< -100.:return "KHU F  /  XƯỞNG THỰC HÀNH"
+	if absf(p.x)<30. and p.z< -198. and p.z> -273.:return "KHU B  /  GIẢNG ĐƯỜNG"
+	var campus = game.world.campus
+	return campus.PLACES[campus.nearest(Vector2(p.x,p.z))][0].to_upper()
+
 func journal():
 	tag("CA TRỰC    /    02 : 17",116,96,RED)
 	txt("Sổ tay",109,173,62,WHITE,BOOK)
@@ -324,18 +429,9 @@ func journal():
 			rect(x,278+i*108,11,27,TEAL)
 		center("THANG MÁY",413,706,15,GOLD if game.stage==7 else FOG,wide)
 	else:
-		for i in range(2):
-			line(479+i*62,333,479+i*62,566,FOG,1.1)
-		line(291,566,541,566,FOG,1.4)
-		line(291,566,291,662,FOG,1.4)
-		rect(395,265,231,72,Color(GOLD,.168))
-		center("SẢNH A1",509,311,22,GOLD,BOLD)
-		center("SÂN TRƯỚC",507,459,14,ASH,wide)
-		rect(163,597,216,62,Color(WHITE,.08))
-		center("CỔNG",270,635,18,WHITE,wide)
-		rect(349,501,101,44,Color(TEAL,.137))
-		center("Bảo vệ",399,529,18,TEAL)
-		draw_circle(Vector2(clampf(510.+here.x*7.21,145.,678.),clampf(302.+(here.z-26.)*3.62,265.,692.)),7,RED)
+		campus_plan(Rect2(116,221,594,506),false)
+		var selected := zone("campus",116,221,594,566)
+		right("M   /   Mở bản đồ lớn",710,772,17,TEAL if selected else WHITE,BOLD)
 	draw_circle(Vector2(129,765),6,RED)
 	txt("Vị trí của bạn",148,772,17,WHITE)
 	if not outside:
@@ -459,10 +555,11 @@ func hud():
 		center("ĐANG ẨN NẤP",800,83,16,TEAL,wide)
 		center("E     Rời khỏi tủ",800,805,22,WHITE,BOLD)
 		return
-	if game.objective_time>0. or game.settings.assist:
+	if game.objective_time>0. or game.settings.assist or game.guide.pin>=0:
 		rect(56,57,3,56,RED if game.stage>=7 else Color(GOLD,.77))
-		txt(Story.LOCATIONS[game.stage]+"    /    02:17",79,72,14,FOG,wide)
+		txt(location_name()+"    /    02:17",79,72,14,FOG,wide)
 		var text: String = Story.GOALS[game.stage]
+		if game.guide.pin>=0:text="Đến "+game.world.campus.PLACES[game.guide.pin][0]
 		if game.stage==4:text+="   %d / 3"%game.tapes.size()
 		draw_string_outline(BOLD,Vector2(78,110),text,HORIZONTAL_ALIGNMENT_LEFT,-1,24,4,Color(0,0,0,.58))
 		txt(text,78,110,24,WHITE,BOLD)
@@ -479,13 +576,13 @@ func hud():
 	else:
 		draw_circle(Vector2(800,450),3.2,Color(0,0,0,.57))
 		draw_circle(Vector2(800,450),1.95,Color(WHITE,.88))
-	if game.settings.assist and not game.player.hidden:
+	if (game.settings.assist or game.guide.pin>=0) and not game.player.hidden:
 		var goal = game.marker()
 		if goal.size()>0:
 			var m: Vector2 = (goal[0]-off)/ratio
 			var d: float = goal[1]
 			if d>1.19 or not goal[2]:
-				var clr: Color = GOLD if game.stage<7 else RED
+				var clr: Color = TEAL if game.guide.pin>=0 else (GOLD if game.stage<7 else RED)
 				var u = (m-Vector2(800,450)).normalized()
 				var pin := Vector2(clampf(m.x,63,1537),clampf(m.y,157,721))
 				var alpha = .88 if game.stage>=7 else .72
@@ -510,6 +607,9 @@ func hud():
 		txt("ĐÈN PIN",110,823,14,FOG,wide)
 	if not game.player.standing:
 		txt("ĐANG CÚI",58,743,14,TEAL,wide)
+	if game.world.outdoor:
+		keycap("M",1186,825,37,TEAL)
+		txt("BẢN ĐỒ",1238,823,14,TEAL,wide)
 	keycap("TAB",1383,825,63,FOG)
 	txt("SỔ TAY",1460,823,14,FOG,wide)
 	if game.enemy and game.enemy.hunting and game.enemy.hurt<=0.:
@@ -535,6 +635,7 @@ func _draw():
 		"credits": credits()
 		"settings": options()
 		"journal": journal()
+		"atlas": atlas()
 		"note": draw_note()
 		"switch": switchboard()
 		"keypad": keypad()

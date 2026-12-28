@@ -29,6 +29,7 @@ func run(main, which: String, folder: String) -> void:
 		"soundcheck":await soundcheck()
 		"storage":storage()
 		"navigation":await navigation()
+		"grounds":await grounds()
 		"controls":await controls()
 		"route":await route()
 		"systems":await systems()
@@ -868,3 +869,83 @@ func sample() -> void:
 		await get_tree().process_frame
 	g.interface.hide()
 	await frame(5)
+
+func grounds() -> void:
+	g.new_game()
+	await frame(3)
+	var level = g.world
+	var campus = level.campus
+	var nav = g.guide.pathfinder
+	var origin: Vector3=g.player.position
+	check(level.outside_grid==g.enemy.graph.grid and nav.grid==level.outside_grid,"one navigation grid for the whole campus")
+	for place_info in campus.PLACES:
+		var pos: Vector2=place_info[2]
+		var at:=Vector3(pos.x,.01,pos.y)
+		var route: PackedVector2Array=nav.path(origin,at)
+		check(not route.is_empty() and route[-1].distance_to(pos)<.41 and not nav.grid.is_point_solid(nav.index(at)),"gate to "+place_info[0])
+		var back: PackedVector2Array=nav.path(at,Vector3(0,.01,31))
+		check(not back.is_empty() and back[-1].distance_to(Vector2(0,31))<.41,"return to A1 from "+place_info[0])
+	for dest in [Vector3(-210,0,114),Vector3(226,0,-13),Vector3(-100,0,-60),Vector3(0,0,-342)]:
+		check(nav.path(origin,dest).is_empty(),"perimeter closed at "+str(dest))
+	key(KEY_M)
+	check(g.mode=="atlas","map shortcut")
+	await frame(2)
+	if render:
+		await shot("Grounds_Map",2)
+		await click_target("place_4")
+	else:
+		g.command("place_4")
+	check(g.mode=="play" and g.guide.pin==4 and g.stage==0,"optional library pin leaves story alone")
+	key(KEY_TAB)
+	await shot("Grounds_Book",2)
+	key(KEY_M)
+	check(g.mode=="atlas","map opens from journal")
+	key(KEY_ESCAPE)
+	check(g.mode=="journal","back to journal")
+	key(KEY_TAB)
+	g.guide.select_place(-1)
+	if render:
+		g.interface.hide()
+		for view in [
+			["E14",Vector3(-94,.03,-22),Vector3(-96,1.8,-38)],
+			["Library",Vector3(0,.03,-149),Vector3(0,2.2,-166)],
+			["Gate",Vector3(-30.64,.03,123.57),Vector3(-28,4,110)],
+			["F1",Vector3(100,.03,-30),Vector3(101,6,-57)],
+			["G1",Vector3(100,.03,56),Vector3(106,2,-4)],
+			["Bikes",Vector3(144,.03,45),Vector3(157,1.6,45)],
+			["E9",Vector3(-133,.03,85),Vector3(-133,3,64)],
+			["E1",Vector3(-161,.03,-12),Vector3(-161,5,-31)],
+			["Court",Vector3(-64,.03,34),Vector3(-2,5,20)]]:
+			g.enemy.visible=false
+			campus.haunting.reset()
+			place(view[1],view[2])
+			campus.haunting.tick(g,.01)
+			campus.haunting.tick(g,1.49)
+			level.tick(.016,g.player.camera.global_position)
+			await shot("Grounds_"+view[0],3)
+		return
+	# Cross both former invisible walls on foot and keep the checkpoint untouched.
+	for target in [Vector2(-30.6,105),Vector2(-65,95),Vector2(-85,56),Vector2(-96,-26),Vector2(-68,-28),Vector2(0,-39),Vector2(0,-130),Vector2(0,-163),Vector2(64,-186),Vector2(101,-44),Vector2(106,37),Vector2(0,31)]:
+		if not await walk(target,true):return
+		check(g.player.is_on_floor() and g.stage==0,"walk to "+str(target))
+	check(g.profile.checkpoint.stage==0 and not g.enemy.awake,"exploration preserves checkpoint and story")
+	check(campus.haunting.visited.has("canteen") and campus.haunting.visited.has("library"),"encounters happen along live walk")
+	for keyname in campus.haunting.SCENES:
+		var scene: Array=campus.haunting.SCENES[keyname]
+		campus.haunting.reset()
+		g.enemy.visible=false
+		var from: Vector3=scene[0]+Vector3(0,0,6)
+		if keyname in ["corridor","lab"]:from=scene[0]+Vector3(4,0,0)
+		if keyname=="carpark":from=scene[0]-Vector3(6,0,0)
+		if keyname=="west":from=scene[0]+Vector3(0,0,2)
+		place(from,scene[0]+Vector3.UP)
+		campus.haunting.tick(g,.01)
+		check(campus.haunting.active==keyname and not g.enemy.awake and (scene[4]==null or g.enemy.visible),"local encounter "+keyname)
+		for i in 13:campus.haunting.tick(g,.5)
+		check(campus.haunting.active.is_empty() and g.stage==0,"no immediate repeat "+keyname)
+		if keyname=="canteen":
+			check(campus.haunting.chair.position.distance_to(campus.haunting.chair_start)>1.,"empty chair moves")
+		if keyname=="clinic":
+			check(campus.haunting.trolley.position.distance_to(campus.haunting.trolley_start)>5.,"clinic wheelchair moves")
+	g.new_game()
+	check(campus.haunting.visited.is_empty() and not g.enemy.visible,"new shift resets optional events")

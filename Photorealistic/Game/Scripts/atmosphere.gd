@@ -114,11 +114,14 @@ func add_rain(center: Vector3, width: float, depth: float, count: int) -> void:
 	drops.multimesh = multi
 	drops.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	drops.position = center
-	drops.extra_cull_margin = 162 if outdoor else 13
+	drops.extra_cull_margin = 16
 	add_child(drops)
 	rain.append(drops)
 
-func tick(dt: float, _eye: Vector3) -> void:
+func tick(dt: float, eye: Vector3) -> void:
+	# The shader wraps drops every 23 m. Keep the CPU bounds in the same tile.
+	if outdoor and not rain.is_empty():
+		rain[0].position = Vector3(snappedf(eye.x,23.),0,snappedf(eye.z,23.))
 	timer += dt
 	if timer>next_strike:
 		next_strike = timer+randf_range(19,42)

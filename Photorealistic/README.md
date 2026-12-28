@@ -6,6 +6,8 @@
 
 Đây là game kinh dị sinh tồn góc nhìn thứ nhất, chơi đơn bằng tiếng Việt. Một ca trực đưa người chơi qua cổng Võ Văn Ngân, sân trước, sảnh A1, thang máy và tám phòng ở dãy A11. Những nhân vật, biến cố và vị trí phòng trong câu chuyện đều hư cấu.
 
+**Bản đồ mở rộng trên main** · Mở [Game/project.godot](Game/project.godot) bằng Godot 4.8 và nhấn F5. Nhấn M trước khi quẹt thẻ ở A1 để [khám phá sân trường](CAMPUS.md). Các liên kết tải v1.0.0 ở trang này là bản đã phát hành trước khi mở rộng.
+
 ## Chơi ngay
 
 1. Mở **DiemDanh.exe** vừa tải. Với [bản ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.0/DiemDanh-v1.0.0-Windows-x64.zip), giải nén trước khi mở. Nếu tự dựng từ mã nguồn, tệp nằm trong `Photorealistic\Build`. Game chơi ngoại tuyến, không cần cài Godot, Python hay tải thêm dữ liệu.
@@ -25,6 +27,7 @@ Game có tiếng động đột ngột, cảnh bị truy đuổi và đèn chớ
 | E hoặc chuột trái | Tương tác, vào và rời tủ |
 | F | Bật hoặc tắt đèn pin |
 | R hoặc chuột phải | Chớp đèn về phía thực thể, hồi sau 15 giây |
+| M | Ngoài trời, chọn điểm đến hoặc trở về mục tiêu ca trực |
 | Tab hoặc J | Xem sơ đồ, mục tiêu, hồ sơ và nghe lại băng đã nhặt |
 | 1–4 và Enter | Gạt từng cầu dao và thử cấp điện |
 | 0–9, Backspace và Enter | Nhập, xóa và xác nhận mã cửa |

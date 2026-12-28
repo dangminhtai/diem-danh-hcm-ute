@@ -59,6 +59,8 @@ const SCANS = {
 	"M_pave":["pave","c2c4bd",1.06,.47,.99,.62,.77,.097,.62,false],
 	"M_clay":["pave","c8aa91",1.17,.41,1,.43,.54,.125,.65,false],
 	"M_floor":["tile","cecdc8",2.68,.8,.85,.54,.66,0,.83,false],
+	"M_field":["ground","375637",1.02,.57,.21,.89,.64,0,1,false],
+	"M_lawn":["ground","537948",.97,.58,.21,.89,.64,0,1,false],
 	"M_basalt":["cement","626868",1.17,.91,.93,.53,.61,.14,.63,false],
 }
 const ALIASES = {

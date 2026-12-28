@@ -1,0 +1,376 @@
+{
+  "case": "grounds",
+  "checks": [
+    [
+      "one navigation grid for the whole campus",
+      true
+    ],
+    [
+      "gate to Cổng A · Võ Văn Ngân",
+      true
+    ],
+    [
+      "return to A1 from Cổng A · Võ Văn Ngân",
+      true
+    ],
+    [
+      "gate to Sảnh chính · A1",
+      true
+    ],
+    [
+      "return to A1 from Sảnh chính · A1",
+      true
+    ],
+    [
+      "gate to Hội trường lớn · A6",
+      true
+    ],
+    [
+      "return to A1 from Hội trường lớn · A6",
+      true
+    ],
+    [
+      "gate to Sân trong · A11",
+      true
+    ],
+    [
+      "return to A1 from Sân trong · A11",
+      true
+    ],
+    [
+      "gate to Thư viện · A12",
+      true
+    ],
+    [
+      "return to A1 from Thư viện · A12",
+      true
+    ],
+    [
+      "gate to Khu B · Trạm y tế",
+      true
+    ],
+    [
+      "return to A1 from Khu B · Trạm y tế",
+      true
+    ],
+    [
+      "gate to Khu C · Giảng đường",
+      true
+    ],
+    [
+      "return to A1 from Khu C · Giảng đường",
+      true
+    ],
+    [
+      "gate to Khu D · Thực hành điện",
+      true
+    ],
+    [
+      "return to A1 from Khu D · Thực hành điện",
+      true
+    ],
+    [
+      "gate to Khu E · Công nghệ cao",
+      true
+    ],
+    [
+      "return to A1 from Khu E · Công nghệ cao",
+      true
+    ],
+    [
+      "gate to Sân tròn · E9",
+      true
+    ],
+    [
+      "return to A1 from Sân tròn · E9",
+      true
+    ],
+    [
+      "gate to Căn tin A · E14",
+      true
+    ],
+    [
+      "return to A1 from Căn tin A · E14",
+      true
+    ],
+    [
+      "gate to Cổng B · Khu E",
+      true
+    ],
+    [
+      "return to A1 from Cổng B · Khu E",
+      true
+    ],
+    [
+      "gate to Khu F · Việt Đức",
+      true
+    ],
+    [
+      "return to A1 from Khu F · Việt Đức",
+      true
+    ],
+    [
+      "gate to Xưởng thực hành · F3",
+      true
+    ],
+    [
+      "return to A1 from Xưởng thực hành · F3",
+      true
+    ],
+    [
+      "gate to Cổng F",
+      true
+    ],
+    [
+      "return to A1 from Cổng F",
+      true
+    ],
+    [
+      "gate to Sân vận động · G1",
+      true
+    ],
+    [
+      "return to A1 from Sân vận động · G1",
+      true
+    ],
+    [
+      "gate to Nhà xe · Sân G1",
+      true
+    ],
+    [
+      "return to A1 from Nhà xe · Sân G1",
+      true
+    ],
+    [
+      "gate to Ký túc xá B",
+      true
+    ],
+    [
+      "return to A1 from Ký túc xá B",
+      true
+    ],
+    [
+      "gate to Ký túc xá C",
+      true
+    ],
+    [
+      "return to A1 from Ký túc xá C",
+      true
+    ],
+    [
+      "gate to Ký túc xá D",
+      true
+    ],
+    [
+      "return to A1 from Ký túc xá D",
+      true
+    ],
+    [
+      "perimeter closed at (-210.0, 0.0, 114.0)",
+      true
+    ],
+    [
+      "perimeter closed at (226.0, 0.0, -13.0)",
+      true
+    ],
+    [
+      "perimeter closed at (-100.0, 0.0, -60.0)",
+      true
+    ],
+    [
+      "perimeter closed at (0.0, 0.0, -342.0)",
+      true
+    ],
+    [
+      "map shortcut",
+      true
+    ],
+    [
+      "optional library pin leaves story alone",
+      true
+    ],
+    [
+      "map opens from journal",
+      true
+    ],
+    [
+      "back to journal",
+      true
+    ],
+    [
+      "walk to (-30.6, 105.0)",
+      true
+    ],
+    [
+      "walk to (-65.0, 95.0)",
+      true
+    ],
+    [
+      "walk to (-85.0, 56.0)",
+      true
+    ],
+    [
+      "walk to (-96.0, -26.0)",
+      true
+    ],
+    [
+      "walk to (-68.0, -28.0)",
+      true
+    ],
+    [
+      "walk to (0.0, -39.0)",
+      true
+    ],
+    [
+      "walk to (0.0, -130.0)",
+      true
+    ],
+    [
+      "walk to (0.0, -163.0)",
+      true
+    ],
+    [
+      "walk to (64.0, -186.0)",
+      true
+    ],
+    [
+      "walk to (101.0, -44.0)",
+      true
+    ],
+    [
+      "walk to (106.0, 37.0)",
+      true
+    ],
+    [
+      "walk to (0.0, 31.0)",
+      true
+    ],
+    [
+      "exploration preserves checkpoint and story",
+      true
+    ],
+    [
+      "encounters happen along live walk",
+      true
+    ],
+    [
+      "local encounter canteen",
+      true
+    ],
+    [
+      "no immediate repeat canteen",
+      true
+    ],
+    [
+      "empty chair moves",
+      true
+    ],
+    [
+      "local encounter library",
+      true
+    ],
+    [
+      "no immediate repeat library",
+      true
+    ],
+    [
+      "local encounter carpark",
+      true
+    ],
+    [
+      "no immediate repeat carpark",
+      true
+    ],
+    [
+      "local encounter clinic",
+      true
+    ],
+    [
+      "no immediate repeat clinic",
+      true
+    ],
+    [
+      "clinic wheelchair moves",
+      true
+    ],
+    [
+      "local encounter court",
+      true
+    ],
+    [
+      "no immediate repeat court",
+      true
+    ],
+    [
+      "local encounter workshop",
+      true
+    ],
+    [
+      "no immediate repeat workshop",
+      true
+    ],
+    [
+      "local encounter field",
+      true
+    ],
+    [
+      "no immediate repeat field",
+      true
+    ],
+    [
+      "local encounter auditorium",
+      true
+    ],
+    [
+      "no immediate repeat auditorium",
+      true
+    ],
+    [
+      "local encounter east",
+      true
+    ],
+    [
+      "no immediate repeat east",
+      true
+    ],
+    [
+      "local encounter west",
+      true
+    ],
+    [
+      "no immediate repeat west",
+      true
+    ],
+    [
+      "local encounter dorm",
+      true
+    ],
+    [
+      "no immediate repeat dorm",
+      true
+    ],
+    [
+      "local encounter corridor",
+      true
+    ],
+    [
+      "no immediate repeat corridor",
+      true
+    ],
+    [
+      "local encounter lab",
+      true
+    ],
+    [
+      "no immediate repeat lab",
+      true
+    ],
+    [
+      "new shift resets optional events",
+      true
+    ]
+  ],
+  "errors": [],
+  "failures": 0,
+  "passes": 92
+}
