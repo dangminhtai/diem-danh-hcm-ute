@@ -14,7 +14,7 @@ if [[ ! -f "$ANDROID_AVD_HOME/phone.ini" ]]; then
   export ANDROID_AVD_HOME="$(dirname "$ini")"
 fi
 if [[ ! -w /dev/kvm ]]; then sudo setfacl -m u:"$(id -un)":rw /dev/kvm; fi
-emulator @phone -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -no-metrics -memory 4096 -cores 2 >emulator.log 2>&1 &
+emulator @phone -no-window -no-audio -no-snapshot -no-boot-anim -gpu swangle -no-metrics -memory 4096 -cores 2 >emulator.log 2>&1 &
 vm=$!
 cleanup() {
   if [[ "$?" != 0 ]]; then
@@ -41,7 +41,8 @@ adb shell wm density 240
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell svc power stayon true
 timeout 90 adb install "$apk"
-app=com.dangminhtai.diemdanh.campus110
+app=$(sed -n 's/^package\/unique_name="\(.*\)"$/\1/p' .apk/export_presets.cfg)
+test -n "$app"
 adb logcat -c
 component=$(adb shell cmd package resolve-activity --brief "$app" | tail -1 | tr -d '\r')
 timeout 50 adb shell am start -W -n "$component"
@@ -74,7 +75,7 @@ done
 grep -F DD_LOAD game.log
 wait_for_log DD_ASSET 120
 wait_for_log DD_PLAY 300
-sleep 6
+sleep 12
 adb exec-out screencap -p > frame-play.png
 for attempt in 1 2 3; do
   adb shell input tap 695 88
@@ -83,4 +84,9 @@ done
 grep -F DD_ATLAS game.log
 sleep 4
 adb exec-out screencap -p > frame-atlas.png
+adb logcat -d -s godot:I > game.log
 tail -55 game.log
+# A live HUD does not mean the 3D shader linked successfully.
+if grep -E 'E godot +: ERROR:|SCRIPT ERROR:|FATAL EXCEPTION|Program linking failed' game.log; then
+  exit 1
+fi
