@@ -2,6 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "",
-  "buildCommand": "if [ -f web/package.json ]; then cd web && npm ci && npm run build && cp -R dist ../dist; else npm ci && npm run build; fi",
+  "buildCommand": "set -e; pwd; out=\"$PWD/dist\"; for app in web . ../web ../../web; do if [ -f \"$app/package-lock.json\" ] && [ -f \"$app/public/mesh0.txt\" ]; then echo \"Building $app\"; cd \"$app\"; npm ci; npm run build -- --outDir \"$out\"; exit 0; fi; done; echo \"Campus missing. Set Root Directory to web in Vercel.\"; exit 1",
   "outputDirectory": "dist"
 }
