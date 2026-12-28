@@ -10,7 +10,7 @@
  config/version="1.1.0"
  run/main_scene="res://Main.tscn"
 -config/features=PackedStringArray("4.8", "Forward Plus")
-+config/features=PackedStringArray("4.8", "Mobile")
++config/features=PackedStringArray("4.8", "GL Compatibility")
  config/use_custom_user_dir=true
 -config/custom_user_dir_name="HCM-UTE/DiemDanh"
 +config/custom_user_dir_name="HCM-UTE/DiemDanhPreview"
@@ -30,18 +30,19 @@
  
  [rendering]
 -renderer/rendering_method="forward_plus"
-+renderer/rendering_method="mobile"
-+renderer/rendering_method.mobile="mobile"
++renderer/rendering_method="gl_compatibility"
++renderer/rendering_method.mobile="gl_compatibility"
  rendering_device/driver.windows="vulkan"
  rendering_device/fallback_to_d3d12=true
  rendering_device/fallback_to_opengl3=true
 -textures/default_filters/anisotropic_filtering_level=3
 -textures/vram_compression/import_s3tc_bptc=true
+-anti_aliasing/quality/screen_space_aa=1
+-lights_and_shadows/positional_shadow/atlas_size=4096
 +textures/default_filters/anisotropic_filtering_level=1
 +textures/vram_compression/import_s3tc_bptc=false
 +textures/vram_compression/import_etc2_astc=true
- anti_aliasing/quality/screen_space_aa=1
--lights_and_shadows/positional_shadow/atlas_size=4096
++anti_aliasing/quality/screen_space_aa=0
 +lights_and_shadows/positional_shadow/atlas_size=2048
  lights_and_shadows/positional_shadow/soft_shadow_filter_quality=2
  environment/volumetric_fog/volume_size=96
@@ -163,7 +164,7 @@
  
  func apply_difficulty() -> void:
  	if enemy:
-@@ -175,12 +195,13 @@
+@@ -175,13 +195,13 @@
  	apply_difficulty()
  	if world:
  		world.set_quality(settings.detail,settings.brightness,settings.reduced)
@@ -174,12 +175,13 @@
  			DisplayServer.window_set_mode(desired)
  	var viewport := get_viewport()
 -	viewport.scaling_3d_scale = [.68,.852,1.0][int(settings.detail)]
+-	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 +	var height := maxf(1.0, DisplayServer.window_get_size().y)
 +	viewport.scaling_3d_scale = clampf([540.,675.,810.][int(settings.detail)] / height, .25, 1.)
- 	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
  	if RenderingServer.get_current_rendering_method()=="forward_plus":
  		viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if settings.detail<2 else Viewport.SCALING_3D_MODE_BILINEAR
-@@ -213,7 +234,7 @@
+ 		viewport.fsr_sharpness = .48
+@@ -213,7 +233,7 @@
  		can_continue = true
  		save_clock = 2.21
  	else:
@@ -188,7 +190,7 @@
  
  func ui_sound() -> void:
  	audio.play("click",-20.1,1.38)
-@@ -231,7 +252,8 @@
+@@ -231,7 +251,8 @@
  	interface.focus(index)
  	input_delay = .078
  	toast_time = 0.
@@ -198,7 +200,7 @@
  		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if next in ["play","catch"] else Input.MOUSE_MODE_VISIBLE
  	# Simulations send controls through the same handlers without grabbing the desktop mouse.
  	if next=="play":
-@@ -244,7 +266,7 @@
+@@ -244,7 +265,7 @@
  
  func to_menu() -> void:
  	persist_preferences()
@@ -207,7 +209,7 @@
  	showing_menu = true
  	menu_eye.current = true
  	menu_eye.fov = 62.
-@@ -253,14 +275,6 @@
+@@ -253,14 +274,6 @@
  	player.spill.visible = false
  	player.strobe.visible = false
  	player.hidden = false
@@ -222,7 +224,7 @@
  	shock = 0.
  	blink = 0.
  	stress = .0
-@@ -268,23 +282,7 @@
+@@ -268,23 +281,7 @@
  	narration_time = .0
  	save_clock = .0
  	set_mode("title")
@@ -247,7 +249,7 @@
  
  func new_game() -> void:
  	var deck := ["1","2","3","4","5","6","7","8","9"]
-@@ -295,7 +293,7 @@
+@@ -295,7 +292,7 @@
  	tapes.clear()
  	restored = false
  	save_progress()
@@ -256,7 +258,7 @@
  
  func start_from_save() -> void:
  	if not profile.valid(profile.checkpoint):
-@@ -314,7 +312,7 @@
+@@ -314,7 +311,7 @@
  	shock = 0.
  	blink = 0.
  	stress = 0.
@@ -265,7 +267,7 @@
  	var spawns := [
  		[Vector3(-30.64,.073,123.57),-.042,.096],
  		[Vector3(-22.16,.074,105.272),-.79,.009],
-@@ -353,11 +351,12 @@
+@@ -353,11 +350,12 @@
  	hidden_at = ""
  	narration_time = .0
  	set_mode("play")
@@ -280,7 +282,7 @@
  		7:narrate("Chạy về thang máy! Đừng dừng lại.",3.1)
  		8:narrate("Qua sân rồi rẽ phải. Cổng vẫn còn mở!",4.9)
  
-@@ -670,7 +669,13 @@
+@@ -670,7 +668,13 @@
  		"campus":
  			if world.outdoor:
  				atlas_return=mode
@@ -295,7 +297,7 @@
  		"read":back_out()
  		"power":power()
  		"answer":conclude("called")
-@@ -719,7 +724,7 @@
+@@ -719,7 +723,7 @@
  			if note_return=="play":
  				if note_key=="power":
  					audio.play("bell",-11.,.847,true)
@@ -304,7 +306,7 @@
  				elif note_key.begins_with("tape"):
  					audio.play("static",-14.3,.925)
  					world.blackout = .35
-@@ -735,13 +740,19 @@
+@@ -735,13 +739,19 @@
  		"death","ending":to_menu()
  
  func _notification(what: int) -> void:
@@ -326,7 +328,7 @@
  	if mode=="transition":
  		if ride.time>.49 and event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_E,KEY_ESCAPE,KEY_ENTER,KEY_SPACE]:
  			ride.skip=true
-@@ -861,7 +872,7 @@
+@@ -861,7 +871,7 @@
  		if p.z<109.31 and once("gate"):
  			audio.located("static",Vector3(-20.94,1.3,106),-4.6,.942,17.)
  			narrate("Chiếc đài trong chốt bảo vệ vẫn mở.",3.14)
@@ -335,7 +337,7 @@
  	if stage==1 and absf(p.x)<14. and p.z>20.:
  		if p.z<86. and once("figure"):
  			enemy.apparate(Vector3(.381,.16,64.96),p,5.5)
-@@ -903,7 +914,7 @@
+@@ -903,7 +913,7 @@
  		if p.z>=113.43 and p.x> -37.11 and p.x< -20.8:
  			conclude("returned" if restored else "absent")
  	if progress_clock>44 and stage<7 and once("help"+str(stage)+str(tapes.size())):
@@ -344,7 +346,7 @@
  	if p.y< -3.:
  		start_from_save()
  
-@@ -913,7 +924,10 @@
+@@ -913,7 +923,10 @@
  	game_clock+=dt
  	progress_clock+=dt
  	tutorial_time+=dt
@@ -356,7 +358,7 @@
  	if world.outdoor and stage<2:world.campus.haunting.tick(self,dt)
  	direct_events()
  	if mode!="play":return
-@@ -933,9 +947,7 @@
+@@ -933,9 +946,7 @@
  	input_delay = maxf(.0,input_delay-dt)
  	toast_time = maxf(.0,toast_time-dt)
  	shock = move_toward(shock,.0,dt*1.8)

@@ -72,7 +72,8 @@ for attempt in 1 2 3; do
   sleep 2
 done
 grep -F DD_LOAD game.log
-wait_for_log DD_PLAY 420
+wait_for_log DD_ASSET 120
+wait_for_log DD_PLAY 300
 sleep 6
 adb exec-out screencap -p > frame-play.png
 for attempt in 1 2 3; do

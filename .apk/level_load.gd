@@ -43,20 +43,12 @@ func prepare(data: Dictionary, level: String, dressing: Dictionary) -> bool:
 		if path != "" and not paths.has(path):
 			paths.append(path)
 	await phase(2, "Nạp mô hình")
-	for path in paths:
-		if ResourceLoader.load_threaded_request(path, "PackedScene") != OK:
-			error = path.get_file()
-			return false
+	# Android drivers can block the renderer when many mesh uploads race
+	# with the loading screen. Load one PackedScene between frame updates.
 	for path in paths:
 		message = "Nạp mô hình  ·  %d / %d" % [scenes.size() + 1, paths.size()]
-		var status := ResourceLoader.load_threaded_get_status(path)
-		while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			await tree.process_frame
-			status = ResourceLoader.load_threaded_get_status(path)
-		if status != ResourceLoader.THREAD_LOAD_LOADED:
-			error = path.get_file()
-			return false
-		scenes[path] = ResourceLoader.load_threaded_get(path)
+		await tree.process_frame
+		scenes[path] = ResourceLoader.load(path, "PackedScene")
 		print("DD_ASSET ", elapsed(), " ms ", path.get_file())
 		if not scenes[path] is PackedScene:
 			error = path.get_file()

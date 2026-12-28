@@ -6,7 +6,7 @@ Bản **v1.1.0** cho điện thoại ARM64, chơi ngoại tuyến ở màn hình
 
 Cài [DiemDanh-v1.1.0-Android-arm64.apk](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.1.0/DiemDanh-v1.1.0-Android-arm64.apk) từ [GitHub Releases](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.1.0). Mở **Điểm Danh 1.1**. Mã gói riêng cho phép cài song song với các bản Preview. Mỗi ứng dụng giữ tiến độ riêng. Gỡ ứng dụng sẽ xóa tiến độ cục bộ.
 
-Menu dùng ảnh hành lang trong kho, không dựng tầng A11 khi khởi động. Sau khi chọn ca, màn hình hiển thị bước đang chạy và số giây đã qua. Mô hình nạp ở luồng nền. Bản này giới hạn cạnh dài của các ảnh vật liệu và đạo cụ ở 512 px để giảm bộ nhớ. Nút **Cao** tăng độ phân giải khung hình và hiệu ứng, không khôi phục chi tiết của ảnh gốc.
+Menu dùng ảnh hành lang trong kho, không dựng tầng A11 khi khởi động. Sau khi chọn ca, màn hình hiển thị bước đang chạy và số giây đã qua. Android dùng OpenGL ES 3 và nạp lần lượt từng mô hình, cập nhật màn hình giữa các lần nạp. Bản này giới hạn cạnh dài của các ảnh vật liệu và đạo cụ ở 512 px để giảm bộ nhớ. Nút **Cao** tăng độ phân giải khung hình và hiệu ứng, không khôi phục chi tiết của ảnh gốc.
 
 Mỗi bản dựng tự động dùng khóa thử nghiệm riêng. Android sẽ từ chối cập nhật cùng mã gói nếu chữ ký thay đổi. Bản thử chưa qua kiểm tra trên điện thoại thật.
 
