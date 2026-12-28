@@ -56,5 +56,7 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('cases',nargs='*',default=['systems','route','resume','review'])
     parser.add_argument('--folder',default='repeat')
+    parser.add_argument('--headless',action='store_true',help='Run all specified tests without a display')
     a=parser.parse_args()
-    sys.exit(0 if verify(a.cases,base/'QA'/a.folder) else 1)
+    options={'render_cases': ()} if a.headless else {}
+    sys.exit(0 if verify(a.cases,base/'QA'/a.folder,**options) else 1)

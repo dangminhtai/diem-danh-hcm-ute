@@ -29,3 +29,10 @@ __pycache__/
 export_credentials.cfg
 night.cfg*
 qa-night.cfg*
+
+# Keep packaged Android binaries out of Git
+/dist/
+*.apk
+!/.apk/
+*.jks
+*.keystore

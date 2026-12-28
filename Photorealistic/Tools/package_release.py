@@ -1,4 +1,5 @@
 """Package the verified EXE and trailer into Dist using only the Python standard library."""
+import argparse
 import hashlib
 import json
 import re
@@ -33,19 +34,27 @@ def add_to_zip(archive, name, path):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--headless", action="store_true",
+                        help="Package a standalone CI build after automated QA, without a trailer")
+    args = parser.parse_args()
     version = re.search(r'config/version="(\d+\.\d+\.\d+)"',
                         (GAME / "project.godot").read_text(encoding="utf8")).group(1)
     name = f"DiemDanh-v{version}"
     exe = BASE / "Build" / "DiemDanh.exe"
     clip = BASE / "Preview" / "Gameplay.mp4"
-    tests = json.loads((BASE / "QA/release/verification.json").read_bytes())
-    media = json.loads((BASE / "QA/footage/clip.json").read_bytes())
-    require(tests["standalone_copy"] and tests["sha256"] == digest(exe) == media["sha256_exe"],
-            "The EXE must match the test report and gameplay capture")
-    require(media["failures"] == 0 and digest(clip) == media["sha256_clip"],
-            "The video must match the verified gameplay capture")
-    for case in ("storage", "navigation", "systems", "route", "resume", "controls",
-                 "review", "graphics", "cinema", "soundcheck", "perf"):
+    report = "QA/ci/verification.json" if args.headless else "QA/release/verification.json"
+    tests = json.loads((BASE / report).read_bytes())
+    require(tests["standalone_copy"] and tests["sha256"] == digest(exe),
+            "The EXE must match the standalone test report")
+    cases = ["storage", "navigation", "systems", "route", "resume", "controls", "cinema", "grounds"]
+    if not args.headless:
+        cases.extend(["review", "graphics", "soundcheck", "perf"])
+        media = json.loads((BASE / "QA/footage/clip.json").read_bytes())
+        require(media["failures"] == 0 and digest(clip) == media["sha256_clip"]
+                and tests["sha256"] == media["sha256_exe"],
+                "The video must match the verified gameplay capture")
+    for case in cases:
         result = tests["cases"][case]
         require(result["result"] == "PASS" and result["checks"] > 0 and result["failures"] == 0
                 and not result["errors"] and result["return"] == 0, f"Test failed: {case}")
@@ -81,7 +90,8 @@ def main():
                     require(hashlib.file_digest(data, "sha256").hexdigest() == digest(file),
                             f"Archive check failed: {path}")
         shutil.copyfile(exe, work / exe.name)
-        shutil.copyfile(clip, work / f"{name}-Gameplay.mp4")
+        if not args.headless:
+            shutil.copyfile(clip, work / f"{name}-Gameplay.mp4")
         outputs = sorted(work.iterdir())
         checksums = work / "SHA256SUMS.txt"
         checksums.write_text("".join(f"{digest(f)}  {f.name}\n" for f in outputs),

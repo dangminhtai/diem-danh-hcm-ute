@@ -1,0 +1,1069 @@
+--- a/project.godot
++++ b/project.godot
+@@ -3,12 +3,14 @@
+ 
+ [application]
+ config/name="Điểm Danh"
++config/quit_on_go_back=false
++run/max_fps=60
+ config/description="Một ca trực đêm tại HCM-UTE"
+ config/version="1.1.0"
+ run/main_scene="res://Main.tscn"
+-config/features=PackedStringArray("4.8", "Forward Plus")
++config/features=PackedStringArray("4.8", "Mobile")
+ config/use_custom_user_dir=true
+-config/custom_user_dir_name="HCM-UTE/DiemDanh"
++config/custom_user_dir_name="HCM-UTE/DiemDanhPreview"
+ config/icon="res://Mark.svg"
+ boot_splash/bg_color=Color(0.011, 0.017, 0.022, 1)
+ boot_splash/show_image=false
+@@ -20,17 +22,23 @@
+ window/size/window_height_override=810
+ window/stretch/mode="canvas_items"
+ window/stretch/aspect="expand"
+-window/energy_saving/keep_screen_on=false
++window/handheld/orientation=0
++window/energy_saving/keep_screen_on=true
++
++[input_devices]
++pointing/emulate_mouse_from_touch=false
+ 
+ [rendering]
+-renderer/rendering_method="forward_plus"
++renderer/rendering_method="mobile"
++renderer/rendering_method.mobile="mobile"
+ rendering_device/driver.windows="vulkan"
+ rendering_device/fallback_to_d3d12=true
+ rendering_device/fallback_to_opengl3=true
+-textures/default_filters/anisotropic_filtering_level=3
+-textures/vram_compression/import_s3tc_bptc=true
++textures/default_filters/anisotropic_filtering_level=1
++textures/vram_compression/import_s3tc_bptc=false
++textures/vram_compression/import_etc2_astc=true
+ anti_aliasing/quality/screen_space_aa=1
+-lights_and_shadows/positional_shadow/atlas_size=4096
++lights_and_shadows/positional_shadow/atlas_size=2048
+ lights_and_shadows/positional_shadow/soft_shadow_filter_quality=2
+ environment/volumetric_fog/volume_size=96
+ environment/volumetric_fog/volume_depth=64
+--- a/Scripts/main.gd
++++ b/Scripts/main.gd
+@@ -9,6 +9,8 @@
+ const Profile = preload("res://Scripts/profile.gd")
+ const Film = preload("res://Shaders/film.gdshader")
+ 
++var loading := preload("res://Scripts/level_load.gd").new()
++var touch := preload("res://Scripts/touch.gd").new()
+ var profile := Profile.new()
+ var settings: Dictionary
+ var endings: Dictionary
+@@ -22,6 +24,7 @@
+ var return_mode := "title"
+ var journal_return := "play"
+ var atlas_return := "play"
++var atlas_page := 0
+ var note_return := "play"
+ var stage := 0
+ var docs := {}
+@@ -32,8 +35,6 @@
+ var can_continue := false
+ var showing_menu := false
+ var menu_eye := Camera3D.new()
+-var menu_time := 0.
+-var menu_timer := 8.
+ var toast_time := 0.
+ var toast := ""
+ var narration_time := 0.
+@@ -114,21 +115,10 @@
+ 	interface.film = filter
+ 	interface.setup(self)
+ 	apply_options()
+-	if not headless:
+-		if qa_mode=="" and not settings.fullscreen:
+-			var bounds := DisplayServer.screen_get_usable_rect()
+-			var size := DisplayServer.window_get_size()
+-			var fit := minf(float(bounds.size.x-48)/size.x,float(bounds.size.y-78)/size.y)
+-			if fit<1. and fit>.1:
+-				size=Vector2i(Vector2(size)*fit)
+-				DisplayServer.window_set_size(size)
+-				DisplayServer.window_set_position(bounds.position+(bounds.size-size)/2)
+-		await RenderingServer.frame_post_draw
+-		await RenderingServer.frame_post_draw
++	# No 3D scene or frame_post_draw dependency on the path to the title.
+ 	launch()
+ 
+ func launch() -> void:
+-	install_level(false)
+ 	to_menu()
+ 	if profile.recovered:notify("Đã khôi phục tiến độ từ bản lưu dự phòng.",4.2)
+ 	if qa_mode!="":
+@@ -139,28 +129,58 @@
+ 		add_child(tests)
+ 		tests.run(self,qa_mode,qa_path)
+ 
+-func install_level(outdoor: bool) -> void:
++func unload_level() -> void:
++	if world:
++		world.queue_free()
++		world = null
++		enemy = null
++	if is_instance_valid(audio.sources):
++		audio.sources.queue_free()
++		audio.sources = null
++
++func install_level(outdoor: bool) -> bool:
+ 	if world and world.outdoor==outdoor:
+ 		world.blackout = .0
+-		return
+-	if world:
+-		remove_child(world)
+-		world.queue_free()
++		return true
++	var previous_mode := mode
++	set_mode("boot")
++	loading.begin(get_tree())
++	unload_level()
++	await loading.phase(1, "Đọc sơ đồ sân trường" if outdoor else "Đọc sơ đồ tầng A11")
++	# Let queued nodes free their meshes before allocating the next area.
++	await get_tree().process_frame
+ 	world = Level.new()
++	world.visible = false
++	world.add_child(world.weather)
+ 	add_child(world)
+-	world.build(outdoor,settings.detail,settings.brightness,settings.reduced)
++	if not await world.build(outdoor,settings.detail,settings.brightness,settings.reduced,loading):
++		loading.scenes.clear()
++		to_menu()
++		notify("Không tải được " + loading.error + ". Hãy thử Tiếp tục.", 8.)
++		return false
++	await loading.phase(6, "Chuẩn bị nhân vật và đường đi")
+ 	# Avoid banded flashlight shadows on the long exterior facades in OpenGL.
+ 	if RenderingServer.get_current_rendering_method()=="gl_compatibility":
+ 		player.torch.shadow_bias=.25 if outdoor else .041
+ 	audio.install(world)
+ 	enemy = Caller.new()
+ 	world.add_child(enemy)
+-	enemy.install(world)
++	enemy.install(world, loading.scenes["res://Models/Caller.glb"])
+ 	guide.install(world)
+ 	enemy.found.connect(caught)
+ 	enemy.footsteps_at.connect(audio.pursuer_step)
+ 	enemy.howl_at.connect(audio.warning)
+ 	apply_difficulty()
++	loading.scenes.clear()
++	world.visible = true
++	# Keep the progress card over the first 3D frame while GPU pipelines warm up.
++	loading.message = "Hiển thị sân trường" if outdoor else "Hiển thị tầng A11"
++	await get_tree().process_frame
++	await get_tree().process_frame
++	print("DD_LEVEL_READY ", loading.elapsed(), " ms outdoor=", outdoor)
++	if previous_mode == "transition":
++		set_mode("transition")
++	return true
+ 
+ func apply_difficulty() -> void:
+ 	if enemy:
+@@ -175,12 +195,13 @@
+ 	apply_difficulty()
+ 	if world:
+ 		world.set_quality(settings.detail,settings.brightness,settings.reduced)
+-	if qa_mode=="":
++	if OS.has_feature("pc") and qa_mode=="":
+ 		var desired := DisplayServer.WINDOW_MODE_FULLSCREEN if settings.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
+ 		if DisplayServer.window_get_mode()!=desired:
+ 			DisplayServer.window_set_mode(desired)
+ 	var viewport := get_viewport()
+-	viewport.scaling_3d_scale = [.68,.852,1.0][int(settings.detail)]
++	var height := maxf(1.0, DisplayServer.window_get_size().y)
++	viewport.scaling_3d_scale = clampf([540.,675.,810.][int(settings.detail)] / height, .25, 1.)
+ 	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+ 	if RenderingServer.get_current_rendering_method()=="forward_plus":
+ 		viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if settings.detail<2 else Viewport.SCALING_3D_MODE_BILINEAR
+@@ -213,7 +234,7 @@
+ 		can_continue = true
+ 		save_clock = 2.21
+ 	else:
+-		notify("Không ghi được mốc lưu. Kiểm tra thư mục AppData.",4.1)
++		notify("Không ghi được mốc lưu. Kiểm tra dung lượng trống.",4.1)
+ 
+ func ui_sound() -> void:
+ 	audio.play("click",-20.1,1.38)
+@@ -231,7 +252,8 @@
+ 	interface.focus(index)
+ 	input_delay = .078
+ 	toast_time = 0.
+-	if qa_mode=="":
++	touch.reset()
++	if OS.has_feature("pc") and qa_mode=="":
+ 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if next in ["play","catch"] else Input.MOUSE_MODE_VISIBLE
+ 	# Simulations send controls through the same handlers without grabbing the desktop mouse.
+ 	if next=="play":
+@@ -244,7 +266,7 @@
+ 
+ func to_menu() -> void:
+ 	persist_preferences()
+-	install_level(false)
++	unload_level()
+ 	showing_menu = true
+ 	menu_eye.current = true
+ 	menu_eye.fov = 62.
+@@ -253,14 +275,6 @@
+ 	player.spill.visible = false
+ 	player.strobe.visible = false
+ 	player.hidden = false
+-	enemy.awake = false
+-	enemy.hunting = false
+-	enemy.hurt = 0
+-	enemy.stress = 0.
+-	world.sync(0,{},true)
+-	enemy.apparate(Vector3(.29,.018,10.3),Vector3(-.86,1.55,18.94),22.)
+-	menu_time = .0
+-	menu_timer = 8.
+ 	shock = 0.
+ 	blink = 0.
+ 	stress = .0
+@@ -268,23 +282,7 @@
+ 	narration_time = .0
+ 	save_clock = .0
+ 	set_mode("title")
+-	menu_camera(0.)
+-
+-func menu_camera(dt: float) -> void:
+-	menu_time += dt
+-	var m := menu_time*(.13 if settings.reduced else 1.)
+-	menu_eye.position = Vector3(-.959+.119*sin(m*.157),1.529+.023*sin(m*.363),18.913+.364*sin(m*.148))
+-	menu_eye.look_at(Vector3(-3.141+.206*sin(m*.21),1.51,8.6))
+-	menu_eye.rotation.z = -.023+.006*sin(m*.154)
+-	enemy.elapsed = menu_time
+-	enemy.animate(dt)
+-	if menu_time>menu_timer:
+-		menu_timer = menu_time+randf_range(8.,16.)
+-		world.blackout = .325
+-		enemy.visible = not enemy.visible
+-		audio.play("knock",-17.,.61,true)
+-	world.tick(dt,menu_eye.position)
+-	fade = move_toward(fade,0.,dt*.98)
++	print("DD_TITLE ",Time.get_ticks_msec()," ms")
+ 
+ func new_game() -> void:
+ 	var deck := ["1","2","3","4","5","6","7","8","9"]
+@@ -295,7 +293,7 @@
+ 	tapes.clear()
+ 	restored = false
+ 	save_progress()
+-	start_from_save()
++	await start_from_save()
+ 
+ func start_from_save() -> void:
+ 	if not profile.valid(profile.checkpoint):
+@@ -314,7 +312,7 @@
+ 	shock = 0.
+ 	blink = 0.
+ 	stress = 0.
+-	install_level(stage<2 or stage==8)
++	if not await install_level(stage<2 or stage==8):return
+ 	var spawns := [
+ 		[Vector3(-30.64,.073,123.57),-.042,.096],
+ 		[Vector3(-22.16,.074,105.272),-.79,.009],
+@@ -353,11 +351,12 @@
+ 	hidden_at = ""
+ 	narration_time = .0
+ 	set_mode("play")
++	print("DD_PLAY stage=",stage," ms=",Time.get_ticks_msec())
+ 	match stage:
+-		0:narrate("W A S D    Di chuyển          SHIFT    Chạy          E    Tương tác",6.4)
++		0:narrate("Kéo cần trái để đi, vuốt bên phải để nhìn. Chạm Dùng để tương tác.",6.4)
+ 		1:narrate("Thẻ trực đã nhận. Sảnh A1 ở cuối hàng đèn.",4.4)
+ 		2:narrate("A11.   Đồng hồ vẫn chỉ 02:17.",4.6)
+-		4:narrate("Tìm băng ở 102, 103 và 106.  R để chớp đèn, Ctrl để cúi.",5.3)
++		4:narrate("Tìm băng ở 102, 103 và 106.  Chạm Chớp để đẩy lùi nó.",5.3)
+ 		7:narrate("Chạy về thang máy! Đừng dừng lại.",3.1)
+ 		8:narrate("Qua sân rồi rẽ phải. Cổng vẫn còn mở!",4.9)
+ 
+@@ -670,7 +669,13 @@
+ 		"campus":
+ 			if world.outdoor:
+ 				atlas_return=mode
+-				set_mode("atlas",guide.pin+1)
++				print("DD_ATLAS ", Time.get_ticks_msec(), " ms")
++				atlas_page = 1 if guide.pin >= 10 else 0
++				set_mode("atlas",guide.pin+1-atlas_page*10)
++		"atlas_page":
++			if mode=="atlas" and stage!=8:
++				atlas_page = 1 - atlas_page
++				interface.focus(0)
+ 		"read":back_out()
+ 		"power":power()
+ 		"answer":conclude("called")
+@@ -719,7 +724,7 @@
+ 			if note_return=="play":
+ 				if note_key=="power":
+ 					audio.play("bell",-11.,.847,true)
+-					narrate("R    Chớp đèn       CTRL    Cúi       E    Nấp trong tủ",4.27)
++					narrate("Chạm Chớp để làm nó khựng lại. Chạm Dùng để nấp trong tủ.",4.27)
+ 				elif note_key.begins_with("tape"):
+ 					audio.play("static",-14.3,.925)
+ 					world.blackout = .35
+@@ -735,13 +740,19 @@
+ 		"death","ending":to_menu()
+ 
+ func _notification(what: int) -> void:
+-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and qa_mode=="" and mode=="play" and is_inside_tree():
++	if what==NOTIFICATION_WM_GO_BACK_REQUEST and is_inside_tree():
++		if mode=="title": shutdown()
++		else: back_out()
++	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and qa_mode=="" and mode=="play" and is_inside_tree():
+ 		set_mode("pause")
+ 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_inside_tree():
+ 		shutdown()
+ 
+ func _input(event: InputEvent) -> void:
+-	if mode=="boot" or mode=="catch":return
++	if mode in ["boot", "catch", "shutdown"]:return
++	if event is InputEventScreenTouch or event is InputEventScreenDrag:
++		touch.handle(self, event)
++		return
+ 	if mode=="transition":
+ 		if ride.time>.49 and event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_E,KEY_ESCAPE,KEY_ENTER,KEY_SPACE]:
+ 			ride.skip=true
+@@ -861,7 +872,7 @@
+ 		if p.z<109.31 and once("gate"):
+ 			audio.located("static",Vector3(-20.94,1.3,106),-4.6,.942,17.)
+ 			narrate("Chiếc đài trong chốt bảo vệ vẫn mở.",3.14)
+-		if progress_clock>8.2 and once("hint"):narrate("Nhấn TAB để xem sơ đồ và gợi ý.",3.84)
++		if progress_clock>8.2 and once("hint"):narrate("Chạm Sổ tay để xem sơ đồ và gợi ý.",3.84)
+ 	if stage==1 and absf(p.x)<14. and p.z>20.:
+ 		if p.z<86. and once("figure"):
+ 			enemy.apparate(Vector3(.381,.16,64.96),p,5.5)
+@@ -903,7 +914,7 @@
+ 		if p.z>=113.43 and p.x> -37.11 and p.x< -20.8:
+ 			conclude("returned" if restored else "absent")
+ 	if progress_clock>44 and stage<7 and once("help"+str(stage)+str(tapes.size())):
+-		narrate("Mở sổ tay bằng TAB để xem gợi ý.",3.77)
++		narrate("Mở Sổ tay để xem gợi ý.",3.77)
+ 	if p.y< -3.:
+ 		start_from_save()
+ 
+@@ -913,7 +924,10 @@
+ 	game_clock+=dt
+ 	progress_clock+=dt
+ 	tutorial_time+=dt
+-	player.tick(dt,stress,true,auto_walk,qa_vector,qa_fast,qa_low)
++	if auto_walk or (touch.stick_id == -1 and not touch.crouch):
++		player.tick(dt,stress,true,auto_walk,qa_vector,qa_fast,qa_low)
++	else:
++		player.tick(dt,stress,true,true,touch.direction,touch.sprint,touch.crouch)
+ 	if world.outdoor and stage<2:world.campus.haunting.tick(self,dt)
+ 	direct_events()
+ 	if mode!="play":return
+@@ -933,9 +947,7 @@
+ 	input_delay = maxf(.0,input_delay-dt)
+ 	toast_time = maxf(.0,toast_time-dt)
+ 	shock = move_toward(shock,.0,dt*1.8)
+-	if showing_menu:
+-		menu_camera(dt)
+-	elif mode=="transition":
++	if mode=="transition":
+ 		ride.advance(self,dt)
+ 	elif mode=="catch":catching(dt)
+ 	elif mode=="ending":
+--- a/Scripts/profile.gd
++++ b/Scripts/profile.gd
+@@ -1,6 +1,6 @@
+ extends RefCounted
+ 
+-const DEFAULTS = {"detail":1,"brightness":1.0,"volume":68,"sense":1.0,"fullscreen":false,
++const DEFAULTS = {"detail":0,"brightness":1.0,"volume":68,"sense":1.0,"fullscreen":false,
+ 	"reduced":false,"assist":true,"difficulty":1}
+ const STORY = preload("res://Scripts/story.gd")
+ var location := "user://night.cfg"
+--- a/Scripts/interface.gd
++++ b/Scripts/interface.gd
+@@ -26,6 +26,7 @@
+ var ratio := 1.
+ var mouse := Vector2(-1,-1)
+ var tint := Color.WHITE
++var hallway := preload("res://Menu.png")
+ var page_texture: Texture2D
+ var source_texture: Texture2D
+ var film: ShaderMaterial
+@@ -136,7 +137,7 @@
+ 	center(label,x+w*.5,y,17,col,BOLD)
+ func footer(hint="Quay lại",id="back"):
+ 	var active = zone(id,85,803,355,61)
+-	keycap("ESC",103,843,65,WHITE if active else FOG)
++	keycap("‹",103,843,65,WHITE if active else FOG)
+ 	txt(hint,188,845,21,WHITE if active else FOG,FONT)
+ 
+ func tally(x,y,k=1.,col=RED) -> void:
+@@ -149,7 +150,28 @@
+ 	rect(-600,-600,3000,2400,Color("060a0b"))
+ 	tally(779,365,1.42)
+ 	center("ĐIỂM DANH",800,481,44,WHITE,title_font)
+-	center("Đang mở hồ sơ…",800,552,19,FOG,FONT)
++	var loader = game.loading
++	center(loader.message,800,551,25,WHITE,FONT)
++	rect(547,595,506,4,Color(FOG,.25))
++	rect(547,595,506. * float(loader.step - 1) / loader.TOTAL,4,RED)
++	center("Bước %d / %d    ·    %d giây" % [loader.step, loader.TOTAL, int(loader.elapsed() / 1000.)],800,659,21,GOLD,FONT)
++
++func menu_background():
++	# Static capture of the original corridor, cropped to fill wide phones.
++	var extent := size / ratio
++	var scale_factor := maxf(extent.x/hallway.get_width(),extent.y/hallway.get_height())
++	var dim := hallway.get_size()*scale_factor
++	draw_texture_rect(hallway,Rect2(Vector2(800,450)-dim*.5,dim),false,Color(.65,.69,.69))
++	var screen := Rect2(-off/ratio,extent)
++	if game.mode!="title":
++		draw_rect(screen,Color(.007,.022,.023,.84))
++		return
++	var dark := Color(.01,.024,.025,.95)
++	var clear := Color(.01,.024,.025,.08)
++	var x := screen.position.x
++	var y := screen.position.y
++	draw_polygon(PackedVector2Array([Vector2(x,y),Vector2(1020,y),Vector2(1020,900-y),Vector2(x,900-y)]),
++		PackedColorArray([dark,clear,clear,dark]))
+ 
+ func logo(x,y):
+ 	tally(x+7,y-20,.81)
+@@ -206,7 +228,17 @@
+ func controls():
+ 	tag("HƯỚNG DẪN    /    HCM-UTE",108,103,RED)
+ 	txt("Cách chơi",101,202,71,WHITE,BOOK)
+-	var rows = [["W A S D","Di chuyển"],["CHUỘT","Nhìn xung quanh"],["SHIFT","Giữ để chạy"],["CTRL / C","Giữ để cúi, giảm tiếng bước chân"],["E","Tương tác, vào và ra khỏi tủ"],["F","Bật hoặc tắt đèn pin"],["R","Chớp đèn vào mặt thực thể"],["TAB / J","Sổ tay và sơ đồ phòng"],["M","Bản đồ và chỉ đường ngoài trời"],["ESC","Tạm dừng hoặc quay lại"]]
++	var rows = [
++		["CẦN TRÁI","Kéo để đi, kéo ra ngoài vòng để chạy"],
++		["VUỐT","Vuốt bên phải để nhìn xung quanh"],
++		["CÚI","Chạm để cúi hoặc đứng dậy"],
++		["DÙNG","Tương tác, vào và ra khỏi tủ"],
++		["ĐÈN","Bật hoặc tắt đèn pin"],
++		["CHỚP","Chớp đèn vào mặt thực thể"],
++		["SỔ TAY","Xem sơ đồ, gợi ý và nghe lại băng"],
++		["BẢN ĐỒ","Chọn nơi muốn đến khi ở ngoài trời"],
++		["DỪNG","Tạm dừng ca trực"],
++		["QUAY LẠI","Dùng nút hoặc cử chỉ quay lại"]]
+ 	for i in range(rows.size()):
+ 		var y := 273+i*50
+ 		keycap(rows[i][0],110,y,121)
+@@ -214,13 +246,13 @@
+ 	line(786,243,786,738,Color(FOG,.37))
+ 	tag("KHI LOA GỌI TÊN",855,280,GOLD)
+ 	var y = paragraph("Nó lần theo tiếng chạy và ánh đèn. Muốn cắt đuôi, hãy vòng qua cửa còn lại của lớp học, tắt đèn rồi núp vào tủ sắt.",855,341,619,24)
+-	y = paragraph("Nếu bị dồn, nhìn thẳng vào nó và bấm R. Đèn chớp cần 15 giây để nạp lại. Khi chuông cuối vang lên, tủ không còn an toàn.",855,y+31,605,24)
++	y = paragraph("Nếu bị dồn, nhìn thẳng vào nó và chạm Chớp. Đèn chớp cần 15 giây để nạp lại. Khi chuông cuối vang lên, tủ không còn an toàn.",855,y+31,605,24)
+ 	paragraph("Sổ tay lưu các nhãn băng và gợi ý. Khi đọc hoặc giải đố, thời gian trong game tạm dừng.",855,y+31,605,23,FOG)
+ 	footer()
+ 	var info := zone("credits",608,800,384,72)
+ 	center("Giới thiệu và nguồn",800,842,20,WHITE if info else FOG,BOLD)
+ 	if info:line(690,854,910,854,RED,2.)
+-	right("F11    Toàn màn hình",1488,843,19,FOG)
++	right("Vuốt ngang để xoay góc nhìn",1488,843,19,FOG)
+ 
+ func credits():
+ 	tag("HCM-UTE    /    CA TRỰC ĐÊM",108,110,RED)
+@@ -245,8 +277,7 @@
+ 		["quality","Đồ họa",["Hiệu năng","Cân bằng","Cao"][int(s.detail)]],
+ 		["brightness","Độ sáng","%d %%"%roundi(100.*s.brightness)],
+ 		["volume","Âm lượng","%d %%"%s.volume],
+-		["sensitivity","Độ nhạy chuột","%.1f"%s.sense],
+-		["fullscreen","Toàn màn hình","Bật" if s.fullscreen else "Tắt"],
++		["sensitivity","Độ nhạy vuốt","%.1f"%s.sense],
+ 		["reduced","Giảm rung và chớp sáng","Bật" if s.reduced else "Tắt"],
+ 		["guidance","Chỉ dẫn mục tiêu","Bật" if s.assist else "Tắt"],
+ 		["difficulty","Mức độ",["Cốt truyện","Sinh tồn","Ác mộng"][int(s.difficulty)]]]
+@@ -260,7 +291,7 @@
+ 		center("‹",1011,y-1,32,RED if active else ASH)
+ 		center(rows[i][2],1193,y,24,WHITE)
+ 		center("›",1367,y-1,32,RED if active else ASH)
+-	right("Dùng ←  → hoặc bấm vào hai bên giá trị để đổi.",1401,799,18,FOG)
++	right("Chạm vào hai bên giá trị để đổi.",1401,799,18,FOG)
+ 	footer()
+ 
+ func draw_note():
+@@ -290,7 +321,7 @@
+ 		txt("ĐANG PHÁT" if played<1. else "HẾT BĂNG",x+73,y+463,14,STAMP,wide)
+ 		right("0:0"+str(floori(played*6.))+"   /   0:06",x+786,y+463,15,INK,BOLD)
+ 	zone("read",x-70,y-61,1008,839)
+-	center("E   /   ENTER      Khép lại",800,833,20,WHITE,BOLD)
++	center("Chạm vào trang để khép lại",800,833,20,WHITE,BOLD)
+ 
+ func campus_plan(area: Rect2,large: bool) -> void:
+ 	var campus = game.world.campus
+@@ -364,15 +395,20 @@
+ 	campus_plan(Rect2(78,101,869,692),true)
+ 	var locked: bool = game.stage==8
+ 	tag("LỐI THOÁT" if locked else "CHỌN ĐIỂM ĐẾN",995,123,GOLD)
+-	for i in range(-1,places.size()):
+-		var y := 157+(i+1)*31
+-		var hover_row := zone("place_"+str(i),986,y-22,533,31) if not locked or i<0 else false
++	var first: int = game.atlas_page * 10
++	var rows := [-1]
++	if not locked:
++		rows.append_array(range(first,mini(first+10,places.size())))
++	for row in rows.size():
++		var i: int = rows[row]
++		var y := 173 + row * 55
++		var hover_row := zone("place_"+str(i),986,y-34,533,55)
+ 		var chosen: bool=game.guide.pin==i
+-		if hover_row:rect(986,y-22,533,31,Color(TEAL,.13))
++		if hover_row:rect(986,y-34,533,55,Color(TEAL,.13))
+ 		var tone := GOLD if i<0 else (TEAL if chosen or hover_row else FOG)
+ 		if chosen:rect(986,y-19,3,25,tone)
+ 		var name_text: String=Story.GOALS[game.stage] if i<0 else places[i][0]
+-		txt(name_text,1002,y,18,tone,BOLD if hover_row or chosen else FONT)
++		txt(name_text,1002,y,21,tone,BOLD if hover_row or chosen else FONT)
+ 		if i<0:right("MỤC TIÊU",1508,y,13,GOLD,BOLD)
+ 		else:
+ 			var p: Vector3=game.player.position
+@@ -382,7 +418,9 @@
+ 	txt("Bạn đang ở đây",106,845,17,WHITE)
+ 	line(290,838,324,838,GOLD if game.guide.pin<0 else TEAL,3.)
+ 	txt("Đường đi",338,845,17,WHITE)
+-	right("M    Đóng bản đồ" if locked else "↑ ↓    Chọn     /     Enter    Dẫn đường     /     M    Đóng",1516,845,17,FOG,BOLD)
++	if not locked:
++		choice("atlas_page","Trang 2  →" if first==0 else "←  Trang 1",1008,848,239,true)
++	choice("back","Đóng bản đồ",1286,848,266,true)
+ 
+ func location_name() -> String:
+ 	if not game.world.outdoor:return Story.LOCATIONS[game.stage]
+@@ -431,7 +469,7 @@
+ 	else:
+ 		campus_plan(Rect2(116,221,594,506),false)
+ 		var selected := zone("campus",116,221,594,566)
+-		right("M   /   Mở bản đồ lớn",710,772,17,TEAL if selected else WHITE,BOLD)
++		right("Chạm để mở bản đồ",710,772,17,TEAL if selected else WHITE,BOLD)
+ 	draw_circle(Vector2(129,765),6,RED)
+ 	txt("Vị trí của bạn",148,772,17,WHITE)
+ 	if not outside:
+@@ -466,7 +504,7 @@
+ 		txt(Story.NOTES[key][1] if owned else "Chưa tìm thấy",855,y,21,WHITE if owned else ASH)
+ 		if owned:right("Đọc lại  →",1448,y,18,RED if active else FOG)
+ 	footer("Khép sổ")
+-	right("TAB    /    J",1491,844,16,FOG,wide)
++	right("SỔ TAY",1491,844,16,FOG,wide)
+ 
+ func switchboard():
+ 	tag("PHÒNG 104      /      ĐIỆN TỔNG",366,156,GOLD)
+@@ -488,7 +526,7 @@
+ 			line(x-36,yy+11+j*6,x+36,yy+11+j*6,Color(INK,.77),1.3)
+ 		center("BẬT" if live else "TẮT",x,593,17,TEAL if live else FOG,wide)
+ 	center("Ghi chú ở bìa sổ    /    Lẻ bật, chẵn tắt",800,703,23,WHITE,FONT)
+-	center("1 – 4    Gạt từng cần           ENTER    Cấp điện",800,755,19,FOG)
++	center("Chạm từng cần rồi chọn CẤP ĐIỆN",800,755,19,FOG)
+ 	var selected := zone("power",1057,798,269,67)
+ 	rect(1057,798,269,67,RED if selected else Color("9d3b31"))
+ 	center("CẤP ĐIỆN",1191,838,18,WHITE,wide)
+@@ -516,7 +554,7 @@
+ 		rect(x,y,109,94,GOLD if active else Color(FOG,.26),false,1.22)
+ 		center(keys[i],x+54,y+58,30 if keys[i].length()==1 else 20,WHITE if i!=11 else TEAL,BOLD)
+ 	footer()
+-	right("0 – 9    Nhập mã      /      ENTER    Mở khóa",1472,843,18,FOG)
++	right("Chạm các chữ số rồi chọn MỞ",1472,843,18,FOG)
+ 
+ func deck():
+ 	tag("PHÒNG 107   /   ĐANG PHÁT",303,171,RED)
+@@ -535,8 +573,8 @@
+ 	if game.mode=="death":
+ 		tag(("SÂN TRƯỚC" if game.stage==8 else "A11")+"    /    MẤT TÍN HIỆU",119,224,RED)
+ 		txt("Đã bị gọi tên",111,354,76,WHITE,BOOK)
+-		var tip:="Hãy dùng R khi nó ở ngay trước mặt. Cắt tầm nhìn rồi trốn vào tủ trước khi nó đến sát."
+-		if game.stage>=7:tip="Giữ Shift để chạy. Khi nó áp sát, quay lại và chớp đèn bằng R. "+("Rẽ phải cuối sân để ra cổng." if game.stage==8 else "Tủ đã khóa. Chạy về thang máy.")
++		var tip:="Hãy chạm Chớp khi nó ở ngay trước mặt. Cắt tầm nhìn rồi trốn vào tủ trước khi nó đến sát."
++		if game.stage>=7:tip="Kéo cần ra ngoài vòng để chạy. Khi nó áp sát, quay lại và chạm Chớp. "+("Rẽ phải cuối sân để ra cổng." if game.stage==8 else "Tủ đã khóa. Chạy về thang máy.")
+ 		paragraph(tip,121,440,641,24,FOG)
+ 		choice("checkpoint","Thử lại từ mốc đã lưu",123,626,643)
+ 		choice("title","Về màn hình chính",123,694,580)
+@@ -553,7 +591,7 @@
+ func hud():
+ 	if game.player.hidden:
+ 		center("ĐANG ẨN NẤP",800,83,16,TEAL,wide)
+-		center("E     Rời khỏi tủ",800,805,22,WHITE,BOLD)
++		center("Chạm Ra tủ để rời chỗ nấp",800,805,22,WHITE,BOLD)
+ 		return
+ 	if game.objective_time>0. or game.settings.assist or game.guide.pin>=0:
+ 		rect(56,57,3,56,RED if game.stage>=7 else Color(GOLD,.77))
+@@ -571,8 +609,7 @@
+ 		var caption: String = game.prompt()
+ 		var w: float = BOLD.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+104
+ 		rect(800-w*.5,511,w,58,Color(.018,.029,.029,.85))
+-		keycap("E",816-w*.5,549,35,GOLD)
+-		txt(caption,867-w*.5,548,22,WHITE,BOLD)
++		center(caption,800,548,22,GOLD,BOLD)
+ 	else:
+ 		draw_circle(Vector2(800,450),3.2,Color(0,0,0,.57))
+ 		draw_circle(Vector2(800,450),1.95,Color(WHITE,.88))
+@@ -592,26 +629,6 @@
+ 				else:
+ 					draw_polyline(PackedVector2Array([pin+Vector2(0,-7),pin+Vector2(5.5,0),pin+Vector2(0,7),pin+Vector2(-5.5,0),pin+Vector2(0,-7)]),Color(clr,alpha),2.,true)
+ 				center(str(roundi(d))+" m",pin.x,pin.y+29,15,Color(WHITE,.88),BOLD)
+-	if game.player.energy<.982:
+-		rect(58,765,187,4,Color(WHITE,.19))
+-		rect(58,765,187*game.player.energy,4,WHITE if game.player.energy>.3 else RED)
+-	if game.stage>=3:
+-		var f=game.player.charge
+-		var col=TEAL if f>=1. else FOG
+-		keycap("R",58,825,37,col)
+-		txt("CHỚP ĐÈN" if f>=1. else "NẠP   %d s"%ceili((1.-f)*15.),109,823,14,col,wide)
+-		rect(109,839,134,2,Color(WHITE,.19))
+-		rect(109,839,134*f,2,col)
+-	else:
+-		keycap("F",58,825,37,FOG)
+-		txt("ĐÈN PIN",110,823,14,FOG,wide)
+-	if not game.player.standing:
+-		txt("ĐANG CÚI",58,743,14,TEAL,wide)
+-	if game.world.outdoor:
+-		keycap("M",1186,825,37,TEAL)
+-		txt("BẢN ĐỒ",1238,823,14,TEAL,wide)
+-	keycap("TAB",1383,825,63,FOG)
+-	txt("SỔ TAY",1460,823,14,FOG,wide)
+ 	if game.enemy and game.enemy.hunting and game.enemy.hurt<=0.:
+ 		center("CHẠY",800,84,17,RED,wide)
+ 	if game.narration_time>0.:
+@@ -626,6 +643,7 @@
+ 	off = (size-Vector2(1600,900)*ratio)*.5
+ 	draw_set_transform(off,0.,Vector2.ONE*ratio)
+ 	targets.clear()
++	if game.showing_menu:menu_background()
+ 	match game.mode:
+ 		"boot": splash()
+ 		"title": title_screen()
+@@ -641,13 +659,15 @@
+ 		"keypad": keypad()
+ 		"choice": deck()
+ 		"death","ending": final_page()
+-		"play": hud()
++		"play":
++			hud()
++			game.touch.draw(self)
+ 		"transition":
+ 			if game.ride.time>.7 and not game.ride.skip:
+ 				if game.ride.entering:
+ 					tag("THANG MÁY    /    A1",88,807,FOG)
+ 					txt("02 : 17",88,844,19,WHITE,BOLD)
+-				right("E     Bỏ qua",1517,839,17,FOG,BOLD)
++				right("Chạm để bỏ qua",1517,839,17,FOG,BOLD)
+ 	if game.toast_time>0. and game.mode not in ["transition","boot"]:
+ 		var wd=FONT.get_string_size(game.toast,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x+54
+ 		rect(800-wd*.5,59,wd,55,Color(.024,.033,.035,.96))
+--- a/Scripts/story.gd
++++ b/Scripts/story.gd
+@@ -23,7 +23,7 @@
+ 	"Tìm băng trên bàn có đèn ở các phòng 102, 103 và 106. Cúi thấp, tắt đèn để tránh bị phát hiện.",
+ 	"Đến cửa 107 cạnh cuối hành lang. Nhập ba chữ số trên nhãn băng theo thứ tự phòng từ nhỏ đến lớn.",
+ 	"Máy ghi âm hai cuộn đang chạy ở giữa phòng. Tìm đủ hồ sơ 102, 105 và 108 để hiểu chuyện đã xảy ra.",
+-	"Rời phòng 107, rẽ phải. Chạy ngược về phía phòng 101. Nhìn thang máy và nhấn E.",
++	"Rời phòng 107, rẽ phải. Chạy ngược về phía phòng 101. Nhìn thang máy và chạm Dùng.",
+ 	"Xuống bậc thềm, chạy thẳng dọc hàng đèn. Khi hết đường lát gạch, rẽ phải về phía cổng có đèn đỏ.",
+ ]
+ const VERBS = {
+@@ -43,7 +43,7 @@
+ 	"notice":[
+ 		"THÔNG BÁO     /     A11", "Nội quy ca đêm",
+ 		"Các tủ sắt có khe thông gió dọc hành lang đều mở được từ bên trong. Tắt đèn, vào tủ trước khi nó tới sát người.",
+-		"Nó nghe được tiếng chạy. Khi bị phát hiện, chiếu thẳng đèn vào mặt nó rồi bấm R. Tụ điện cần 15 giây để nạp lại.",
++		"Nó nghe được tiếng chạy. Khi bị phát hiện, chiếu thẳng đèn vào mặt nó rồi chạm Chớp. Tụ điện cần 15 giây để nạp lại.",
+ 		"Không đứng lại chờ tiếng chân thứ hai."
+ 	],
+ 	"register":[
+--- a/Scripts/world.gd
++++ b/Scripts/world.gd
+@@ -8,6 +8,7 @@
+ var weather := Weather.new()
+ var outdoor := false
+ var campus
++var prop_cache: Dictionary = {}
+ var outside_grid: AStarGrid2D
+ var detail := 1
+ var interact: Dictionary = {}
+@@ -33,7 +34,6 @@
+ var roll_time := -1.
+ var wheelchair: Node3D
+ var fern_material: ShaderMaterial
+-var prop_cache := {}
+ # Widths here correspond to furniture, in metres, in the authored scene.
+ const DRESSING = {
+ 	"radio":["boombox",.748,21.],
+@@ -58,18 +58,26 @@
+ var model: Node3D
+ var data: Dictionary
+ 
+-func build(outside: bool, preference: int, brightness: float, gentle: bool) -> void:
++func build(outside: bool, preference: int, brightness: float, gentle: bool, loading) -> bool:
+ 	outdoor = outside
+ 	paint.night_out = outdoor
+ 	detail = preference
+ 	soft = gentle
+ 	var level := "Campus" if outdoor else "A11"
+ 	var path := "res://Models/"+level
+-	data = JSON.parse_string(FileAccess.get_file_as_string(path+".json"))
+-	model = load(path+".glb").instantiate()
++	var layout = JSON.parse_string(FileAccess.get_file_as_string(path+".json"))
++	if not layout is Dictionary or not layout.has_all(["solid","sign","light","use","prop","fx"]):
++		loading.error = level + ".json"
++		return false
++	data = layout
++	if not await loading.prepare(data, level, DRESSING):
++		return false
++	prop_cache = loading.scenes
++	await loading.phase(3, "Dựng sân trường" if outside else "Dựng hành lang A11")
++	model = loading.scenes[path+".glb"].instantiate()
+ 	paint.coat(model)
+ 	add_child(model)
+-	add_child(weather)
++	await loading.phase(4, "Bố trí ánh sáng và lối đi")
+ 	weather.build(outside)
+ 	static_world = StaticBody3D.new()
+ 	add_child(static_world)
+@@ -87,8 +95,13 @@
+ 		create_light(desc)
+ 	for desc in data.use:
+ 		interact[desc[0]] = {"p":Vector3(desc[1],desc[2],desc[3]), "yaw":desc[4], "radius":desc[5]}
++	await loading.phase(5, "Sắp xếp đồ vật")
++	var slice := Time.get_ticks_msec()
+ 	for desc in data.prop:
+ 		create_prop(desc)
++		if Time.get_ticks_msec() - slice >= 10:
++			await get_tree().process_frame
++			slice = Time.get_ticks_msec()
+ 	for desc in data.fx:
+ 		var point := Vector3(desc[1],desc[2],desc[3])
+ 		room_sources.append([desc[0],point])
+@@ -103,6 +116,7 @@
+ 			for z in [-15,-5,5,15]:
+ 				occluder(Vector3(x,1.74,z),Vector3(.109,3.46,3.11))
+ 	print("Loaded ",level," — ",solids.size()," colliders, ",interact.size()," interactions, ",paint.cache.size()," materials")
++	return true
+ 
+ func occluder(p: Vector3, size: Vector3) -> void:
+ 	var occ := OccluderInstance3D.new()
+@@ -227,8 +241,7 @@
+ func set_dressing(pivot: Node3D, key: String) -> void:
+ 	var config: Array = DRESSING[key]
+ 	var id: String = config[0]
+-	if not prop_cache.has(id):prop_cache[id]=load("res://Props/"+id+"/"+id+".gltf")
+-	var unit: Node3D = prop_cache[id].instantiate()
++	var unit: Node3D = prop_cache["res://Props/"+id+"/"+id+".gltf"].instantiate()
+ 	pivot.add_child(unit)
+ 	unit.scale = Vector3.ONE*float(config[1])
+ 	if key=="fern":
+@@ -285,7 +298,7 @@
+ 			box(pivot,Vector3(-.041,.008,-.025),Vector3(.07,.004,.014),"redink")
+ 			for j in range(3):box(pivot,Vector3(-.041,.008,.001+j*.013),Vector3(.071,.004,.005),"ink")
+ 		"tree":
+-			var t: Node3D = load("res://Models/RainTree.glb").instantiate()
++			var t: Node3D = prop_cache["res://Models/RainTree.glb"].instantiate()
+ 			paint.coat(t)
+ 			pivot.add_child(t)
+ 			pivot.position.y = 0
+--- a/Scripts/tests.gd
++++ b/Scripts/tests.gd
+@@ -37,7 +37,7 @@
+ 			g.profile.read_file()
+ 			check(g.profile.saved,"persisted checkpoint reloaded")
+ 			if g.profile.saved:
+-				g.start_from_save()
++				await g.start_from_save()
+ 				check(g.stage==6 and g.tapes.size()==3,"tape state across processes")
+ 				check(g.docs.size()==3 and g.profile.endings.has("returned"),"evidence and ending across processes")
+ 		_:
+@@ -112,7 +112,7 @@
+ 	g.command("settings")
+ 	await shot("03_Settings")
+ 	g.back_out()
+-	g.new_game()
++	await g.new_game()
+ 	await frame(3)
+ 	place(Vector3(-30.64,.073,123.57),Vector3(-28.21,3.22,110.8))
+ 	await shot("04_Entrance",35)
+@@ -127,7 +127,7 @@
+ 	key(KEY_TAB)
+ 	g.stage = 2
+ 	g.save_progress()
+-	g.start_from_save()
++	await g.start_from_save()
+ 	await frame(2)
+ 	place(Vector3(.142,.019,19.471),Vector3(.042,1.534,6.2))
+ 	await shot("08_Hall",25)
+@@ -193,9 +193,11 @@
+ var focus_world
+ var key_states := []
+ 
+-func wait_for(target: String, limit: int=750) -> bool:
++func wait_for(target: String, limit: int=3000) -> bool:
+ 	for i in range(limit):
+ 		if g.mode==target:return true
++		# Fixed-FPS headless QA can advance thousands of frames during one disk read.
++		if not render and g.mode=="boot":OS.delay_msec(1)
+ 		await get_tree().process_frame
+ 	return check(false,"timed out waiting for "+target+" from "+str(g.mode))
+ 
+@@ -275,7 +277,7 @@
+ 	return true
+ 
+ func route() -> void:
+-	g.new_game()
++	await g.new_game()
+ 	await frame(3)
+ 	check(g.mode=="play" and g.stage==0,"new game at campus")
+ 	if not await walk(Vector2(-30.63,107.23)):return
+@@ -338,10 +340,10 @@
+ 	print("QA: route simulation ",move_count," movement ticks, ",chase_ticks," close pursuit ticks, ",stun_count," flashes hit, ",caught_count," captures")
+ 
+ func systems() -> void:
+-	g.new_game()
++	await g.new_game()
+ 	g.stage=4
+ 	g.save_progress()
+-	g.start_from_save()
++	await g.start_from_save()
+ 	await frame(2)
+ 	g.enemy.spawn(Vector3(0,.014,9.4),false)
+ 	g.enemy.safe=0.
+@@ -381,24 +383,24 @@
+ 	g.stage=6
+ 	g.tapes={"tape102":g.code[0],"tape103":g.code[1],"tape106":g.code[2]}
+ 	g.save_progress()
+-	g.start_from_save()
++	await g.start_from_save()
+ 	await frame(2)
+ 	place(Vector3(-7.2,.022,-15.18),g.world.interact.deck.p)
+ 	key(KEY_E);g.command("answer")
+ 	check(g.ending=="called" and g.mode=="ending","ending called")
+-	g.start_from_save()
++	await g.start_from_save()
+ 	place(Vector3(-7.2,.022,-15.18),g.world.interact.deck.p)
+ 	key(KEY_E);g.command("erase")
+ 	check(not g.restored and g.stage==7,"erase recording")
+ 	g.stage=8
+ 	g.save_progress()
+-	g.start_from_save()
++	await g.start_from_save()
+ 	await frame(3)
+ 	place(Vector3(-30.622,.01,112.42),g.world.interact.exit.p)
+ 	key(KEY_E)
+ 	check(g.ending=="absent" and g.mode=="ending","ending absent")
+ 	g.to_menu()
+-	check(g.can_continue and g.profile.checkpoint.stage==6,"post-ending replay")
++	check(g.can_continue and g.profile.checkpoint.stage==6 and g.world==null,"post-ending replay without retaining level")
+ 
+ func measure(label: String, pos: Vector3, target: Vector3) -> void:
+ 	place(pos,target)
+@@ -447,13 +449,13 @@
+ 	for preset in ([1,0,2] if case_name=="perf" else [1]):
+ 		g.settings.detail=preset
+ 		g.apply_options()
+-		g.new_game()
++		await g.new_game()
+ 		await frame(3)
+ 		await measure("gate",Vector3(-30.64,.073,123.57),Vector3(-28.21,3.22,110.8))
+ 		await measure("yard",Vector3(-1.72,.036,58.3),Vector3(-.18,7.08,21.1))
+ 		g.stage=2
+ 		g.save_progress()
+-		g.start_from_save()
++		await g.start_from_save()
+ 		await frame(3)
+ 		await measure("hall",Vector3(.142,.019,19.471),Vector3(.042,1.534,6.2))
+ 		g.enemy.spawn(Vector3(.161,.017,9.42),false)
+@@ -467,7 +469,7 @@
+ 	rec.set_recording_active(true)
+ 	check(not AudioServer.is_bus_mute(0) and g.audio.rain.playing and g.audio.drone.playing and g.audio.danger.playing,"three ambient layers active on sound bus")
+ 	await get_tree().create_timer(1.0).timeout
+-	g.new_game()
++	await g.new_game()
+ 	await frame(3)
+ 	place(Vector3(-22.42,.009,106.287),g.world.interact.guard.p)
+ 	g.simulation_active=true
+@@ -480,7 +482,7 @@
+ 	g.simulation_active=false
+ 	g.stage=4
+ 	g.save_progress()
+-	g.start_from_save()
++	await g.start_from_save()
+ 	await frame(3)
+ 	for tape in g.Story.ORDER:
+ 		g.read(tape)
+@@ -516,7 +518,7 @@
+ 	g.apply_options()
+ 	g.fade=0.
+ 	await shot("A_Title",35)
+-	g.new_game()
++	await g.new_game()
+ 	await frame(4)
+ 	g.interface.hide()
+ 	place(Vector3(-30.64,.073,123.57),Vector3(-28.21,3.22,110.8))
+@@ -534,7 +536,7 @@
+ 	await shot("F_Steps",19)
+ 	g.stage=2
+ 	g.save_progress()
+-	g.start_from_save()
++	await g.start_from_save()
+ 	await frame(3)
+ 	place(Vector3(.113,.014,18.42),Vector3(.206,1.617,4.311))
+ 	await shot("G_Corridor",22)
+@@ -609,7 +611,7 @@
+ 		if dir.file_exists(stem+ext):dir.remove(stem+ext)
+ 
+ func navigation() -> void:
+-	g.new_game()
++	await g.new_game()
+ 	await frame(3)
+ 	var gate:Vector3=g.guide.destination(g.world,0,{},g.player.position)
+ 	check(gate.z<111. and absf(gate.x+30.6)<1.,"guide uses open bay through gate")
+@@ -617,7 +619,7 @@
+ 	check(absf(turn.x)<1. and turn.z>91.,"guide points around fence")
+ 	g.stage=2
+ 	g.save_progress()
+-	g.start_from_save()
++	await g.start_from_save()
+ 	await frame(3)
+ 	var cases := [
+ 		[2,.08,19.3,"register"],[2,-7.,13.4,"register"],[3,-7.1,13.0,"panel"],
+@@ -649,10 +651,12 @@
+ 		e.button_index=button
+ 		g.input_delay=0.
+ 		g._input(e)
++		if g.mode=="boot":return await wait_for("play",3000)
+ 		return true
+ 	return check(false,"no visible input target "+id+" in "+g.mode)
+ 
+ func controls() -> void:
++	check(g.mode=="title" and g.world==null and g.enemy==null,"title before any level load")
+ 	await frame(7)
+ 	key(KEY_DOWN)
+ 	key(KEY_ENTER)
+@@ -672,12 +676,12 @@
+ 	await click_target("reduced")
+ 	await click_target("guidance")
+ 	await click_target("difficulty",MOUSE_BUTTON_LEFT,520.)
+-	check(g.player.reduced and not g.settings.assist and g.settings.difficulty==2 and g.enemy.speed_scalar>1.,"reduced effects, guidance and hard difficulty")
++	check(g.player.reduced and not g.settings.assist and g.settings.difficulty==2 and g.enemy==null and g.world==null,"menu settings work without loading a level")
+ 	await click_target("back")
+ 	check(g.mode=="title" and g.profile.matches(g.profile.location),"settings saved on close")
+ 	await click_target("new")
+ 	await frame(4)
+-	check(g.mode=="play" and g.stage==0,"start game from title button")
++	check(g.mode=="play" and g.stage==0 and g.enemy.speed_scalar>1.,"start game with selected difficulty")
+ 	var motion:=InputEventMouseMotion.new()
+ 	motion.screen_relative=Vector2(61.,-7.)
+ 	var old:float=g.player.rotation.y
+@@ -745,16 +749,16 @@
+ 	g.tapes={}
+ 	if stage>=5:g.tapes={"tape102":g.code[0],"tape103":g.code[1],"tape106":g.code[2]}
+ 	g.save_progress()
+-	g.start_from_save()
++	await g.start_from_save()
+ 	await frame(2)
+ 
+ func ride_pose(seconds: float,label: String) -> void:
+-	while g.ride.time<seconds and g.mode=="transition":await get_tree().process_frame
++	while g.ride.time<seconds and g.mode in ["transition","boot"]:await get_tree().process_frame
+ 	if g.mode=="transition":await shot(label,1)
+ 	else:check(false,"missed ride shot "+label)
+ 
+ func cinema() -> void:
+-	g.new_game()
++	await g.new_game()
+ 	await assume_stage(1)
+ 	place(Vector3(-.12,1.483,22.85),g.world.interact.entrance.p)
+ 	key(KEY_E)
+@@ -765,21 +769,21 @@
+ 	check(g.world.cabin_alarm and g.world.readout.text.strip_edges()=="42","unexpected floor")
+ 	await ride_pose(4.12,"Cab3_Opening")
+ 	check(g.world.elevator_open>.67 and g.enemy.visible,"opening reveals figure")
+-	if not await wait_for("play",1000):return
++	if not await wait_for("play",3000):return
+ 	check(not g.world.outdoor and g.player.camera.current and g.stage==2 and not g.enemy.visible,"return to first person")
+ 	await assume_stage(7)
+ 	place(Vector3(.052,.012,20.143),g.world.interact.lift.p)
+ 	key(KEY_E)
+ 	check(g.mode=="transition" and g.stage==8,"return ride")
+ 	await ride_pose(1.453,"Cab4_Return")
+-	if not await wait_for("play",1000):return
++	if not await wait_for("play",3000):return
+ 	check(g.world.outdoor and g.player.camera.current and g.stage==8,"return to exterior")
+ 	await assume_stage(1)
+ 	place(Vector3(-.12,1.483,22.85),g.world.interact.entrance.p)
+ 	key(KEY_E)
+-	while g.mode=="transition" and g.ride.time<.72:await get_tree().process_frame
+-	key(KEY_E)
+-	if not await wait_for("play",1000):return
++	while g.mode in ["transition","boot"] and g.ride.time<.72:await get_tree().process_frame
++	key(KEY_E)
++	if not await wait_for("play",3000):return
+ 	check(g.ride.skip and g.ride.time<2.9 and not g.world.outdoor and g.stage==2,"skip still enters corridor")
+ 
+ # Deterministic camera and input beats for --write-movie at 30 FPS.
+@@ -788,7 +792,7 @@
+ 	g.settings.detail=2
+ 	g.apply_options()
+ 	await frame(67)
+-	g.new_game()
++	await g.new_game()
+ 	g.simulation_active=true
+ 	g.qa_vector=Vector2(0,-1)
+ 	g.narration_time=0.
+@@ -871,7 +875,7 @@
+ 	await frame(5)
+ 
+ func grounds() -> void:
+-	g.new_game()
++	await g.new_game()
+ 	await frame(3)
+ 	var level = g.world
+ 	var campus = level.campus
+@@ -947,5 +951,5 @@
+ 			check(campus.haunting.chair.position.distance_to(campus.haunting.chair_start)>1.,"empty chair moves")
+ 		if keyname=="clinic":
+ 			check(campus.haunting.trolley.position.distance_to(campus.haunting.trolley_start)>5.,"clinic wheelchair moves")
+-	g.new_game()
++	await g.new_game()
+ 	check(campus.haunting.visited.is_empty() and not g.enemy.visible,"new shift resets optional events")
+--- a/Scripts/elevator.gd
++++ b/Scripts/elevator.gd
+@@ -49,7 +49,7 @@
+ 		return
+ 	if not loaded:
+ 		g.fade=1.
+-		g.install_level(false)
++		if not await g.install_level(false):return
+ 		g.world.sync(2,{},true)
+ 		g.world.in_elevator=true
+ 		g.player.visual(.0,.0,false)
+@@ -120,7 +120,8 @@
+ 
+ func finish(g) -> void:
+ 	g.audio.motor.stop()
+-	g.start_from_save()
++	await g.start_from_save()
++	if g.mode!="play":return
+ 	if not skip and entering:
+ 		g.world.slide_lift(1.)
+ 		g.fade=0.
+--- a/Scripts/presence.gd
++++ b/Scripts/presence.gd
+@@ -1,7 +1,6 @@
+ extends CharacterBody3D
+ 
+ const Routes = preload("res://Scripts/routes.gd")
+-const MODEL = preload("res://Models/Caller.glb")
+ const PATROL = [Vector3(0,0,-14),Vector3(.73,0,-4),Vector3(0,0,6.7),Vector3(-.5,0,15.9),
+ 	Vector3(.5,0,4.9),Vector3(0,0,-3.3),Vector3(-5.1,0,-7.3),Vector3(.57,0,-13.8)]
+ var world
+@@ -41,7 +40,7 @@
+ signal footsteps_at(p: Vector3)
+ signal howl_at(p: Vector3)
+ 
+-func install(level) -> void:
++func install(level, scene: PackedScene) -> void:
+ 	world = level
+ 	collision_layer = 4
+ 	collision_mask = 1
+@@ -56,7 +55,7 @@
+ 	floor_snap_length = .5
+ 	floor_max_angle = deg_to_rad(52.)
+ 	safe_margin = .004
+-	rig = MODEL.instantiate()
++	rig = scene.instantiate()
+ 	add_child(rig)
+ 	world.paint.coat(rig)
+ 	body = rig.get_node("Body")

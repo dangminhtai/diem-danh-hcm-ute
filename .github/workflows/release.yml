@@ -1,0 +1,139 @@
+name: Điểm Danh · Windows + Android
+
+on:
+  push:
+    branches: [main]
+    paths: ['Photorealistic/Release/v*.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned Godot editor and Windows templates
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $dir = Join-Path $env:RUNNER_TEMP 'godot'
+          New-Item -ItemType Directory -Path $dir -Force | Out-Null
+          function Get-GodotFile($suffix, $expected) {
+            $target = Join-Path $dir $suffix
+            curl.exe -fsSL --retry 3 -o $target "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_$suffix"
+            if ($LASTEXITCODE -ne 0 -or (Get-FileHash $target).Hash -ne $expected) { throw "Download or hash failure for $suffix" }
+          }
+          Get-GodotFile 'win64.exe.zip' 'a7e86c1dcbf8a1846f5f26c3d35a2bdd222459b5fc74c52f13f4422941e38001'
+          Get-GodotFile 'export_templates.tpz' 'b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78'
+          Expand-Archive "$dir/win64.exe.zip" $dir -Force
+          7z x -tzip "$dir/export_templates.tpz" "templates/windows_*_x86_64.exe" "-o$dir" -y
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path "$dir/templates/windows_release_x86_64.exe")) { throw 'Templates missing' }
+          "GODOT4=$dir/Godot_v4.8-stable_win64.exe" >> $env:GITHUB_ENV
+      - name: Export standalone Windows x64 executable
+        run: python Photorealistic/Tools/run.py build
+      - name: Check PE version and embedded game
+        shell: pwsh
+        run: |
+          $version = (Select-String '^config/version="(.+)"' Photorealistic/Game/project.godot).Matches.Groups[1].Value
+          $info = (Get-Item Photorealistic/Build/DiemDanh.exe).VersionInfo
+          $info | Format-List FileVersion,ProductVersion,ProductName
+          $actual = "$($info.FileMajorPart).$($info.FileMinorPart).$($info.FileBuildPart).$($info.FilePrivatePart)"
+          if ($actual -ne "$version.0") { throw "Unexpected Windows file version $actual" }
+          python Photorealistic/Tools/verify_release.py --folder ci --headless storage navigation controls systems route resume cinema grounds
+      - name: Package the verified game, instructions and licenses
+        run: python Photorealistic/Tools/package_release.py --headless
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-x64
+          path: |
+            Photorealistic/Dist/*.exe
+            Photorealistic/Dist/*.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Run mobile QA, export and verify signed ARM64 APK
+        run: bash .apk/build.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: android-arm64
+          path: dist/DiemDanh-Android-arm64.apk
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  launch:
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: .apk
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: android-arm64
+          path: dist
+      - name: Install, start a shift and open the campus map on Android 14
+        run: bash .apk/smoke.sh dist/DiemDanh-Android-arm64.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: android-frames
+          path: frame-*.png
+          retention-days: 5
+
+  publish:
+    if: github.event_name == 'push'
+    needs: [windows, launch]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            Photorealistic/Release
+            Photorealistic/Game/project.godot
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: '*-*64'
+          merge-multiple: true
+          path: dist
+      - name: Publish verified binaries and SHA-256 checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' Photorealistic/Game/project.godot)
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          notes="$PWD/Photorealistic/Release/v$version.md"
+          test -s "$notes"
+          cd dist
+          apk="DiemDanh-v$version-Android-arm64.apk"
+          zip="DiemDanh-v$version-Windows-x64.zip"
+          mv DiemDanh-Android-arm64.apk "$apk"
+          unzip -p "$zip" "DiemDanh-$version/DiemDanh.exe" | cmp - DiemDanh.exe
+          unzip -tq "$apk"
+          sha256sum DiemDanh.exe "$zip" "$apk" | tee SHA256SUMS.txt
+          gh release create "v$version" DiemDanh.exe "$zip" "$apk" SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Điểm Danh v$version · Khuôn viên sau 02:17" --notes-file "$notes"

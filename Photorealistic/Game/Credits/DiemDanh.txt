@@ -1,5 +1,5 @@
 ĐIỂM DANH  ·  HCM-UTE  ·  CA TRỰC ĐÊM
-Windows x64 / Photorealistic / 1.0
+Windows x64 · Android ARM64 / Photorealistic / 1.1.0
 
 Cốt truyện, nhân vật, sự kiện và cách sắp xếp phòng trong trò chơi là hư cấu.
 Trò chơi độc lập sử dụng bộ mô hình HCM_UTE.glb do chủ dự án cung cấp.

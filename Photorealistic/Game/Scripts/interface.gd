@@ -225,7 +225,7 @@ func controls():
 func credits():
 	tag("HCM-UTE    /    CA TRỰC ĐÊM",108,110,RED)
 	txt("Điểm Danh",101,218,76,WHITE,BOOK)
-	right("PHOTOREALISTIC     /     1.0",1481,202,17,FOG,wide)
+	right("PHOTOREALISTIC     /     " + str(ProjectSettings.get_setting("application/config/version")),1481,202,17,FOG,wide)
 	line(108,261,1486,261,Color(FOG,.41))
 	tag("CÂU CHUYỆN",110,333,GOLD)
 	paragraph("Một ca trực tại trường vào lúc 02:17. Một cái tên lạ xuất hiện ở cuối sổ điểm danh. Mỗi lần loa gọi, hành lang lại có thêm một người.",110,397,620,25,WHITE,BOOK,1.52)

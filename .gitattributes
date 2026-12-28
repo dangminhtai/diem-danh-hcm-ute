@@ -31,3 +31,4 @@
 *.uid linguist-generated=true
 Photorealistic/QA/** linguist-generated=true
 Source/kit.py linguist-vendored=true
+*.patch text eol=lf whitespace=-blank-at-eol,-space-before-tab

@@ -1,6 +1,8 @@
 # Mở dự án và dựng lại game
 
-Chạy các lệnh PowerShell sau trong thư mục `Photorealistic`. Để chơi, [tải DiemDanh.exe](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.0/DiemDanh.exe) và mở trực tiếp. Tệp EXE và video được phân phối qua [GitHub Releases](https://github.com/dangminhtai/diem-danh-hcm-ute/releases). Các thư mục `Build`, `Preview`, `Dist` do công cụ tạo ra trên máy.
+Chạy các lệnh PowerShell sau trong thư mục `Photorealistic`. Để chơi, [tải DiemDanh.exe](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.1.0/DiemDanh.exe) và mở trực tiếp. Tệp EXE và video được phân phối qua [GitHub Releases](https://github.com/dangminhtai/diem-danh-hcm-ute/releases). Các thư mục `Build`, `Preview`, `Dist` do công cụ tạo ra trên máy.
+
+Để đóng gói đồng thời bản Windows và [Android ARM64](../.apk/README.md), mở [GitHub Actions](../.github/workflows/release.yml) và chọn **Run workflow**. Bước Windows chạy thử tệp EXE tách khỏi thư mục dự án. Bước Android kiểm tra chữ ký, nội dung APK, sau đó thử khởi động và mở bản đồ trên Android 14 giả lập. Một lượt chạy thủ công không công bố bản phát hành.
 
 ## Mã nguồn Godot
 
@@ -35,7 +37,7 @@ Có thể dùng một lệnh `python Tools/run.py build` để nhập tài nguy�
 ```powershell
 $env:DIEMDANH_OUT = Join-Path (Get-Location) 'QA\local-build\DiemDanh.exe'
 python Tools/run.py build
-python Tools/verify_release.py --folder local-test storage navigation systems route resume controls review graphics cinema soundcheck perf
+python Tools/verify_release.py --folder local-test storage navigation systems route resume controls review graphics cinema soundcheck perf grounds
 Remove-Item Env:\DIEMDANH_OUT
 ```
 
@@ -68,7 +70,7 @@ Xem [hướng dẫn khuôn viên](CAMPUS.md) khi thay đổi hình học ngoài 
 
 ## Kiểm tra
 
-- `python Tools/verify_release.py --folder repeat storage navigation systems route resume controls review graphics cinema soundcheck perf` kiểm tra một bản sao của EXE. Mỗi ca dùng một tiến trình riêng. Chạy `resume` ngay sau `route`. Tránh chạy hai bộ kiểm tra cùng lúc vì chúng dùng chung ô lưu thử.
+- `python Tools/verify_release.py --folder repeat storage navigation systems route resume controls review graphics cinema soundcheck perf grounds` kiểm tra một bản sao của EXE. Mỗi ca dùng một tiến trình riêng. Chạy `resume` ngay sau `route`. Tránh chạy hai bộ kiểm tra cùng lúc vì chúng dùng chung ô lưu thử.
 - `python Tools/verify_release.py --folder repeat-gl review:gl_compatibility` chạy riêng nhóm kiểm tra giao diện ở chế độ OpenGL.
 - `python Tools/check_files.py` cần các thư viện trong `Tools/requirements.txt`. Lệnh đối chiếu EXE với mã băm bản phát hành trong `QA/release/verification.json`, kiểm tra dữ liệu hình học, nguồn tài nguyên và giải mã các âm thanh. Dùng lệnh này cho đúng bản được ghi trong hồ sơ kiểm thử.
 - `python Tools/preview.py` quay lại các cảnh mẫu bằng chế độ MovieWriter của Godot. Lệnh cần FFmpeg và FFprobe, ghi đè bản MP4 xem thử. Đây là các cảnh dàn dựng bằng mã, có chuyển cảnh giữa các địa điểm. Phép thử `route` được dùng riêng để xác minh đường đi liên tục.
@@ -78,7 +80,7 @@ Xem [hướng dẫn khuôn viên](CAMPUS.md) khi thay đổi hình học ngoài 
 
 Chạy trong `Photorealistic` bằng Python 3.12. Các bước này kiểm tra và đóng gói lại đúng bản đã phát hành. Bản tự build có thể có SHA-256 khác do metadata xuất tệp và phiên bản công cụ. Nên dùng một bản clone riêng khi cần đối chiếu.
 
-1. Đặt [DiemDanh.exe](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.0/DiemDanh.exe) vào `Build`, đặt [video](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.0/DiemDanh-v1.0.0-Gameplay.mp4) vào `Preview` với tên `Gameplay.mp4`. Tạo hai thư mục này nếu chưa có.
+1. Đặt [DiemDanh.exe](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.1.0/DiemDanh.exe) vào `Build`, đặt [video](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.0/DiemDanh-v1.0.0-Gameplay.mp4) vào `Preview` với tên `Gameplay.mp4`. Tạo hai thư mục này nếu chưa có.
 2. Chạy `python Tools/package_release.py`. Script đối chiếu EXE và video với báo cáo, kiểm tra kết quả của 11 nhóm, nén tệp rồi đọc lại từng mục trong ZIP để so SHA-256.
 3. `Dist` chứa EXE, ZIP, MP4 và `SHA256SUMS.txt`. Gói ZIP có [hướng dẫn tiếng Việt](Release/CHOI-NGAY.txt), ghi công và giấy phép bên thứ ba. Không đưa thư mục Dist vào Git.
 

@@ -1,5 +1,12 @@
 # Nhật ký phát hành
 
+## [1.1.0](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.1.0) · Khuôn viên sau 02:17
+
+- Mở rộng khuôn viên ngoài trời với 20 điểm dẫn đường và 13 cuộc chạm trán. Các mốc truyện chính và ba kết thúc giữ nguyên.
+- Nhấn **M** trên Windows hoặc chạm **Bản đồ** trên Android để chọn đích. Mở **Sổ tay** để xem sơ đồ thu nhỏ.
+- Android ARM64 dùng menu nhẹ, nạp cảnh theo từng bước và giới hạn kích thước ảnh vật liệu. Cài song song với bản Preview, mỗi bản có tiến độ riêng.
+- [Tải EXE, ZIP hoặc APK](Photorealistic/Release/v1.1.0.md) · [Bản đồ và nguồn tham khảo](Photorealistic/CAMPUS.md)
+
 ## [1.0.0](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.0.0) · Ca trực đêm
 
 Bản chơi đơn tiếng Việt đầu tiên cho Windows x64.
