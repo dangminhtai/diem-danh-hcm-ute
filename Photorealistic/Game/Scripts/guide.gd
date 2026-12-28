@@ -7,6 +7,7 @@ var last_key := ""
 var last_at := Vector3(999,999,999)
 var cached := Vector3.ZERO
 var current_target := ""
+var story_target := ""
 var goal := Vector3.ZERO
 
 # A pin is session-only. It never becomes a story target or a save field.
@@ -23,6 +24,10 @@ func outdoor_goal(level,stage: int) -> Vector3:
 	if pin>=0 and stage<2:
 		var p: Vector2=level.campus.PLACES[pin][2]
 		return Vector3(p.x,1.35,p.y)
+	if story_target!="" and level.interact.has(story_target):
+		if story_target=="window":return Vector3(1.8,1.4,-158.)
+		if story_target=="library":return Vector3(1.8,1.35,-158.8)
+		return approach(story_target,level.interact[story_target])
 	if stage==1:return Vector3(0,1.4,31)
 	if stage==8:return level.interact.exit.p
 	return approach("guard",level.interact.guard)
@@ -43,8 +48,8 @@ func route_from(at: Vector3,finish: Vector3) -> PackedVector2Array:
 
 func outside_direction(level,stage: int,at: Vector3) -> Vector3:
 	var finish := outdoor_goal(level,stage)
-	if pin>=0 and stage<2:
-		current_target="pin"
+	if (pin>=0 or story_target!="") and stage<2:
+		current_target="pin" if pin>=0 else story_target
 		goal=finish
 	else:
 		# Preserve the illuminated route for the original gate and A1 sequence.
@@ -86,7 +91,7 @@ func approach(key: String,info: Dictionary) -> Vector3:
 	return info.p+Vector3(sin(info.yaw),0,cos(info.yaw))*dist
 
 func destination(level,stage: int,tapes: Dictionary,at: Vector3) -> Vector3:
-	var token := str(stage)+"|"+str(tapes.keys())
+	var token := str(stage)+"|"+str(tapes.keys())+story_target
 	if last_key==token and last_at.distance_squared_to(at)<.32*.32:return cached
 	last_at=at
 	last_key=token
@@ -94,7 +99,7 @@ func destination(level,stage: int,tapes: Dictionary,at: Vector3) -> Vector3:
 	var dist:=INF
 	var here:=room(at)
 	current_target=""
-	for key in Story.targets(stage,tapes):
+	for key in ([story_target] if story_target!="" else Story.targets(stage,tapes)):
 		if not level.interact.has(key):continue
 		var info:Dictionary=level.interact[key]
 		var p:Vector3=info.p

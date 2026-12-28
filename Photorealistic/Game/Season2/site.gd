@@ -24,6 +24,10 @@ var day = false
 var springs = {}
 var body
 var nav_dirty = true
+var fixtures=[]
+var dip_time=0.
+var dip_center=Vector3.ZERO
+var dip_length=0.
 
 func p(key):
 	var a = data.use[key]
@@ -83,7 +87,7 @@ func set_grid():
 func surface(m):
 	var k = m.resource_name
 	if cache.has(k):return cache[k]
-	var material_id={"plaster":"wall","pine":"table","oak":"frame","silver":"metal"}.get(k,k)
+	var material_id={"plaster":"wall","pine":"table","oak":"frame","silver":"metal","soil":"ground","felt":"fabric","slate":"board","grout":"cement","umber":"edge"}.get(k,k)
 	if FontSet.SCANS.has(material_id):
 		var mat=paint.material(material_id)
 		mat.set_shader_parameter("project_uv",true)
@@ -175,6 +179,7 @@ func build(d,gentle):
 		lamp.omni_attenuation=1.22
 		lamp.light_specular=.38
 		add_child(lamp)
+		fixtures.append([lamp,lamp.light_energy])
 		if a[6]!="":
 			if not lamps.has(a[6]):lamps[a[6]]=[]
 			lamps[a[6]].append(lamp)
@@ -182,7 +187,7 @@ func build(d,gentle):
 	weather.build(false)
 	for drops in weather.rain:drops.hide()
 	sky=weather.env
-	daylight(false)
+	weather.soft_fx=gentle
 	ghost=figure()
 	ghost.scale=Vector3(.88,.68,.85)
 	ghost.position=Vector3(1.33,.34,-2.22)
@@ -213,16 +218,46 @@ func build(d,gentle):
 	refresh(d,true)
 	set_grid()
 
+func set_quality(settings):
+	weather.soft_fx=settings.reduced
+	weather.set_quality(settings.detail,settings.brightness)
+	for pair in fixtures:
+		var lamp=pair[0]
+		var main=lamp.position.y<2.8 or lamp.position.x==-8 and lamp.position.z< -15
+		lamp.shadow_enabled=main and settings.detail>0 and RenderingServer.get_current_rendering_method()=="forward_plus"
+		lamp.distance_fade_enabled=true
+		lamp.distance_fade_begin=25. if settings.detail==2 else 20.
+		lamp.distance_fade_shadow=12. if settings.detail==2 else 5.65
+		lamp.distance_fade_length=5.2 if settings.detail==2 else 3.4
+
+# A single pool of dimming light follows the sound. Never change puzzle switches.
+func dim(at,seconds):
+	dip_center=at
+	dip_length=seconds
+	dip_time=seconds
+
+func tick(dt,eye):
+	weather.tick(dt,eye)
+	if dip_time<=0:return
+	dip_time=maxf(0.,dip_time-dt)
+	var amount=sin(PI*dip_time/dip_length)*(.21 if weather.soft_fx else .91)
+	for pair in fixtures:
+		var lamp=pair[0]
+		var weight=1.-smoothstep(3.,11.,lamp.position.distance_to(dip_center))
+		lamp.light_energy=pair[1]*(1.-amount*weight)
+
 func daylight(on):
 	day=on
 	sky.background_mode=Environment.BG_COLOR if on else Environment.BG_SKY
-	sky.background_color=Color("9dc1da" if on else "112637")
-	sky.ambient_light_color=Color("fff5e2" if on else "8aa4bf")
-	sky.ambient_light_energy=1.04 if on else .36
-	sky.fog_enabled=not on
-	sky.fog_density=.013
-	sky.fog_light_color=Color("223242")
-	sky.fog_light_energy=.62
+	if on:
+		sky.background_color=Color("9dc1da")
+		sky.ambient_light_color=Color("fff5e2")
+		sky.ambient_light_energy=1.04
+		sky.fog_enabled=false
+	else:
+		sky.ambient_light_color=Color("a6b5c2")
+		sky.ambient_light_energy=.157
+		sky.fog_enabled=true
 
 func slide(node,dest,now):
 	if springs.get(node)==dest:return
@@ -255,7 +290,7 @@ func refresh(d,now=false):
 	model.get_node("OnlyWindow").visible=d.returned
 	model.get_node("WindowGuest").visible=d.returned and d.decision=="signed"
 	decals.window.text=("NÉT MỰC ĐÃ MẤT" if d.decision=="signed" else "GHẾ 04  •  TRỐNG") if d.returned else ""
-	ghost.visible=d.printed==2 and not d.proof.has("book")
+	if not d.proof.has("book") or ghost.scale.y<.8:ghost.visible=d.printed==2 and not d.proof.has("book")
 	decals.hand.visible=d.doors.has("two") and not d.doors.has("cut")
 	decals.serial.text=d.number
 	decals.autograph.visible=d.decision!="signed"

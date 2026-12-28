@@ -28,7 +28,7 @@ var docs := {}
 var tapes := {}
 var code := "417"
 var restored := false
-var ending := ""
+var answered := false
 var can_continue := false
 var showing_menu := false
 var menu_eye := Camera3D.new()
@@ -41,6 +41,7 @@ var narration := ""
 var note_key := ""
 var nearest := ""
 var objective_time := 0.
+var hint_time := 0.
 var save_clock := 0.
 var pin := ""
 var toggles := [false,true,false,true]
@@ -75,27 +76,46 @@ var previous_target := ""
 var external_pause := false
 
 var follow := ""
+var echo = preload("res://Scripts/echo.gd").new()
 var library
+var relay
 const LIBRARY_DOOR = Vector3(1.8,1.34,-161.08)
 
 func goal_text() -> String:
 	if follow=="":return Story.GOALS[stage]
-	if profile.checkpoint.get("key_back",false):return "Chìa đã trả. Ai còn ngồi bên ô cửa sáng?"
-	return "Đến thư viện khu A trả chìa phòng nhóm"
+	if echo.step!="":
+		if echo.step=="silence":return "Tắt đèn, đứng yên   %.1f / 4 s"%echo.still
+		return echo.TASKS[echo.step][0]
+	return "Mang chìa 04 đến thư viện khu A"
 
-func follow_shift(key: String) -> void:
+func goal_tip() -> String:
+	if follow=="":return Story.TIPS[stage]
+	if echo.step!="":return echo.TASKS[echo.step][1]
+	return "Lần theo đường trên bản đồ tới khu A. Tìm cửa có biển 02:18, đối diện sân trong."
+
+func remember_walk(p: Vector3) -> Array:
+	# Centimetres survive the text save round-trip even on a diagonal route.
+	return [roundi(p.x*100.),roundi((p.y+.04)*100.),roundi(p.z*100.)]
+
+func follow_shift(key: String, at_gate := false) -> void:
 	follow=key
 	showing_menu=false
 	stage=1
+	code=profile.checkpoint.code
 	docs=profile.checkpoint.get("docs",{}).duplicate()
 	tapes=profile.checkpoint.get("tapes",{}).duplicate()
-	guide.select_place(4)
 	install_level(true)
+	echo.reset()
+	guide.story_target="library"
+	guide.select_place(-1)
 	world.sync(stage,{},true)
 	world.campus.haunting.reset()
 	enemy.awake=false
 	enemy.visible=false
 	enemy.hunting=false
+	enemy.force_chase=false
+	enemy.stress=0.
+	enemy.glimpse=0.
 	if not world.interact.has("library"):
 		world.interact.library={"p":LIBRARY_DOOR,"radius":3.6,"yaw":0.}
 		world.box(world,Vector3(1.8,2.75,-164.42),Vector3(2.56,.21,6.65),"frame")
@@ -104,26 +124,84 @@ func follow_shift(key: String) -> void:
 			world.box(world,Vector3(1.8+side*.53,1.14,-161.32),Vector3(1.04,2.3,.19),"door")
 			world.box(world,Vector3(1.8+side*.13,1.06,-161.18),Vector3(.035,.46,.08),"metal")
 		world.paint.sign(world,["THƯ VIỆN   /   02:18",1.8,2.52,-161.08,.19,"amber",0,0,"bold",true])
-	if profile.checkpoint.get("key_back",false):light_window()
+	if profile.checkpoint.get("key_back",false):
+		echo.restore(self)
+		light_window()
 	var done: bool=profile.checkpoint.get("key_back",false)
-	player.reset_at(Vector3(1.8,.09,-158 if done else -146),-2.32 if done else 0.,.21 if done else 0.)
+	var point = profile.checkpoint.get("walk",null)
+	if point is Array and point.size()==3 and point[0] is int and point[1] is int and point[2] is int:
+		point=Vector3(point[0],point[1],point[2])/100.
+	if echo.step in ["guard","watch"]:
+		player.reset_at(Vector3(.113,1.601,23.067) if echo.step=="guard" else Vector3(-22.16,.074,121.272),PI)
+	elif at_gate:
+		player.energy=1.
+		player.charge=1.
+		audio.play("static",-11.,.84)
+		audio.located("key",player.position+Vector3.UP,-6.,1.1)
+	elif not done and point is Vector3 and point.is_finite() and not profile.checkpoint.get("inside_before",false):
+		player.reset_at(point,0.)
+	else:
+		player.reset_at(Vector3(1.8,.09,-158 if done else -146),-2.32 if done else 0.,.21 if done else 0.)
+	progress_clock=0.
+	hint_time=0.
+	scare_flags.clear()
+	shock=0.
+	blink=0.
 	player.hand.visible=true
 	stress=0.
-	fade=.7
+	fade=0. if at_gate else .7
 	tutorial_time=100.
 	objective_time=9.
 	set_mode("play")
 	if done:
 		guide.select_place(-1)
-		narrate("Hình như họ vẫn đang chờ mình điểm danh.",6.)
+		narrate(goal_text(),4.)
 	elif profile.checkpoint.get("library",false):
 		enter_library(true)
+	elif at_gate:
+		narrate(Story.ENDINGS[key],5.5)
 	else:
-		narrate("02:18   ·   "+{"returned":"Tên Linh vẫn trên cửa phòng thu.","absent":"Điện thoại hiện một file ghi âm lạ.","called":"Có người vừa quẹt thẻ của mình ở thư viện."}.get(key,"Hết giờ trực.")+"  Trong túi còn chìa phòng nhóm.",7.)
+		narrate("Chìa phòng nhóm vẫn trong túi. Trên móc có khắc số 04.",4.5)
+
+func crossing() -> void:
+	if player.position.y < -3.:
+		command("checkpoint")
+		return
+	if echo.step!="":
+		echo.tick(self,get_physics_process_delta_time())
+		if world.outdoor and guide.pin>=0 and player.position.distance_to(guide.outdoor_goal(world,stage))<3.:
+			guide.select_place(-1)
+		return
+	var p := player.position
+	if progress_clock>5.6 and p.z>85. and once("dispatch"):
+		audio.play("three",-12.,.79,true)
+		narrate("Đài bảo vệ  ·  “Em trực A11, mang chìa về thư viện. Đừng để người kia ký.”",6.)
+	var distance := p.distance_to(LIBRARY_DOOR)
+	# Keep each crossed section on disk so a reload cannot put the player back in the chase.
+	var leg: int = profile.checkpoint.get("leg",0)
+	var next := 3 if distance<24. else (2 if distance<120. else (1 if distance<211. else 0))
+	if next>leg:
+		profile.checkpoint.leg=next
+		profile.checkpoint.walk=remember_walk(p)
+		if profile.flush():save_clock=2.2
+		else:notify("Không ghi được mốc trên đường tới thư viện.",3.)
+		match next:
+			1:
+				audio.located("caster",p+player.basis.z*3.,-8.,.84,16.)
+				narrate("Tiếng kéo ghế ở phòng 101… nghe sát ngay sau lưng.",4.)
+			2:
+				audio.play("static",-12.,.73)
+				narrate("Đài bảo vệ  ·  “Sao em còn ở ngoài? Chú vừa mở cửa cho em mà.”",5.5)
+			3:
+				audio.located("knock",LIBRARY_DOOR,-4.,.75,32.)
+				narrate("Có người ở trong đang gõ cửa xin ra.",4.)
+	if guide.pin>=0 and p.distance_to(guide.outdoor_goal(world,stage))<3.:guide.select_place(-1)
 
 const WINDOW=Vector3(11.68,5.15,-148.8)
 
 func light_window():
+	if world.interact.has("window"):return
+	world.interact.window={"p":WINDOW-Vector3(.22,0,0),"radius":16.,"yaw":0.}
 	world.box(world,WINDOW,Vector3(.09,1.56,2.4),"window")
 	world.box(world,WINDOW-Vector3(.07,0,0),Vector3(.08,1.63,.08),"frame")
 	world.create_light([10.9,5.12,-148.8,"warm",3.,5.,"steady",false,0,0,0])
@@ -132,7 +210,7 @@ func light_window():
 		enemy.rotation.y=-2.32
 		enemy.visible=true
 		enemy.awake=false
-		enemy.glimpse=0.
+		enemy.glimpse=30.
 
 func return_to_court():
 	var session=library
@@ -147,10 +225,17 @@ func return_to_court():
 	light_window()
 	player.reset_at(Vector3(1.8,.07,-158),-2.32,.21)
 	guide.select_place(-1)
-	mode="library"
 	session.window=WINDOW
-	session.panel("play")
-	session.in_court=true
+	leave_library(true)
+
+func end_relay():
+	if not relay:return
+	relay.d.seen=true
+	relay.record.last=relay.d.duplicate(true)
+	relay.record.write()
+	relay.mix.stop_all()
+	relay.queue_free()
+	relay=null
 
 func enter_library(resuming: bool=false) -> void:
 	if library or follow=="":return
@@ -180,9 +265,15 @@ func enter_library(resuming: bool=false) -> void:
 func leave_library(done: bool, walking: bool=false) -> void:
 	if not library:return
 	library.record.write()
+	persist_preferences()
 	player.step.disconnect(library.step)
-	remove_child(library)
-	library.queue_free()
+	if done:
+		# The radio keeps playing in 3D while campus controls, map and saves are live.
+		relay=library
+		relay.begin_relay()
+	else:
+		remove_child(library)
+		library.queue_free()
 	library=null
 	interface.show()
 	audio.process_mode=Node.PROCESS_MODE_INHERIT
@@ -197,10 +288,11 @@ func leave_library(done: bool, walking: bool=false) -> void:
 	elif done:
 		profile.checkpoint.library=false
 		profile.checkpoint.key_back=true
-		profile.flush()
+		echo.advance(self,"window")
 		set_mode("play")
 		objective_time=7.
-		narrate("Hình như họ vẫn đang chờ mình điểm danh.",5.)
+		narration_time=0.
+		player.hand.visible=true
 	else:to_menu()
 
 func _ready() -> void:
@@ -318,6 +410,7 @@ func apply_options() -> void:
 	player.preference = settings.detail
 	audio.volume(settings.volume,settings.reduced)
 	apply_difficulty()
+	if library:library.apply_preferences()
 	if world:
 		world.set_quality(settings.detail,settings.brightness,settings.reduced)
 	if qa_mode=="":
@@ -336,6 +429,9 @@ func change_option(id: String,delta: int) -> void:
 	match id:
 		"quality":settings.detail = posmod(settings.detail+delta,3)
 		"brightness":settings.brightness = clampf(snappedf(settings.brightness+.05*delta,.05),.65,1.75)
+		"voice":
+			if library:library.set_voice(delta)
+			return
 		"volume":settings.volume = clampi(settings.volume+delta*5,0,100)
 		"sensitivity":settings.sense = clampf(snappedf(settings.sense+delta*.1,.1),.2,3.)
 		"fullscreen":settings.fullscreen = not settings.fullscreen
@@ -353,7 +449,7 @@ func persist_preferences() -> void:
 		if not profile.flush():notify("Không lưu được thiết lập.",3.)
 
 func save_progress() -> void:
-	profile.checkpoint = {"unified":true,"stage":stage,"docs":docs.duplicate(),"tapes":tapes.duplicate(),"code":code,"restored":restored}
+	profile.checkpoint = {"unified":true,"stage":stage,"docs":docs.duplicate(),"tapes":tapes.duplicate(),"code":code,"restored":restored,"answered":answered}
 	if profile.flush():
 		can_continue = true
 		save_clock = 2.21
@@ -361,6 +457,9 @@ func save_progress() -> void:
 		notify("Không ghi được mốc lưu. Kiểm tra thư mục AppData.",4.1)
 
 func ui_sound() -> void:
+	if library:
+		library.mix.play("click",-20.1,1.38)
+		return
 	audio.play("click",-20.1,1.38)
 
 func notify(message: String, seconds: float=2.5) -> void:
@@ -373,6 +472,7 @@ func narrate(message: String,seconds: float=4.6) -> void:
 
 func set_mode(next: String,index: int=0) -> void:
 	mode = next
+	if relay:relay.mix.process_mode=Node.PROCESS_MODE_INHERIT if next=="play" else Node.PROCESS_MODE_DISABLED
 	interface.focus(index)
 	input_delay = .078
 	toast_time = 0.
@@ -388,6 +488,9 @@ func set_mode(next: String,index: int=0) -> void:
 		qa_vector = Vector2.ZERO
 
 func to_menu() -> void:
+	end_relay()
+	echo.reset()
+	guide.story_target=""
 	follow=""
 	guide.select_place(-1)
 	persist_preferences()
@@ -441,10 +544,13 @@ func new_game() -> void:
 	docs.clear()
 	tapes.clear()
 	restored = false
+	answered = false
 	save_progress()
 	start_from_save()
 
 func start_from_save() -> void:
+	echo.reset()
+	guide.story_target=""
 	follow=""
 	if not profile.valid(profile.checkpoint):
 		to_menu()
@@ -457,6 +563,7 @@ func start_from_save() -> void:
 	docs = snap.docs.duplicate()
 	code = snap.code
 	restored = snap.get("restored",false)
+	answered = snap.get("answered",false)==true
 	showing_menu = false
 	fade = 1.
 	shock = 0.
@@ -492,6 +599,7 @@ func start_from_save() -> void:
 	enemy.hurt = 0.
 	enemy.phase(stage,player.position,true)
 	scare_flags.clear()
+	hint_time = 0.
 	tutorial_time = 0.
 	game_clock = 0.
 	progress_clock = 0.
@@ -513,6 +621,7 @@ func progress(next: int) -> void:
 	guide.select_place(-1)
 	stage = next
 	progress_clock = 0.
+	hint_time = 0.
 	objective_time = 7.6
 	world.sync(stage,tapes)
 	enemy.phase(stage,player.position)
@@ -575,36 +684,19 @@ func catching(dt: float) -> void:
 		stress = .0
 		set_mode("death")
 
-func conclude(key: String) -> void:
-	ending = key
+func reach_gate() -> void:
+	var key := "called" if answered else ("returned" if restored else "absent")
 	endings[key] = true
 	profile.endings[key] = true
-	if stage>=6:
-		profile.checkpoint = {"stage":6,"docs":docs.duplicate(),"tapes":tapes.duplicate(),"code":code,"restored":false}
-	profile.checkpoint.follow=key
+	profile.checkpoint={"unified":true,"stage":6,"docs":docs.duplicate(),"tapes":tapes.duplicate(),
+		"code":code,"restored":false,"follow":key,"walk":remember_walk(player.position),"leg":0}
 	var wrote := profile.flush()
-	enemy.awake = false
-	enemy.visible = false
-	enemy.hunting = false
-	stress = 0.
-	shock = 0.
-	player.hand.visible = false
-	player.torch.visible = false
-	player.spill.visible = false
-	fade = .94
-	menu_eye.current = true
-	menu_eye.fov = 58.
-	if world.outdoor:
-		menu_eye.position = Vector3(-33.8,1.901,140.91)
-		menu_eye.look_at(Vector3(-32.71,3.152,127))
-	else:
-		menu_eye.position = Vector3(-6.677,1.536,-15.32)
-		menu_eye.look_at(Vector3(-7.862,1.488,-17.568))
-	audio.play("bell",-14.4,.74,true)
-	set_mode("ending")
-	if not wrote:notify("Không lưu được kết thúc.",3.)
+	follow_shift(key,true)
+	if wrote:save_clock=2.2
+	else:notify("Không ghi được mốc ở cổng.",3.)
 
 func usable(key: String) -> bool:
+	if echo.step!="":return echo.step!="silence" and key==echo.target()
 	if follow!="":return key=="library" and not profile.checkpoint.get("key_back",false)
 	if key=="library":return false
 	if key.begins_with("hide_"):return stage<7
@@ -642,13 +734,14 @@ func find_target() -> String:
 		var rating := dot-d*.194
 		if rating>best:
 			var target: Vector3 = desc.p
-			if not world.clear_between(eye,target-vec.normalized()*.051):
+			if key!="window" and not world.clear_between(eye,target-vec.normalized()*.051):
 				continue
 			best = rating
 			candidate = key
 	return candidate
 
 func prompt() -> String:
+	if echo.step!="" and nearest!="":return echo.TASKS[echo.step][2]
 	if nearest=="library":return "Vào thư viện"
 	if nearest.begins_with("hide_"):return "Trốn vào tủ"
 	if nearest=="guard" and stage==1:return "Đọc lại lời nhắn"
@@ -657,14 +750,20 @@ func prompt() -> String:
 
 func marker() -> Array:
 	if not world or not player.camera.current:return []
-	if follow!="" and guide.pin<0:return []
+	if follow!="" and guide.pin<0:
+		if echo.step in ["watch","silence"] or nearest!="":return []
+		if echo.step=="window":return project_marker(WINDOW,true)
+		if echo.step=="" and player.position.distance_to(LIBRARY_DOOR)<6.:return project_marker(LIBRARY_DOOR,true)
 	var location: Vector3=guide.destination(world,stage,tapes,player.position)
 	if guide.current_target=="" or nearest==guide.current_target:return []
+	return project_marker(location,location==guide.goal)
+
+func project_marker(location: Vector3, final: bool) -> Array:
 	var screen: Vector2 = player.camera.unproject_position(location)
 	var eye_local := player.camera.to_local(location)
 	if player.camera.is_position_behind(location):
 		screen = get_viewport().get_visible_rect().size*Vector2(-.3 if eye_local.x<0 else 1.3,.5)
-	return [screen,player.camera.global_position.distance_to(location),location==guide.goal]
+	return [screen,player.camera.global_position.distance_to(location),final]
 
 func hide_in(key: String) -> void:
 	if stage>=7:
@@ -716,6 +815,9 @@ func interact() -> void:
 	if key=="":
 		return
 	nearest = key
+	if echo.step!="":
+		echo.use(self)
+		return
 	if key=="library":
 		set_mode("library")
 		enter_library.call_deferred(profile.checkpoint.get("inside_before",false))
@@ -777,7 +879,7 @@ func interact() -> void:
 				audio.play("wrong",-15.)
 				narrate("Không có tín hiệu. Loa đang phát đè lên nút gọi tầng.",3.4)
 		"exit":
-			if stage==8:conclude("returned" if restored else "absent")
+			if stage==8:reach_gate()
 
 func power() -> void:
 	if toggles==[true,false,true,false]:
@@ -808,20 +910,28 @@ func pad(value: String) -> void:
 		audio.play("key",-10.22)
 
 func command(id: String) -> void:
+	if library:
+		library.action(id)
+		return
 	match id:
 		"new":
 			if can_continue:set_mode("confirm")
 			else:new_game()
 		"start":new_game()
-		"follow":follow_shift(ending)
 		"continue","checkpoint":
 			var key: String=profile.checkpoint.get("follow","")
 			if key!="" and profile.checkpoint.get("library",false):
 				follow=key
+				stage=1
+				code=profile.checkpoint.code
+				tapes=profile.checkpoint.tapes.duplicate()
+				docs=profile.checkpoint.docs.duplicate()
+				guide.select_place(-1)
 				showing_menu=false
 				enter_library(true)
 				return
-			if key!="" and (id=="continue" or follow!=""):follow_shift(key)
+			if key!="" and profile.checkpoint.get("key_back",false):resume_echo()
+			elif key!="":follow_shift(key)
 			else:start_from_save()
 		"title":to_menu()
 		"quit":shutdown()
@@ -840,8 +950,8 @@ func command(id: String) -> void:
 				set_mode("atlas",guide.pin+1)
 		"read":back_out()
 		"power":power()
-		"answer":conclude("called")
-		"erase","restore":
+		"answer","erase","restore":
+			answered = id=="answer"
 			if id=="restore" and docs.size()!=3:return
 			restored = id=="restore"
 			progress(7)
@@ -851,11 +961,10 @@ func command(id: String) -> void:
 			audio.play("bell",-8.,.81,true)
 			audio.play("three",-7.,.81,true)
 			world.blackout = .53
-			narrate("Chạy về thang máy ở đầu dãy! Đừng quay lại.",4.74)
+			narrate("Loa thư viện vừa đáp bằng giọng mình. Chạy về thang máy!" if answered else "Chạy về thang máy ở đầu dãy! Đừng quay lại.",4.74)
 		_:
 			if id.begins_with("place_") and mode=="atlas":
 				guide.select_place(int(id.trim_prefix("place_")))
-				if follow!="" and guide.pin<0 and not profile.checkpoint.get("key_back",false):guide.select_place(4)
 				set_mode("play")
 			elif id.begins_with("toggle"):
 				var which := int(id.right(1))
@@ -865,6 +974,37 @@ func command(id: String) -> void:
 			elif id.begins_with("pad"):pad(id.substr(3))
 			elif id.begins_with("doc_"):read(id.substr(4),"journal")
 			elif mode=="settings":change_option(id,1)
+
+func resume_echo() -> void:
+	end_relay()
+	follow=profile.checkpoint.follow
+	echo.restore(self)
+	if echo.step not in echo.INDOOR:
+		await follow_shift(follow)
+		return
+	showing_menu=false
+	stage=6
+	code=profile.checkpoint.code
+	player.hand.visible=true
+	tapes=profile.checkpoint.tapes.duplicate()
+	docs=profile.checkpoint.docs.duplicate()
+	install_level(false)
+	world.sync(6,tapes,true)
+	if world.props.has("tape102"):world.props.tape102.visible=echo.step=="tape102"
+	enemy.awake=false
+	enemy.visible=false
+	enemy.hunting=false
+	enemy.stress=0.
+	guide.select_place(-1)
+	var at_deck: bool=echo.step in ["silence","lift"]
+	player.reset_at(Vector3(-7.04,.06,-15.57) if at_deck else Vector3(.103,.059,19.457),0.)
+	player.camera.current=true
+	fade=.82
+	blink=0.
+	stress=0.
+	objective_time=8.
+	set_mode("play")
+	narrate("Đồng hồ ở A11 vẫn chỉ 02:17. Mình nghe tiếng mưa chạy ngược.",5.)
 
 func game_docs_count() -> int:
 	return docs.size()+tapes.size()
@@ -900,7 +1040,7 @@ func back_out() -> void:
 			set_mode("play")
 		"choice","keypad":set_mode("play")
 		"confirm":set_mode("title")
-		"death","ending":to_menu()
+		"death":to_menu()
 
 func _notification(what: int) -> void:
 	if library:return
@@ -938,6 +1078,10 @@ func _input(event: InputEvent) -> void:
 		if mode=="play":
 			match key:
 				KEY_E:interact()
+				KEY_H:
+					guide.select_place(-1)
+					objective_time=8.
+					hint_time=8.
 				KEY_TAB,KEY_J:command("journal")
 				KEY_M:command("campus")
 				KEY_F:
@@ -994,12 +1138,7 @@ func _input(event: InputEvent) -> void:
 					Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 				else:interact()
 			elif mode=="settings":
-				interface.hover(event.position)
-				var point: Vector2 = (event.position-interface.off)/interface.ratio
-				if interface.selection<interface.targets.size() and interface.targets[interface.selection][0].has_point(point):
-					var id: String = interface.targets[interface.selection][1]
-					if id=="back":back_out()
-					else:change_option(id,-1 if point.x<1179 else 1)
+				interface.option_click(event.position)
 			else:interface.click(event.position)
 		elif event.button_index==MOUSE_BUTTON_RIGHT:
 			if mode=="play":flash()
@@ -1023,7 +1162,9 @@ func once(key: String) -> bool:
 	return true
 
 func direct_events() -> void:
-	if follow!="":return
+	if follow!="":
+		crossing()
+		return
 	var p := player.position
 	if world.outdoor and guide.pin>=0 and p.distance_to(guide.outdoor_goal(world,stage))<3.:
 		notify("Đã đến "+world.campus.PLACES[guide.pin][0],2.4)
@@ -1072,8 +1213,8 @@ func direct_events() -> void:
 			audio.warning(enemy.position+Vector3.UP)
 		if p.z>85. and absf(p.x)<14. and once("gate2"):narrate("Rẽ phải về phía cổng có đèn đỏ!",4.77)
 		if p.z>=129.43 and p.x> -37.11 and p.x< -20.8:
-			conclude("returned" if restored else "absent")
-	if progress_clock>44 and stage<7 and once("help"+str(stage)+str(tapes.size())):
+			reach_gate()
+	if follow=="" and progress_clock>44 and stage<7 and once("help"+str(stage)+str(tapes.size())):
 		narrate("Mở sổ tay bằng TAB để xem gợi ý.",3.77)
 	if p.y< -3.:
 		start_from_save()
@@ -1085,7 +1226,7 @@ func _physics_process(dt: float) -> void:
 	progress_clock+=dt
 	tutorial_time+=dt
 	player.tick(dt,stress,true,auto_walk,qa_vector,qa_fast,qa_low)
-	if follow=="" and world.outdoor and stage<2:world.campus.haunting.tick(self,dt)
+	if world.outdoor and stage<2 and echo.step in ["","entrance","guard","watch"]:world.campus.haunting.tick(self,dt)
 	direct_events()
 	if mode!="play":return
 	enemy.tick(dt,player,stage,tapes.size())
@@ -1094,6 +1235,7 @@ func _physics_process(dt: float) -> void:
 	nearest = find_target()
 	world.tick(dt,player.camera.global_position)
 	narration_time = maxf(0.,narration_time-dt)
+	hint_time = maxf(0.,hint_time-dt)
 	objective_time = maxf(0.,objective_time-dt)
 	save_clock = maxf(0.,save_clock-dt)
 	fade = move_toward(fade,0.,dt*1.58)
@@ -1110,9 +1252,6 @@ func _process(dt: float) -> void:
 	elif mode=="transition":
 		ride.advance(self,dt)
 	elif mode=="catch":catching(dt)
-	elif mode=="ending":
-		fade = move_toward(fade,.48,dt*.31)
-		if world:world.tick(dt,menu_eye.position)
 	if audio.rain:
 		audio.tick(dt,stress,player.hidden,mode!="play",player.camera.global_position,mode=="play")
 	interface.update_fx(dt)

@@ -42,7 +42,7 @@ for suite in storage navigation controls systems route resume cinema grounds; do
   run_game --fixed-fps 60 --quit-after 90000 -- "--qa=$suite"
   grep -E "QA: FINISH $suite PASSES [1-9][0-9]* FAILURES 0" "$work/godot.log"
 done
-for route in signed witness; do
+for route in signed witness called; do
   run_game --fixed-fps 60 --quit-after 18000 --script "$PWD/Season2/continuity.gd" -- --qa=check "--$route"
   grep -F "CONTINUITY PASS" "$work/godot.log"
 done
@@ -70,8 +70,8 @@ run_game --export-release Android "$apk"
 # Godot writes Vulkan uses-feature flags as strings. Legacy aapt badging expects
 # integers there. Read the binary manifest with aapt2 and verify the actual ABI files.
 "$(dirname "$tools")/aapt2" dump xmltree "$apk" --file AndroidManifest.xml > "$work/manifest"
-grep -F 'package="com.dangminhtai.diemdanh.catruc122"' "$work/manifest"
-grep -F 'android:versionName' "$work/manifest" | grep -F '"1.2.2"'
+grep -F 'package="com.dangminhtai.diemdanh.catruc123"' "$work/manifest"
+grep -F 'android:versionName' "$work/manifest" | grep -F '"1.2.3"'
 grep -E 'minSdkVersion|targetSdkVersion|android.hardware.vulkan|android:required' "$work/manifest"
 unzip -Z1 "$apk" > "$work/entries"
 grep -Fx 'lib/arm64-v8a/libgodot_android.so' "$work/entries"

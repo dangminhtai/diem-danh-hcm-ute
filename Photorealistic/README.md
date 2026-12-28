@@ -41,7 +41,7 @@ Menu dùng chuột hoặc các phím mũi tên và Enter. Dùng trái/phải đ�
 
 - Để ý tiếng bước chân, các biển phòng, tủ có nhãn ẨN NẤP và cửa thứ hai của phòng học. Chạy nhanh cũng gây nhiều tiếng động.
 - Nếu bị phát hiện, chớp đèn thẳng vào thực thể rồi cắt tầm nhìn. Tủ không thể bảo vệ người chơi khi bị nhìn thấy ở cự ly quá gần hoặc trong cuộc rượt đuổi cuối.
-- Đọc nhãn băng trong sổ tay. Mã cửa thay đổi mỗi ca mới. Có **ba kết thúc**. Tìm đủ hồ sơ sẽ mở thêm lựa chọn.
+- Đọc nhãn băng trong sổ tay. Mã cửa thay đổi mỗi ca mới. Có **ba nhánh ở A11** cùng dẫn đến thư viện. Tìm đủ hồ sơ sẽ mở thêm lựa chọn.
 - Có thể đổi giữa **Cốt truyện**, **Sinh tồn** và **Ác mộng** ngay trong ván. **Sinh tồn** là mặc định. Nếu máy giật, chọn **Hiệu năng**. Nếu muốn hình ảnh rõ hơn, chọn **Cao**.
 
 ## Nếu gặp lỗi đồ họa
@@ -54,9 +54,9 @@ Game ưu tiên Vulkan. Nếu không lên hình, đóng game rồi mở PowerShel
 
 ## Lưu và chơi lại
 
-Game tự lưu khi hoàn thành mục tiêu, nhặt băng hoặc tìm hồ sơ. **Tiếp tục** và **Thử lại** đưa người chơi về điểm an toàn của chặng gần nhất. Mã khóa, đồ đã nhặt và các kết thúc đã mở được giữ lại. Sau khi xem một kết thúc, có thể quay về thời điểm trước lựa chọn cuối.
+Game tự lưu khi hoàn thành mục tiêu, nhặt băng hoặc tìm hồ sơ. **Tiếp tục** và **Thử lại** đưa người chơi về điểm an toàn của chặng gần nhất. Mã khóa, đồ đã nhặt và các hồ sơ A11 đã mở được giữ lại. Qua cổng A, nhiệm vụ tiếp tục ngay trên sân. Trả chìa ở thư viện rồi tìm ô cửa sáng để điều tra mặt B của cuộn băng.
 
-Tệp lưu nằm trong `%APPDATA%\HCM-UTE\DiemDanh\night.cfg`. Bản dự phòng là `night.cfg.bak`. Chọn **Ca trực mới** và xác nhận sẽ thay tiến độ hiện tại, vẫn giữ bộ kết thúc. Các lượt kiểm thử tự động dùng tên tệp riêng.
+Tệp lưu nằm trong `%APPDATA%\HCM-UTE\DiemDanh\night.cfg`. Bản dự phòng là `night.cfg.bak`. Chọn **Ca trực mới** và xác nhận sẽ thay tiến độ hiện tại, vẫn giữ các hồ sơ A11. Các lượt kiểm thử tự động dùng tên tệp riêng.
 
 ## Phạm vi và nguồn
 

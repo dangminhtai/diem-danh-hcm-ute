@@ -1,10 +1,11 @@
-ĐIỂM DANH    /    CA TRỰC ĐÊM                                  v1.2.2
+ĐIỂM DANH    /    CA TRỰC ĐÊM                                  v1.2.3
 HCM-UTE    •    Windows 64-bit    •    Một người chơi    •    Tiếng Việt
 
 02:18 · THƯ VIỆN KHU A
-Sau A11 chọn Tiếp tục đến thư viện. Theo chỉ dẫn trên sân đến cửa thư viện.
+Tới cổng A, nghe bộ đàm rồi theo dấu vàng trên sân tới cửa thư viện.
 Ở quầy, tiến đến máy in rồi lùi lại. H gợi ý, M bản đồ, Q hoàn tác ghế.
-Chọn Tiếp tục để quay lại mốc đã lưu.
+Sau khi trả chìa, nhìn lên ô cửa sáng. Cuộn băng còn một mặt nữa.
+Chọn Tiếp tục trên màn hình chính để quay lại mốc đã lưu.
 
 02:17. Lớp có 41 sinh viên. Trong sổ vừa xuất hiện dòng thứ 42.
 
@@ -45,7 +46,7 @@ và thử lệnh sau. Chế độ này có thể làm thay đổi ánh sáng và
 Bản phát hành chưa ký số. Đối chiếu SHA-256 với SHA256SUMS.txt ở trang
 phát hành. Xem thư mục Credits và Typography để biết nguồn, giấy phép.
 
-https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.2.2
+https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.2.3
 https://github.com/dangminhtai/diem-danh-hcm-ute/issues
 
 Các nhân vật, biến cố và sơ đồ phòng đều hư cấu. Đây là dự án độc lập.

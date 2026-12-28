@@ -49,12 +49,12 @@ func update_fx(dt: float) -> void:
 	time += dt
 	anim += dt
 	pulse = .5+.5*sin(time*3.72)
-	var m: String = game.mode
+	var m: String = game.library.mode if game.library else game.mode
 	if film:
 		film.set_shader_parameter("fear",game.stress)
 		film.set_shader_parameter("shock",game.shock)
-		film.set_shader_parameter("menu",1. if m in ["title","pause","ending","death"] else 0.)
-		film.set_shader_parameter("quiet",1. if m in ["note","settings","help","credits","journal","keypad","switch","choice","confirm"] else 0.)
+		film.set_shader_parameter("menu",1. if m in ["title","pause","death"] else 0.)
+		film.set_shader_parameter("quiet",1. if m in ["note","settings","help","credits","journal","keypad","switch","choice","confirm","map","paper","sign","audit"] else 0.)
 		film.set_shader_parameter("hidden",1. if game.player.hidden and m=="play" else 0.)
 		film.set_shader_parameter("fade",game.fade)
 		film.set_shader_parameter("muted",1. if game.settings.reduced else 0.)
@@ -83,6 +83,14 @@ func click(p: Vector2) -> void:
 			selection = i
 			activate()
 			return
+
+func option_click(p: Vector2) -> void:
+	hover(p)
+	var point := (p-off)/ratio
+	if selection<targets.size() and targets[selection][0].has_point(point):
+		var id: String=targets[selection][1]
+		if id=="back":game.command(id)
+		else:game.change_option(id,-1 if point.x<1179 else 1)
 
 func advance(dir: int) -> void:
 	if targets.is_empty():return
@@ -195,13 +203,16 @@ static func pause_heading(ui,area,goal):
 	ui.txt(goal,122,352,25,FOG)
 
 func paused():
-	pause_heading(self,location_name(),game.goal_text())
+	var room = game.library
+	if room:pause_heading(self,room.AREAS[room.region].to_upper(),room.rules.goal())
+	else:pause_heading(self,location_name(),game.goal_text())
 	choice("resume","Chơi tiếp",125,458)
 	choice("journal","Sổ tay",125,517)
 	choice("help","Cách chơi",125,576)
 	choice("settings","Thiết lập",125,635)
 	choice("checkpoint","Tải mốc đã lưu",125,694)
 	choice("title","Về màn hình chính",125,753)
+	if room:choice("map","Bản đồ",125,812)
 	right("Tự lưu khi hoàn thành mục tiêu",1479,828,18,FOG)
 
 func message_card():
@@ -209,7 +220,7 @@ func message_card():
 	rect(344,284,5,341,RED)
 	tag("GHI ĐÈ TIẾN ĐỘ",403,352,RED)
 	txt("Bắt đầu một ca mới?",401,427,45,WHITE,BOOK)
-	txt("Mốc hiện tại sẽ bị thay thế. Các kết thúc đã tìm vẫn được giữ.",403,483,22,FOG)
+	txt("Mốc hiện tại sẽ bị thay thế. Các hồ sơ A11 đã mở vẫn được giữ.",403,483,22,FOG)
 	choice("back","Quay lại",408,572,288,true)
 	choice("start","Bắt đầu",894,572,268,true)
 
@@ -217,15 +228,28 @@ func controls():
 	tag("HƯỚNG DẪN    /    HCM-UTE",108,103,RED)
 	txt("Cách chơi",101,202,71,WHITE,BOOK)
 	var rows = [["W A S D","Di chuyển"],["CHUỘT","Nhìn xung quanh"],["SHIFT","Giữ để chạy"],["CTRL / C","Giữ để cúi, giảm tiếng bước chân"],["E","Tương tác, vào và ra khỏi tủ"],["F","Bật hoặc tắt đèn pin"],["R","Chớp đèn vào mặt thực thể"],["TAB / J","Sổ tay và sơ đồ phòng"],["M","Bản đồ và chỉ đường ngoài trời"],["ESC","Tạm dừng hoặc quay lại"]]
+	if game.library:
+		for row in rows:
+			if row[0] in ["M","BẢN ĐỒ"]:row[1]="Đường đi và hỗ trợ giữ chốt"
+			if row[0] in ["E","DÙNG"]:row[1]="Dùng đồ vật hoặc mở cửa"
+			if row[0] in ["TAB / J","SỔ TAY"]:row[1]="Phiếu trả phòng, gợi ý và lời đã nghe"
 	for i in range(rows.size()):
 		var y := 273+i*50
 		keycap(rows[i][0],110,y,121)
 		txt(rows[i][1],264,y,22,WHITE)
 	line(786,243,786,738,Color(FOG,.37))
+	if game.library:
+		tag("THƯ VIỆN    /    KHU A",855,280,GOLD)
+		var tip := "Chọn Gợi ý trong Sổ tay. Khi xếp ghế, chạm Hoàn tác để lùi một bước." if game.library.mobile else "Nhấn H để xin gợi ý, Q để hoàn tác khi xếp ghế. Mở sổ tay để đọc lại lời đã nghe."
+		var end_y = paragraph(tip,855,341,615,24)
+		end_y = paragraph("Trong phòng cách âm, nhìn bàn tay bên kia kính. Bản đồ có tùy chọn giữ chốt nếu em cần thêm thời gian.",855,end_y+30,615,24)
+		paragraph("Khi nghe ba tiếng gõ, chạy về khe trả chìa cạnh cửa ra. Chớp đèn để giữ khoảng cách.",855,end_y+30,615,23,FOG)
+		footer()
+		return
 	tag("KHI LOA GỌI TÊN",855,280,GOLD)
 	var y = paragraph("Nó lần theo tiếng chạy và ánh đèn. Muốn cắt đuôi, hãy vòng qua cửa còn lại của lớp học, tắt đèn rồi núp vào tủ sắt.",855,341,619,24)
 	y = paragraph("Nếu bị dồn, nhìn thẳng vào nó và bấm R. Đèn chớp cần 15 giây để nạp lại. Khi chuông cuối vang lên, tủ không còn an toàn.",855,y+31,605,24)
-	paragraph("Sổ tay lưu các nhãn băng và gợi ý. Khi đọc hoặc giải đố, thời gian trong game tạm dừng.",855,y+31,605,23,FOG)
+	paragraph("Nhấn H để xem gợi ý. Sổ tay lưu các nhãn băng. Khi đọc hoặc giải đố, thời gian trong game tạm dừng.",855,y+31,605,23,FOG)
 	footer()
 	var info := zone("credits",608,800,384,72)
 	center("Giới thiệu và nguồn",800,842,20,WHITE if info else FOG,BOLD)
@@ -260,8 +284,9 @@ func options():
 		["reduced","Giảm rung và chớp sáng","Bật" if s.reduced else "Tắt"],
 		["guidance","Chỉ dẫn mục tiêu","Bật" if s.assist else "Tắt"],
 		["difficulty","Mức độ",["Cốt truyện","Sinh tồn","Ác mộng"][int(s.difficulty)]]]
+	if game.library:rows.insert(3,["voice","Âm lượng thoại","%d %%"%game.library.record.volume])
 	for i in range(rows.size()):
-		var y := 300+i*58
+		var y := 300+i*(55 if rows.size()>8 else 58)
 		var active := zone(rows[i][0],185,y-38,1218,56)
 		if active:
 			rect(178,y-38,1228,54,Color(WHITE,.075))
@@ -372,7 +397,7 @@ func atlas() -> void:
 	var places = game.world.campus.PLACES
 	rect(0,0,1600,900,Color("0b1213"))
 	txt("TRƯỜNG ĐẠI HỌC CÔNG NGHỆ KỸ THUẬT TP. HỒ CHÍ MINH",78,69,19,TEAL,BOLD)
-	right("CA TRỰC    /    02 : 17",1515,68,16,RED,wide)
+	right("CA TRỰC    /    02 : 18" if game.follow!="" else "CA TRỰC    /    02 : 17",1515,68,16,RED,wide)
 	campus_plan(Rect2(78,101,869,692),true)
 	var locked: bool = game.stage==8
 	tag("LỐI THOÁT" if locked else "CHỌN ĐIỂM ĐẾN",995,123,GOLD)
@@ -397,7 +422,7 @@ func atlas() -> void:
 	right("M    Đóng bản đồ" if locked else "↑ ↓    Chọn     /     Enter    Dẫn đường     /     M    Đóng",1516,845,17,FOG,BOLD)
 
 func location_name() -> String:
-	if not game.world.outdoor:return Story.LOCATIONS[game.stage]
+	if not game.world.outdoor:return "DÃY A11" if game.echo.step!="" else Story.LOCATIONS[game.stage]
 	var p: Vector3=game.player.position
 	if absf(p.x)<22. and p.z>20. and p.z<99.:return "SÂN TRƯỚC"
 	if p.x< -210. and p.z<89.:return "KHU E  /  XƯỞNG THỰC HÀNH"
@@ -410,11 +435,11 @@ func location_name() -> String:
 	return campus.PLACES[campus.nearest(Vector2(p.x,p.z))][0].to_upper()
 
 func journal():
-	tag("CA TRỰC    /    02 : 17",116,96,RED)
+	tag("CA TRỰC    /    02 : 18" if game.follow!="" else "CA TRỰC    /    02 : 17",116,96,RED)
 	txt("Sổ tay",109,173,62,WHITE,BOOK)
 	var here: Vector3 = game.player.position
 	var outside: bool = game.world.outdoor
-	var active_rooms = Story.targets(game.stage,game.tapes)
+	var active_rooms = [game.echo.target()] if game.echo.step!="" else Story.targets(game.stage,game.tapes)
 	rect(116,221,594,506,Color("142020"))
 	rect(116,221,594,506,Color(ASH,.73),false)
 	if not outside:
@@ -439,7 +464,7 @@ func journal():
 		for i in range(4):
 			var x = 437 if i%2==0 else 376
 			rect(x,278+i*108,11,27,TEAL)
-		center("THANG MÁY",413,706,15,GOLD if game.stage==7 else FOG,wide)
+		center("THANG MÁY",413,706,15,GOLD if game.stage==7 or game.echo.step=="lift" else FOG,wide)
 	else:
 		campus_plan(Rect2(116,221,594,506),false)
 		var selected := zone("campus",116,221,594,566)
@@ -451,7 +476,7 @@ func journal():
 		txt("Tủ sắt",364,772,17,WHITE)
 	tag("MỤC TIÊU",785,152,GOLD)
 	paragraph(game.goal_text(),784,205,678,31,WHITE,BOLD)
-	paragraph(Story.TIPS[game.stage],785,272,689,21,FOG)
+	paragraph(game.goal_tip(),785,285,689,21,FOG)
 	line(785,384,1454,384,Color(FOG,.35))
 	tag("NHÃN BĂNG  /  PHÒNG TĂNG DẦN",785,425,WHITE)
 	if not game.tapes.is_empty():right("Chọn để nghe lại",1452,425,17,TEAL)
@@ -544,24 +569,15 @@ func deck():
 	footer("Chưa quyết định")
 
 func final_page():
-	if game.mode=="death":
-		tag(("SÂN TRƯỚC" if game.stage==8 else "A11")+"    /    MẤT TÍN HIỆU",119,224,RED)
-		txt("Đã bị gọi tên",111,354,76,WHITE,BOOK)
-		var tip:="Hãy dùng R khi nó ở ngay trước mặt. Cắt tầm nhìn rồi trốn vào tủ trước khi nó đến sát."
-		if game.stage>=7:tip="Giữ Shift để chạy. Khi nó áp sát, quay lại và chớp đèn bằng R. "+("Rẽ phải cuối sân để ra cổng." if game.stage==8 else "Tủ đã khóa. Chạy về thang máy.")
-		paragraph(tip,121,440,641,24,FOG)
-		choice("checkpoint","Thử lại từ mốc đã lưu",123,626,643)
-		choice("title","Về màn hình chính",123,694,580)
-	else:
-		var ending = Story.ENDINGS[game.ending]
-		tag(ending[2],119,201,RED if game.ending=="called" else TEAL)
-		txt(ending[0],111,337,83,WHITE,BOOK)
-		paragraph(ending[1],120,433,696,25,WHITE,BOOK,1.64)
-		choice("follow","Tiếp tục đến thư viện",122,606,589)
-		choice("checkpoint","Chơi lại từ mốc cuối",122,665,589)
-		choice("title","Về màn hình chính",122,730,607)
-		right("HỒ SƠ   %d / 3"%game.docs.size(),1465,804,15,FOG,wide)
-		right("HỒ SƠ A11   %d / 3"%game.endings.size(),1465,843,15,FOG,wide)
+	var area := "THƯ VIỆN" if game.library else ("SÂN TRƯỚC" if game.stage==8 else "A11")
+	tag(area+"    /    MẤT TÍN HIỆU",119,224,RED)
+	txt("Đã bị gọi tên",111,354,76,WHITE,BOOK)
+	var tip:="Hãy dùng R khi nó ở ngay trước mặt. Cắt tầm nhìn rồi trốn vào tủ trước khi nó đến sát."
+	if game.stage>=7:tip="Giữ Shift để chạy. Khi nó áp sát, quay lại và chớp đèn bằng R. "+("Rẽ phải cuối sân để ra cổng." if game.stage==8 else "Tủ đã khóa. Chạy về thang máy.")
+	if game.library:tip="Vòng qua kệ sách bên phải, trả chìa cạnh cửa chính và chạy ra sân. Chớp đèn khi nó đến gần."
+	paragraph(tip,121,440,641,24,FOG)
+	choice("checkpoint","Thử lại từ mốc đã lưu",123,626,643)
+	choice("title","Về màn hình chính",123,694,580)
 
 func reticle(focus_key,label_text):
 	if focus_key!="":
@@ -580,7 +596,7 @@ func shortcuts():
 	if game.player.energy<.982:
 		rect(58,765,187,4,Color(WHITE,.19))
 		rect(58,765,187*game.player.energy,4,WHITE if game.player.energy>.3 else RED)
-	if game.library or game.stage>=3:
+	if game.library or (game.stage>=3 and game.echo.step!="silence"):
 		var f=game.player.charge
 		var col=TEAL if f>=1. else FOG
 		keycap("R",58,825,37,col)
@@ -595,6 +611,8 @@ func shortcuts():
 	if game.library or game.world.outdoor:
 		keycap("M",1186,825,37,TEAL)
 		txt("BẢN ĐỒ",1238,823,14,TEAL,wide)
+	keycap("H",1023,825,37,FOG)
+	txt("GỢI Ý",1075,823,14,FOG,wide)
 	keycap("TAB",1383,825,63,FOG)
 	txt("SỔ TAY",1460,823,14,FOG,wide)
 
@@ -603,40 +621,77 @@ func hud():
 		center("ĐANG ẨN NẤP",800,83,16,TEAL,wide)
 		center("E     Rời khỏi tủ",800,805,22,WHITE,BOLD)
 		return
-	if game.objective_time>0. or game.settings.assist or game.guide.pin>=0:
-		rect(56,57,3,56,RED if game.stage>=7 else Color(GOLD,.77))
-		txt(location_name()+("    /    02:18" if game.follow!="" else "    /    02:17"),79,72,14,FOG,wide)
+	if game.objective_time>0. or game.settings.assist or game.guide.pin>=0 or game.echo.step=="silence" or game.stage>=7:
 		var text: String = game.goal_text()
-		if game.guide.pin>=0 and (game.follow=="" or game.guide.pin!=4):text="Đến "+game.world.campus.PLACES[game.guide.pin][0]
+		if game.guide.pin>=0:text="Đến "+game.world.campus.PLACES[game.guide.pin][0]
 		if game.stage==4:text+="   %d / 3"%game.tapes.size()
-		objective(self,text)
+		goal_banner(location_name(),text,game.stage>=7)
+		if game.guide.pin<0 and (game.hint_time>0 or (game.settings.assist and game.progress_clock>38. and game.stage<7)):
+			paragraph(game.goal_tip(),78,154,624,19,GOLD,BOLD)
 	if game.save_clock>0:
 		right("ĐÃ LƯU",1538,76,14,Color(TEAL,minf(1.,game.save_clock*1.4)),wide)
 	reticle(game.nearest,game.prompt())
-	if (game.settings.assist or game.guide.pin>=0) and not game.player.hidden:
-		var goal = game.marker()
-		if goal.size()>0:
-			var m: Vector2 = (goal[0]-off)/ratio
-			var d: float = goal[1]
-			if d>1.19 or not goal[2]:
-				var clr: Color = TEAL if game.guide.pin>=0 else (GOLD if game.stage<7 else RED)
-				var u = (m-Vector2(800,450)).normalized()
-				var pin := Vector2(clampf(m.x,63,1537),clampf(m.y,157,721))
-				var alpha = .88 if game.stage>=7 else .72
-				if not pin.is_equal_approx(m):
-					draw_line(pin-u*13+u.orthogonal()*6,pin,Color(clr,alpha),2.,true)
-					draw_line(pin-u*13-u.orthogonal()*6,pin,Color(clr,alpha),2.,true)
-				else:
-					draw_polyline(PackedVector2Array([pin+Vector2(0,-7),pin+Vector2(5.5,0),pin+Vector2(0,7),pin+Vector2(-5.5,0),pin+Vector2(0,-7)]),Color(clr,alpha),2.,true)
-				center(str(roundi(d))+" m",pin.x,pin.y+29,15,Color(WHITE,.88),BOLD)
+	if (game.settings.assist or game.hint_time>0 or game.guide.pin>=0) and not game.player.hidden:
+		waypoint(game.marker(),TEAL if game.guide.pin>=0 else (GOLD if game.stage<7 else RED),game.stage>=7)
 	shortcuts()
 	if game.enemy and game.enemy.hunting and game.enemy.hurt<=0.:
 		center("CHẠY",800,84,17,RED,wide)
-	if game.narration_time>0.:
-		var subtitle: String = game.narration
-		var width: float = FONT.get_string_size(subtitle,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+50
-		rect(800-width*.5,692,width,54,Color(.01,.016,.016,.84))
-		center(subtitle,800,727,22,WHITE,FONT)
+	var radio=game.relay
+	var speaking: bool=radio!=null and radio.sub_left>0
+	if game.narration_time>0.:subtitle(game.narration,627 if speaking else 727)
+	if speaking:spatial_subtitle(radio)
+
+func spatial_subtitle(room):
+	var direction: String=room.direction(room.source)
+	subtitle((direction+"   /   " if direction!="" else "")+room.subtitle)
+
+func subtitle(text: String,y:=727,col:=WHITE):
+	var limit := 880 if OS.has_feature("mobile") else 1190
+	var w := FONT.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x
+	if w<=limit:
+		rect(775-w*.5,y-35,w+50,54,Color(.01,.016,.016,.84))
+		center(text,800,y,22,col,FONT)
+	else:
+		var block := FONT.get_multiline_string_size(text,HORIZONTAL_ALIGNMENT_CENTER,limit,22)
+		rect(775-limit*.5,y-block.y-7,limit+50,block.y+20,Color(.01,.016,.016,.88))
+		draw_multiline_string(FONT,Vector2(800-limit*.5,y-block.y+23),text,HORIZONTAL_ALIGNMENT_CENTER,limit,22,-1,col)
+
+func goal_banner(area: String,text: String,danger: bool):
+	rect(56,57,3,56,RED if danger else Color(GOLD,.77))
+	txt(area+("    /    02:18" if game.follow!="" else "    /    02:17"),79,72,14,FOG,wide)
+	objective(self,text)
+
+func waypoint(goal: Array,clr: Color,danger: bool):
+	if goal.size()>0:
+		var m: Vector2 = (goal[0]-off)/ratio
+		var d: float = goal[1]
+		if d>1.19 or not goal[2]:
+			var u = (m-Vector2(800,450)).normalized()
+			var pin := Vector2(clampf(m.x,63,1537),clampf(m.y,157,721))
+			var alpha = .88 if danger else .72
+			if not pin.is_equal_approx(m):
+				draw_line(pin-u*13+u.orthogonal()*6,pin,Color(clr,alpha),2.,true)
+				draw_line(pin-u*13-u.orthogonal()*6,pin,Color(clr,alpha),2.,true)
+			else:
+				draw_polyline(PackedVector2Array([pin+Vector2(0,-7),pin+Vector2(5.5,0),pin+Vector2(0,7),pin+Vector2(-5.5,0),pin+Vector2(0,-7)]),Color(clr,alpha),2.,true)
+			center(str(roundi(d))+" m",pin.x,pin.y+29,15,Color(WHITE,.88),BOLD)
+
+func library_hud(room):
+	if room.ending>=0:
+		if room.sub_left<=0:subtitle("Một ô cửa còn sáng.")
+	else:
+		var danger: bool=room.pursuit>=0
+		if game.settings.assist or room.rules.forced>0 or room.rules.idle<7.6 or danger:
+			goal_banner(room.AREAS[room.region].to_upper(),room.rules.goal(),danger)
+		if game.settings.assist or room.rules.forced>0:
+			var hint: String=room.rules.hint()
+			if hint!="":paragraph(hint,78,154,624,19,GOLD,BOLD)
+			if room.focus_id=="" or room.focus_id!=room.rules.target():
+				waypoint(game.project_marker(room.breadcrumb,true),RED if danger else GOLD,danger)
+		if danger:center("CHẠY" if room.pursuit==0 else "BA TIẾNG GÕ",800,84,17,RED,wide)
+		if room.seconds>0:subtitle(room.message,627 if room.sub_left>0 else 727)
+	if room.sub_left>0:spatial_subtitle(room)
+	if room.record.error:center("Không ghi được tiến độ.",875,20,RED,BOLD)
 
 func _draw():
 	if not game:return
@@ -646,9 +701,16 @@ func _draw():
 	targets.clear()
 	if game.library:
 		var room=game.library
-		if room.mode=="play" and room.ending<0 and room.site:
-			reticle(room.focus_id,room.prompt())
-			shortcuts()
+		match room.mode:
+			"pause":paused()
+			"settings":options()
+			"help":controls()
+			"death":final_page()
+			"play":
+				library_hud(room)
+				if room.ending<0 and room.site:
+					reticle(room.focus_id,room.prompt())
+					shortcuts()
 		return
 	match game.mode:
 		"boot": splash()
@@ -664,13 +726,13 @@ func _draw():
 		"switch": switchboard()
 		"keypad": keypad()
 		"choice": deck()
-		"death","ending": final_page()
+		"death": final_page()
 		"play": hud()
 		"transition":
 			if game.ride.time>.7 and not game.ride.skip:
 				if game.ride.entering:
 					tag("THANG MÁY    /    A1",88,807,FOG)
-					txt("02 : 17",88,844,19,WHITE,BOLD)
+					txt("02 : 18" if game.follow!="" else "02 : 17",88,844,19,WHITE,BOLD)
 				right("E     Bỏ qua",1517,839,17,FOG,BOLD)
 	if game.toast_time>0. and game.mode not in ["transition","boot"]:
 		var wd=FONT.get_string_size(game.toast,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x+54

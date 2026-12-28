@@ -1,6 +1,7 @@
 extends RefCounted
 # Puzzle rules live here, separate from physics and UI. All strings refer to
 # stable prop IDs from borrow.py. There is no access to the old checkpoint.
+const Story=preload("res://Scripts/story.gd")
 const NEXT = {
 	"entry":"Qua sân, mở cửa thư viện khu A", "printer":"Đến máy in giữa quầy",
 	"back":"Lùi khỏi quầy một bước", "book":"Kiểm tra chữ ký trong sổ",
@@ -12,7 +13,7 @@ const NEXT = {
 	"two":"Sang phòng cách âm 02", "demo":"Thử nút vàng dưới chữ THỬ",
 	"button":"Ghi một lần nhấn ở trụ CHỐT", "cut":"Tới cửa VỀ QUẦY, đợi bàn tay giữ chốt",
 	"return":"Trả phiếu tại quầy hoặc ký vào sổ", "key":"Bỏ chìa vào khe cạnh cửa ra",
-	"escape":"Qua cửa chính, chạy ra giữa cầu", "look":"Nhìn ô cửa bên kia sân"
+	"escape":"Chạy qua cửa chính ra sân", "look":"Nhìn ô cửa bên kia sân"
 }
 const NOTES = {
 	"locker":["Tủ 18   /   biên nhận đồ gửi","Trong túi nhựa có một mẩu giấy xé từ sổ kiến nghị.\n\n“Bạn nào cầm thẻ ca sau cho mình xin lại nửa góc. Kẹp ở cuốn có dải đỏ, trên đầu kệ ngay lối vào phòng đọc.”\n\nNgười gửi gạch ngày mai thành hôm nay."],
@@ -110,14 +111,29 @@ func goal():
 		return ("Tắt thử đèn C rồi bật lại" if d.lights[i] else "Bật đèn dãy "+"ABC"[i])
 	return NEXT.get(f,"")
 
-func hint():
+func hint(minimum=0):
 	var f=focus()
-	var tier=mini(2,maxi(forced,int(idle/38)+int(failed/3)))
+	var tier=mini(2,maxi(maxi(forced,minimum),int(idle/38)+int(failed/3)))
 	if tier==0:return ""
-	if HINTS.has(f):return HINTS[f][tier-1]
+	if HINTS.has(f):
+		var text=HINTS[f][tier-1]
+		return text.replace("Dùng Q","Chạm Hoàn tác") if g.mobile else text
 	if f.begins_with("trace"):return "Cặp giấy có kẹp sắt nằm trên bàn dài đối diện công tắc."
 	if f.begins_with("light"):return "Công tắc màu vàng trên cột. Để cả ba dãy sáng sau khi thử tắt C."
-	return "Mở bản đồ để xem vị trí hình thoi. "+goal()+"."
+	return {
+		"printer":"Đi thẳng tới chiếc máy dưới đèn vàng ở giữa quầy.",
+		"book":"Nhìn bên trái máy in, trên mặt quầy có cuốn sổ mở.",
+		"card":"Nửa góc thẻ bị gãy nằm bên phải máy in.",
+		"schedule":"Quay lại cửa ra. Bảng lịch treo cạnh lối sang phòng đọc.",
+		"read":"Qua cửa bên trái máy in. Tìm công tắc A bên cột.",
+		"carbon":"Đi hết dãy C tới chiếc bàn dưới đèn xanh.",
+		"one":"Cửa phòng 01 nằm trên tường bên phải dãy C.",
+		"board":"Nhìn tấm bảng ở cuối phòng 01, sau chiếc ghế giữa.",
+		"tape":"Tìm hai cuộn băng cạnh mép phải bàn.",
+		"two":"Dùng cửa đối diện lối vào phòng 01.",
+		"demo":"Đi qua cửa, men theo tường kính đến nút THỬ.",
+		"key":"Khe trả chìa nằm bên phải cửa chính khi nhìn từ ngoài vào."
+	}.get(f,"Theo đường vàng trên bản đồ tới điểm đánh dấu.")
 
 func aligned():
 	return d.chairs==g.site.TARGET
@@ -137,7 +153,10 @@ func print_at():
 	origin=g.hero.position
 	d.printed=1
 	g.fx("page","printer")
-	g.say("Máy in  ·  02:18     Mặt sau… đây là chỗ mình đang đứng.",4.2)
+	g.site.dim(g.site.p("printer"),2.6)
+	g.say({"returned":"Phiếu mang tên Linh. Nét chữ y như mình vừa viết ở phòng 107.",
+		"absent":"Máy vừa in lời mình đọc trong cuộn băng đã xóa.",
+		"called":"Một số thẻ. Hai lượt vào. Cả hai đều là mình."}.get(d.memory,"Mặt sau phiếu in đúng chỗ mình đứng."),4.8)
 	sync()
 
 func open(k):
@@ -148,7 +167,7 @@ func open(k):
 		g.say("Kính cách âm  ·  Có ai ở quầy vậy?",3.)
 	if k=="cut":
 		latch=true
-		g.say("Chốt đã gài. Chữ ký trong sổ và máy in đang chờ.",4.)
+		g.say("Bên kia kính, nó vẫn giữ chốt. Mình đã buông tay từ lâu.",4.)
 		g.site.double_body.visible=false
 		events.clear()
 		wait=0
@@ -173,7 +192,7 @@ func turn_chair(i):
 			fail("Máy ghi còn xa. Thử ghế sát hai cuộn băng.")
 			return
 		d.moved=true
-		d.number={"called":"812","absent":"281"}.get(d.memory,"218")
+		d.number=Story.SLIPS.get(d.memory,"218")
 		d.last_scrape=.84
 		g.say("Dưới ghế có phiếu "+d.number+". Còn vệt đen ngay giữa hai ghế…",5.4)
 	else:
@@ -207,7 +226,10 @@ func light(i):
 	if i==2:
 		if not d.lights[i]:
 			d.dark=true
-			g.say("Mất dòng cuối. Chỉ còn vết hằn dưới ngón tay.",3.)
+			g.say("Đếm thử xem. Mình đã dừng mà vẫn có người bước tiếp.",4.)
+			if not d.proof.has("aisle"):
+				d.proof.aisle=true
+				g.watch(Vector3(-10.6,.03,-20.1),5.)
 		elif d.dark:
 			d.tested=true
 			g.say("Dòng chữ trở lại  ·  Xem bản ký mẫu cuối phòng.",3.9)
@@ -221,7 +243,10 @@ func room_note(k):
 	d.proof[k]=true
 	g.fx("page",k if g.site.data.use.has(k) else "cabinet")
 	sync()
-	g.paper(k,NOTES[k][0],NOTES[k][1])
+	var body=NOTES[k][1]
+	if k=="book":
+		body+="\n\n"+{"called":"Dòng 42 đã ký. Bên cạnh là hai chữ “Có mặt”.","returned":"Dưới chữ ký của Linh có một dòng nhỏ. “Em còn ở phòng 102.”","absent":"Chỗ dành cho tên mình có một sợi băng từ dính máu."}.get(d.memory,"")
+	g.paper(k,NOTES[k][0],body)
 
 func use(k):
 	if k=="":return
@@ -287,7 +312,9 @@ func use(k):
 	elif k=="tape":
 		if aligned():
 			g.fx("caster",k,.84)
+			var first=not d.proof.has(k)
 			room_note(k)
+			if first:g.watch(Vector3(0,.03,-15.14),4.)
 		else:fail("Dây cuộn còn chùng. Cần khớp đủ ba ghế.")
 	elif k=="empty":
 		if d.moved:
@@ -355,7 +382,8 @@ func tick(dt):
 		d.printed=2
 		g.fx("page","printer")
 		g.fx("caster","key",.83)
-		g.say("Lại một tờ. Ghế phía sau vừa có người ngồi.",4.1)
+		g.site.dim(g.site.p("key"),3.8)
+		g.say("Tờ thứ hai in thêm một người. Đứng ngay sau lưng mình.",4.1)
 		sync()
 	gesture=maxf(0.,gesture-dt)
 	if holding and (v.distance_to(g.site.p("button"))>2.28 or d.time-held_since>=3.8):

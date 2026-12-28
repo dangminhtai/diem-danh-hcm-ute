@@ -1,12 +1,12 @@
 # Điểm Danh
 
-**Một ca trực từ A11 đến thư viện khu A.** Sau khi ghi nhận kết quả ở A11, chọn **Tiếp tục đến thư viện**. Đi theo chỉ dẫn trên sân, nhìn vào cửa và nhấn **E** hoặc chạm **Dùng**. Lần sau chọn **Tiếp tục** ngay trên màn hình chính.
+**Một ca trực từ A11 qua thư viện khu A và trở lại phòng phát thanh.** Tới cổng A, bộ đàm rè lên. Đi theo dấu vàng tới cửa thư viện, nhấn **E** hoặc chạm **Dùng**. Sau khi trả chìa, nhìn lên ô cửa sáng để lần theo mặt B của cuộn băng.
 
-**v1.2.2** &nbsp; · &nbsp; **[Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.2.2/DiemDanh.exe)** &nbsp; · &nbsp; **[Android ARM64 · APK](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.2.2/DiemDanh-v1.2.2-Android-arm64.apk)** &nbsp; · &nbsp; [Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.2.2/DiemDanh-v1.2.2-Windows-x64.zip)
+**v1.2.3** &nbsp; · &nbsp; **[Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.2.3/DiemDanh.exe)** &nbsp; · &nbsp; **[Android ARM64 · APK](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.2.3/DiemDanh-v1.2.3-Android-arm64.apk)** &nbsp; · &nbsp; [Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.2.3/DiemDanh-v1.2.3-Windows-x64.zip)
 
 [GitHub Releases](https://github.com/dangminhtai/diem-danh-hcm-ute/releases) · [Trạng thái đóng gói](https://github.com/dangminhtai/diem-danh-hcm-ute/actions/workflows/release.yml) · [Kiểm thử bản trước](Season2/QA.md) · [Sơ đồ cửa](Season2/CUA.md) · [Nguồn dựng](Season2/NGUON.md)
 
-Thư viện khu A có năm cửa, hai phòng nhóm và hai cách trả phòng. Bối cảnh được hư cấu theo tư liệu của trường. Bản công khai dùng phụ đề và tiếng nhiễu bộ đàm tự tạo. Sau khi trả chìa, bạn trở ra sân. Ô cửa còn sáng là điểm dừng hiện tại.
+Thư viện khu A có năm cửa, hai phòng nhóm và hai cách trả chìa. Tiếng bước chân có thể trở lại sau bốn giây. Nhấn **H** để xem gợi ý, **Tab** để mở sổ tay và **M** để xem bản đồ sân hoặc thư viện. Trên Android, chạm **Sổ tay**. Bối cảnh và câu chuyện đều hư cấu. Lời thoại dùng phụ đề và tiếng nhiễu bộ đàm tự tạo.
 
 ## Ca trực A11
 
@@ -21,7 +21,7 @@ Thư viện khu A có năm cửa, hai phòng nhóm và hai cách trả phòng. B
 
 **02:17.** Bạn nhận ca trực tại cổng Võ Văn Ngân. Lớp có 41 sinh viên. Ai đó vừa viết thêm dòng thứ 42.
 
-*Điểm Danh* là game kinh dị sinh tồn góc nhìn thứ nhất bằng tiếng Việt, chơi đơn và ngoại tuyến. Từ sân trường mưa đêm, hãy lên thang máy ở A1, tìm ba cuộn băng trong tám căn phòng và quyết định điều sẽ được phát qua loa. Có ba kết thúc.
+*Điểm Danh* là game kinh dị sinh tồn góc nhìn thứ nhất bằng tiếng Việt, chơi đơn và ngoại tuyến. Từ sân trường mưa đêm, hãy lên thang máy ở A1, tìm ba cuộn băng trong tám căn phòng và quyết định điều sẽ được phát qua loa. Ba lựa chọn tại phòng 107 để lại những manh mối khác nhau ở thư viện.
 
 ## Khám phá trường sau 02:17
 
@@ -37,7 +37,7 @@ Trước khi quẹt thẻ vào A1, bạn có thể đi vòng ra sau hội trư�
 
 ## Bắt đầu ca trực
 
-1. Trên Windows, mở **DiemDanh.exe**. Nếu tải gói ZIP, giải nén trước khi chơi. Trên Android ARM64, cài **DiemDanh-v1.2.2-Android-arm64.apk** rồi mở **Điểm Danh · Ca trực**. Ứng dụng cài song song với các bản cũ và dùng dữ liệu lưu riêng.
+1. Trên Windows, mở **DiemDanh.exe**. Nếu tải gói ZIP, giải nén trước khi chơi. Trên Android ARM64, cài **DiemDanh-v1.2.3-Android-arm64.apk** rồi mở **Điểm Danh · Ca trực**. Ứng dụng cài song song với các bản cũ và dùng dữ liệu lưu riêng.
 2. Chọn **Ca trực mới**. Đi qua cổng, rẽ phải về phía chiếc đài trên bàn có đèn vàng và nhấn **E** hoặc chạm **Dùng** để nhận thẻ.
 3. Nhấn **Tab** hoặc chạm **Sổ tay** để xem đường hoặc nghe lại cuộn băng đã nhặt. Tiếng chạy sẽ thu hút thứ đi tuần ngoài hành lang. Nhấn **R** hoặc chạm **Chớp** để chớp đèn vào mặt nó rồi tìm đường cắt tầm nhìn.
 
@@ -53,12 +53,12 @@ Trước khi quẹt thẻ vào A1, bạn có thể đi vòng ra sau hội trư�
 
 ## Kiểm tra bản tải
 
-Bản Windows chưa ký số. Trong PowerShell, chạy lệnh tương ứng với tệp bạn vừa tải và đối chiếu với [SHA256SUMS.txt](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.2.2/SHA256SUMS.txt). Mã của EXE trong gói ZIP trùng với mã của EXE tải riêng.
+Bản Windows chưa ký số. Trong PowerShell, chạy lệnh tương ứng với tệp bạn vừa tải và đối chiếu với [SHA256SUMS.txt](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.2.3/SHA256SUMS.txt). Mã của EXE trong gói ZIP trùng với mã của EXE tải riêng.
 
 ```powershell
-Get-FileHash .\DiemDanh-v1.2.2-Windows-x64.zip -Algorithm SHA256
+Get-FileHash .\DiemDanh-v1.2.3-Windows-x64.zip -Algorithm SHA256
 Get-FileHash .\DiemDanh.exe -Algorithm SHA256
-Get-FileHash .\DiemDanh-v1.2.2-Android-arm64.apk -Algorithm SHA256
+Get-FileHash .\DiemDanh-v1.2.3-Android-arm64.apk -Algorithm SHA256
 ```
 
 ## Mở dự án

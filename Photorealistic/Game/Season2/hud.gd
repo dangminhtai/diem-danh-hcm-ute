@@ -8,7 +8,7 @@ const MUTE=Classic.FOG
 const GOLD=Classic.GOLD
 const GREEN=Classic.TEAL
 const RED=Classic.RED
-const BACK=Color(.019,.052,.061,.91)
+const BACK=Color(.018,.029,.029,.85)
 const STICK=Vector2(222,659)
 var g
 var ratio=1.
@@ -45,11 +45,10 @@ func btn(id,t,x,y,w=360,h=58):
 	txt(t,x+16,y+h*.5+8,23,INK if a else LIGHT,F.BOLD,w-25)
 
 func header(t):
-	box(168,83,1264,729,Color(.018,.029,.029,.88))
-	box(168,83,1264,4,GOLD)
-	txt("ĐIỂM DANH     /     THƯ VIỆN                                         HCM-UTE     •     02:18",228,154,19,GREEN,F.BOLD)
-	txt(t,223,235,51,LIGHT,F.SERIF)
-	draw_line(Vector2(228,269),Vector2(1360,269),Color("46635d"),1.5)
+	txt("CA TRỰC    /    THƯ VIỆN    /    02:18",121,119,17,RED,F.BOLD)
+	var sz=56 if F.SERIF.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,56).x<1320 else 42
+	txt(t,112,211,sz,LIGHT,F.SERIF)
+	draw_line(Vector2(121,256),Vector2(1479,256),Color(MUTE,.35),1.5)
 
 func intro():
 	box(-800,-800,3500,2500,Color("081718"))
@@ -91,12 +90,15 @@ func receipt(x,y,preview=false):
 			if not preview and g.d.printed>1:draw_circle(v,13,Color("a43127"))
 			txt("04",v.x-11,v.y+48,17,INK,F.BOLD)
 		else:draw_circle(v,9,INK)
+	if not preview and g.d.memory in Classic.Story.RECEIPTS:
+		txt(Classic.Story.RECEIPTS[g.d.memory],x+38,y+513,15,Classic.STAMP,F.BOLD)
 	txt("Người nhận",x+38,y+558,21,INK)
 	draw_line(Vector2(x+205,y+559),Vector2(x+472,y+559),INK,1.5)
 	if not preview and g.d.decision!="signed":
 		draw_polyline(PackedVector2Array([Vector2(x+216,y+548),Vector2(x+355,y+525),Vector2(x+293,y+568),Vector2(x+376,y+541)]),Color("183c57"),3,true)
 
 func effects():
+	if g.host:return
 	if g.ending>=0 and g.sub_left<=0:
 		ctr("Một ô cửa còn sáng.",796,23,LIGHT)
 	if g.seconds>0:
@@ -112,35 +114,32 @@ func overlay():
 	if g.ending>=0:
 		effects()
 		return
-	box(56,57,3,56,Color(GOLD,.77))
-	txt(g.AREAS[g.region].to_upper()+"    /    02:18",79,72,14,MUTE,F.BOLD)
-	Classic.objective(self,g.rules.goal())
-	if g.rules.hint()!="":
-		box(42,136,695,85)
-		paragraph(g.rules.hint(),68,168,632,19,GOLD)
+	if not g.host:
+		Classic.objective(self,g.rules.goal())
+		if g.rules.hint()!="":paragraph(g.rules.hint(),78,154,624,19,GOLD)
 	if g.region=="read":
-		box(824,37,293,92)
-		for i in 3:txt("ABC"[i],851+i*97,73,24,GREEN if g.d.lights[i] else MUTE,F.BOLD)
-		txt("  ".join(["TÊN" if g.d.lights[0] else "···","KÝ" if g.d.lights[1] else "···","THAY" if g.d.lights[2] else "···"]),848,112,23,PAPER)
+		box(774,37,293,92)
+		for i in 3:txt("ABC"[i],801+i*97,73,24,GREEN if g.d.lights[i] else MUTE,F.BOLD)
+		txt("  ".join(["TÊN" if g.d.lights[0] else "···","KÝ" if g.d.lights[1] else "···","THAY" if g.d.lights[2] else "···"]),798,112,23,PAPER)
 	if g.region=="one" and not g.d.moved:
-		box(810,38,320,92)
-		txt("GHẾ   /   Q  hoàn tác",831,72,18,GREEN)
+		box(754,38,320,92)
+		txt("GHẾ" if g.mobile else "GHẾ   /   Q  hoàn tác",775,72,18,GREEN)
 		for i in 3:
 			var a=g.d.chairs[i]
-			txt(["Trái","Giữa","Phải"][a],831+i*93,111,21,GREEN if a==g.site.TARGET[i] else GOLD,F.BOLD)
+			txt(["Trái","Giữa","Phải"][a],775+i*93,111,21,GREEN if a==g.site.TARGET[i] else GOLD,F.BOLD)
 	if g.region=="two" and not g.d.doors.has("cut"):
 		var hold=g.rules.held>0 or g.rules.latch
 		var delay=maxf(g.rules.wait,g.rules.demo_time)
-		box(531,153,538,64)
+		box(531,236,538,64)
 		var t="Kính cách âm  /  trễ 4 giây"
 		if delay>0:t="Phát lại sau %.1f giây"%delay
 		if hold:t="CHỐT XANH   /   "+("Đã giữ" if g.rules.latch else "%.1f giây"%g.rules.held)
-		ctr(t,194,25,GREEN if hold else GOLD)
-	if g.pursuit>=0:
+		ctr(t,278,25,GREEN if hold else GOLD)
+	if not g.host and g.pursuit>=0:
 		box(497,241,606,58,Color("591e1a"))
 		ctr("Tiếng chân sau kệ   /   chạy ra sân" if g.pursuit<=0 else "Ba tiếng gõ   /   sắp có người đuổi",279,24)
 	# Compass points to the next traversable waypoint instead of pointing through walls.
-	if g.legacy.settings.assist or g.rules.forced>0:
+	if not g.host and (g.legacy.settings.assist or g.rules.forced>0):
 		var v=g.hero.to_local(g.breadcrumb)
 		var a=atan2(v.x,-v.z)
 		var c=Vector2(800,450)
@@ -151,16 +150,16 @@ func overlay():
 		if g.focus_id!="":
 			box(563,508,474,58)
 			ctr(("Dùng   /   " if g.mobile else "E   /   ")+g.prompt(),546,22,GOLD)
-	if g.d.printed>0 and g.d.printed<2:
-		box(1137,185,419,212,Color(PAPER,.97))
-		txt("02:18   /   MẶT SAU",1160,223,20,INK,F.BOLD)
-		box(1199,243,282,17,INK)
-		txt("MÁY IN",1302,280,16,INK)
+	if g.d.printed==1 and (g.legacy.settings.assist or g.rules.forced>0):
+		box(1137,212,419,212,Color(PAPER,.97))
+		txt("02:18   /   MẶT SAU",1160,250,20,INK,F.BOLD)
+		box(1199,270,282,17,INK)
+		txt("MÁY IN",1302,307,16,INK)
 		var delta=g.hero.to_local(Vector3(1.34,0,-2.22))
-		var mark=Vector2(1344,307)+Vector2(delta.x,delta.z).limit_length(3.2)*20
+		var mark=Vector2(1344,334)+Vector2(delta.x,delta.z).limit_length(3.2)*20
 		draw_circle(mark,13,INK,false,3)
-		draw_circle(Vector2(1344,307),6,Color("9f341b"))
-		txt("Bạn",1361,313,18,INK)
+		draw_circle(Vector2(1344,334),6,Color("9f341b"))
+		txt("Bạn",1361,340,18,INK)
 	if g.touch:
 		for id in g.touch.BUTTONS:
 			hits.append(["journal" if id=="book" else id,g.touch.BUTTONS[id]])
@@ -182,7 +181,13 @@ func overlay():
 	effects()
 
 func atlas():
-	header("Khu A   /   trực thư viện")
+	box(-950,-700,3600,2400,Color("0b1213"))
+	txt("THƯ VIỆN KHU A    /    SƠ ĐỒ PHÒNG",78,69,19,GREEN,F.BOLD)
+	txt("CA TRỰC    /    02:18",1270,69,17,RED,F.BOLD)
+	box(78,101,869,692,Color("101a1b"))
+	draw_rect(Rect2(78,101,869,692),Color(MUTE,.36),false,1.2)
+	txt("Thư viện",123,179,44,LIGHT,F.SERIF)
+	txt("MỤC TIÊU",995,150,17,GOLD,F.BOLD)
 	for a in [[-16,-24,11,24,"ĐỌC"],[-5,-24,10,14,"01"],[5,-24,11,24,"02"],[-5,-10,10,10,"QUẦY"],[-16,0,32,4,"SẢNH"],[-2,4,4,10,"SÂN"]]:
 		var r=Rect2(553+a[0]*12,591+a[1]*12,a[2]*12,a[3]*12)
 		draw_rect(r,Color("1b383b"))
@@ -198,14 +203,61 @@ func atlas():
 		draw_circle(origin+Vector2(b[0],b[1])*12,5,GREEN if g.d.doors.has(id) else RED)
 	for i in range(0,g.trail.size(),4):draw_circle(origin+g.trail[i]*12,2,GOLD)
 	var p=g.hero.position
-	draw_circle(origin+Vector2(p.x,p.z)*12,7,LIGHT)
-	txt("Bạn   /   "+g.AREAS[g.region],817,329,29,GREEN,F.BOLD)
-	paragraph(g.rules.goal(),817,383,505,24)
-	txt("Trắng  ·  vị trí       Vàng  ·  đường đi",817,465,20,MUTE)
-	btn("close","Về mục tiêu",817,509,479)
-	btn("hint","Gợi ý thêm",817,574,479)
-	btn("reset","Về điểm an toàn của phòng",817,639,479)
-	btn("assist","Giúp giữ chốt lâu hơn",817,704,479)
+	var dot=origin+Vector2(p.x,p.z)*12
+	var front=Vector2.UP.rotated(-g.hero.rotation.y)
+	draw_colored_polygon(PackedVector2Array([dot+front*20,dot+front.orthogonal()*8,dot-front.orthogonal()*8]),LIGHT)
+	draw_circle(dot,9,Color("101a1b"))
+	draw_circle(dot,6,RED)
+	draw_circle(Vector2(90,838),6,RED)
+	txt("Bạn đang ở đây",111,845,18)
+	draw_line(Vector2(309,838),Vector2(346,838),GOLD,3)
+	txt("Đường đi",359,845,18)
+	paragraph(g.rules.goal(),995,212,510,28,LIGHT)
+	txt(g.AREAS[g.region],995,332,21,GREEN,F.BOLD)
+	btn("close","Đóng bản đồ",988,445,514)
+	btn("hint","Gợi ý thêm",988,511,514)
+	btn("reset","Về điểm an toàn của phòng",988,577,519)
+	if g.d.doors.has("two") and not g.d.doors.has("cut"):btn("assist","Giúp giữ chốt lâu hơn",988,643,519)
+
+func notebook():
+	txt("CA TRỰC    /    02 : 18",116,96,16,RED,F.BOLD)
+	txt("Sổ tay",109,173,62,LIGHT,F.SERIF)
+	if g.d.printed>0:receipt(116,204)
+	else:
+		box(116,221,540,510,Color("142020"))
+		txt("THƯ VIỆN    /    04",148,290,20,GREEN,F.BOLD)
+		paragraph(Classic.Story.ENDINGS.get(g.d.memory,"Chìa phòng nhóm vẫn trong túi."),148,355,445,23)
+		paragraph("Chiếc máy in đang đợi ở quầy.",148,540,444,21,MUTE)
+	txt("MỤC TIÊU",785,152,17,GOLD,F.BOLD)
+	paragraph(g.rules.goal(),785,205,678,29)
+	paragraph(g.rules.hint(1),785,296,675,21,MUTE)
+	draw_line(Vector2(785,384),Vector2(1454,384),Color(MUTE,.35))
+	txt("HỒ SƠ    /    "+g.AREAS[g.region].to_upper(),785,430,17,LIGHT,F.BOLD)
+	var info=g.insight() if g.d.printed>0 else "Tú dặn mình đừng ký thay."
+	if g.d.number!="":info+="\nPhiếu "+g.d.number+("    /    Ghế 04 trống" if g.d.empty else "")
+	if g.d.proof.has("loop"):info+="\nĐính chính 04   ·   Mình tới trước mình."
+	elif g.d.proof.has("secret"):info+="\nNgăn 03   ·   Góc gãy đổi bên."
+	paragraph(info,785,482,665,21)
+	btn("hint","Gợi ý thêm",774,637,310)
+	btn("transcript","Lời đã nghe",1090,637,365)
+	btn("map","Bản đồ",774,702,316)
+	btn("close","Khép sổ",1090,702,353)
+
+func document():
+	if g.sheet=="slip":
+		receipt(530,117)
+	else:
+		box(366,93,868,674,PAPER)
+		if g.host:draw_texture_rect(g.host.interface.page_texture,Rect2(366,93,868,674),false,Color(1,1,1,.22))
+		draw_rect(Rect2(380,107,840,646),Color(Classic.DUST,.42),false,1.)
+		txt("THƯ VIỆN    /    KHU A    /    02:18",439,146,16,Classic.STAMP,F.BOLD)
+		draw_line(Vector2(439,161),Vector2(1158,161),Classic.DUST)
+		txt(g.paper_title,436,247,36 if g.paper_title.length()<33 else 28,INK,F.SERIF)
+		paragraph(g.content,439,320,716,22,INK)
+		draw_line(Vector2(439,671),Vector2(1158,671),Classic.DUST)
+		txt("PHÒNG NHÓM    /    04",439,719,17,Classic.STAMP,F.BOLD)
+	hits.append(["close",Rect2(260,50,1080,840)])
+	ctr("Chạm vào trang để khép lại" if g.mobile else "E   /   ENTER      Khép lại",833,20)
 
 func _draw():
 	if not g or hide_ui:return
@@ -213,29 +265,15 @@ func _draw():
 	ratio=minf(size.x/1600.,size.y/900.)
 	off=(size-Vector2(1600,900)*ratio)*.5
 	draw_set_transform(off,0.,Vector2.ONE*ratio)
+	if g.host and g.mode in g.SHARED:return
 	if g.mode=="pause":box(-1000,-600,3800,2300,Color(.01,.016,.016,.51))
-	if g.mode not in ["play","pause"]:box(-1000,-600,3800,2300,Color(.015,.026,.037,.76))
+	if not g.host and g.mode not in ["play","pause"]:box(-1000,-600,3800,2300,Color(.015,.026,.037,.76))
 	match g.mode:
 		"intro":intro()
 		"play":overlay()
 		"map":atlas()
-		"journal","paper":
-			var slip=g.mode=="journal" or g.sheet=="slip"
-			header(("Hồ sơ   /   "+g.MEMORY[g.d.memory]) if g.mode=="journal" else g.paper_title)
-			if slip and g.d.printed>0:receipt(840,121)
-			if g.mode=="journal":
-				var info="Thẻ trực   /   "+("Chữ đã biến mất" if g.d.decision=="signed" else "Nét chữ còn nguyên")
-				info+="\n\n"+(g.insight() if g.d.printed>0 else "Mình chỉ cần trả chìa khóa.")
-				if g.d.number!="":info+="\n\nSố phiếu   "+g.d.number
-				if g.d.empty:info+="      Ghế 04   /   trống"
-				if g.d.proof.has("trace2"):info+="\n\nDấu A, B, C    /    Gọi tên • Ký hộ • "+("Mất chữ" if g.d.lights[2] else "····")
-				if g.d.proof.has("loop"):info+="\nĐính chính 04   /   Mình tới trước mình."
-				elif g.d.proof.has("secret"):info+="\nNgăn 03   /   Góc gãy đổi bên."
-				paragraph(info,228,338,547,23)
-				btn("hint","Gợi ý",227,633,201)
-				btn("transcript","Lời đã nghe",434,633,211)
-			else:paragraph(g.content,228,350,535 if slip else 993,27)
-			btn("close","Trở lại",227,695,418)
+		"journal":notebook()
+		"paper":document()
 		"sign","audit":
 			header("Máy đối chứng" if g.mode=="audit" else "Ký vào cột người nhận?")
 			if g.mode=="audit":
@@ -250,20 +288,12 @@ func _draw():
 			if g.mode=="audit":btn("close","Trở lại",227,660)
 			if g.seconds>0:txt(g.message,229,769,21,RED)
 		"pause":
-			Classic.pause_heading(self,"SÂN TRƯỜNG" if g.in_court else g.AREAS[g.region].to_upper(),"Một ô cửa còn sáng." if g.in_court else g.rules.goal())
+			Classic.pause_heading(self,g.AREAS[g.region].to_upper(),g.rules.goal())
 			btn("close","Chơi tiếp",117,421,417)
-			if not g.in_court:
-				btn("journal","Sổ tay",117,480,417)
-				btn("map","Bản đồ và hỗ trợ",117,539,417)
-				btn("reset","Tải mốc đã lưu",117,598,417)
+			btn("journal","Sổ tay",117,480,417)
+			btn("map","Bản đồ và hỗ trợ",117,539,417)
+			btn("reset","Tải mốc đã lưu",117,598,417)
 			btn("main","Về màn hình chính",117,657,417)
-			if g.in_court:return
-			box(708,309,619,460,Color(.01,.016,.016,.84))
-			txt("Thoại    "+str(g.record.volume)+" %",761,371,26,GOLD,F.BOLD)
-			btn("less","Giảm",760,404,170)
-			btn("more","Tăng",944,404,170)
-			btn("gentle","Giảm rung và chớp   /   "+("Bật" if g.record.gentle else "Tắt"),760,515,486)
-			txt("Khi cần, chọn Bản đồ để giữ chốt lâu hơn.",761,719,22,MUTE)
 		"death":
 			header("Bị bắt ở quầy")
 			paragraph("Nấp sau giá trả sách hoặc chạy vòng phía bên phải, qua chỗ trả chìa. Lựa chọn của bạn vẫn còn.",228,356,986,27)

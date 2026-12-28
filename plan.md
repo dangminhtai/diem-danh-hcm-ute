@@ -1,3 +1,11 @@
+# v1.2.3 · Từ cổng A đến ghế 04
+
+- [x] Nối cả ba lựa chọn ở phòng 107 qua cổng và thư viện, giữ quyền điều khiển và mốc lưu.
+- [x] Dùng lại màn hình A11, tùy chọn, vật liệu và chỉ đường trong thư viện. Thêm các dấu hiệu theo cử động của người chơi.
+- [x] PASS local trên Godot 4.8 với 8 bộ kiểm tra A11, 4 bộ thư viện, ba nhánh called, signed, witness trên desktop và dự án ghép Android. Route và resume kiểm tra mở lại gần cửa sau khi đi bộ từ cổng.
+- [x] Đã xem ảnh Vulkan của quầy, tạm dừng, thiết lập, sổ tay, bản đồ, ô cửa và phòng 107. Chạy lại cả hai tuyến sau khi cho phép đi trong lúc bộ đàm phát trên sân ở desktop.
+- [ ] Bản đóng gói cuối và thiết bị Android thật chưa được xác minh ở local. Chủ dự án theo dõi GitHub Actions.
+
 # v1.2.2 · Đối chiếu hai đường đi
 
 Nền da57746. Đưa tủ 18 vào sát cửa, giữ hệ quả của chữ ký khi quay về sân. Mở rộng Season2/continuity.gd để điều khiển nhân vật từ cửa thư viện qua từng câu đố, chạy cả hai cách trả phòng. Bài thử dựng mốc A11, đi ra vào hai lần và tải lại. Chạy từ gốc repo.

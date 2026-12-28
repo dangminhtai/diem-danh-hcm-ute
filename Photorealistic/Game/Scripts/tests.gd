@@ -37,9 +37,13 @@ func run(main, which: String, folder: String) -> void:
 			g.profile.read_file()
 			check(g.profile.saved,"persisted checkpoint reloaded")
 			if g.profile.saved:
-				g.start_from_save()
-				check(g.stage==6 and g.tapes.size()==3,"tape state across processes")
-				check(g.docs.size()==3 and g.profile.endings.has("returned"),"evidence and ending across processes")
+				g.command("continue")
+				if not await wait_for("play",3000):return
+				check(g.follow=="returned" and g.tapes.size()==3,"tape state across processes")
+				check(g.docs.size()==3 and g.profile.endings.has("returned"),"evidence and choice across processes")
+				check(g.player.position.distance_to(g.LIBRARY_DOOR)<25. and g.guide.story_target=="library","last part of walk restored")
+				key(KEY_H)
+				check(g.hint_time>0. and "02:18" in g.goal_tip(),"hint matches journal at library")
 		_:
 			check(false,"unknown test "+which)
 	finish()
@@ -183,7 +187,7 @@ func review() -> void:
 	await shot("17_Decision")
 	g.command("answer")
 	g.fade=.57
-	await shot("18_Ending")
+	await shot("18_Gate")
 
 var pathfinder
 var move_count := 0
@@ -217,13 +221,13 @@ func walk(dest: Vector2,fast: bool=false) -> bool:
 	var prev: Vector3=g.player.position
 	g.simulation_active = true
 	g.qa_vector=Vector2.ZERO
-	while t<5500:
+	while t<11000:
 		t+=1
 		move_count+=1
 		var p: Vector3 = g.player.position
 		if g.mode!="play":
 			g.simulation_active = false
-			if g.mode=="ending" and g.stage==8:return true
+			if g.mode=="transition":return false
 			caught_count+=1
 			return check(false,"route interrupted "+g.mode+" stage "+str(g.stage)+" player "+str(p)+" enemy "+str(g.enemy.position)+" at "+str(dest))
 		var here := Vector2(p.x,p.z)
@@ -261,7 +265,7 @@ func walk(dest: Vector2,fast: bool=false) -> bool:
 	g.qa_vector=Vector2.ZERO
 	for k in range(5):await get_tree().physics_frame
 	g.simulation_active=false
-	if t>=5500:return check(false,"walk timeout "+str(dest))
+	if t>=11000:return check(false,"walk timeout "+str(dest))
 	return true
 
 func approach(keyname: String,p: Vector2,fast=false) -> bool:
@@ -329,16 +333,20 @@ func route() -> void:
 	key(KEY_ENTER)
 	check(g.stage==6 and g.world.door_open,"correct generated code opens door")
 	if not await approach("deck",Vector2(-7.04,-15.573),true):return
-	if not check(g.mode=="choice","choose broadcast ending"):return
+	if not check(g.mode=="choice","choose broadcast response"):return
 	g.command("restore")
-	check(g.stage==7 and g.restored and g.enemy.force_chase,"final chase after restoring name")
+	check(g.stage==7 and g.restored and g.enemy.force_chase,"chase after restoring name")
 	if not await approach("lift",Vector2(0,20.34),true):return
 	if not await wait_for("play"):return
 	check(g.stage==8,"return to campus")
 	if not await walk(Vector2(.041,96.981),true):return
 	if not await walk(Vector2(-30.71,121.761),true):return
 	if not await walk(Vector2(-30.71,130.362),true):return
-	check(g.mode=="ending" and g.ending=="returned","escaped on foot with all evidence")
+	check(g.mode=="play" and g.follow=="returned" and g.player.position.z>128.,"gate keeps control and position with all evidence")
+	check(g.guide.story_target=="library" and g.player.camera.current and not g.enemy.awake,"library route active without end menu")
+	if not await walk(Vector2(1.8,-158.6),true):return
+	look(g.LIBRARY_DOOR)
+	check(g.find_target()=="library" and g.profile.checkpoint.get("leg")==3,"walk from gate to usable library door")
 	print("QA: route simulation ",move_count," movement ticks, ",chase_ticks," close pursuit ticks, ",stun_count," flashes hit, ",caught_count," captures")
 
 func systems() -> void:
@@ -389,7 +397,10 @@ func systems() -> void:
 	await frame(2)
 	place(Vector3(-7.2,.022,-15.18),g.world.interact.deck.p)
 	key(KEY_E);g.command("answer")
-	check(g.ending=="called" and g.mode=="ending","ending called")
+	check(g.answered and g.stage==7 and g.mode=="play" and g.profile.checkpoint.answered,"answer continues through the chase")
+	g.stage=6
+	g.answered=false
+	g.save_progress()
 	g.start_from_save()
 	place(Vector3(-7.2,.022,-15.18),g.world.interact.deck.p)
 	key(KEY_E);g.command("erase")
@@ -400,7 +411,7 @@ func systems() -> void:
 	await frame(3)
 	place(Vector3(-30.622,.01,128.42),g.world.interact.exit.p)
 	key(KEY_E)
-	check(g.ending=="absent" and g.mode=="ending","ending absent")
+	check(g.follow=="absent" and g.mode=="play" and g.profile.checkpoint.follow=="absent","erased recording continues at gate")
 	g.to_menu()
 	check(g.can_continue and g.profile.checkpoint.stage==6,"post-ending replay")
 

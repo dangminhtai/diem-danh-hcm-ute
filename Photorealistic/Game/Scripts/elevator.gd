@@ -120,6 +120,9 @@ func depart(g,dt: float) -> void:
 
 func finish(g) -> void:
 	g.audio.motor.stop()
+	if g.echo.step!="":
+		await g.resume_echo()
+		return
 	g.start_from_save()
 	if not skip and entering:
 		g.world.slide_lift(1.)

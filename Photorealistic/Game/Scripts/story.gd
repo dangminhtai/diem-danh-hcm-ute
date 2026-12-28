@@ -13,7 +13,7 @@ const GOALS = [
 	"Mở khóa phòng phát thanh 107",
 	"Kiểm tra máy ghi âm ở phòng 107",
 	"Chạy về thang máy ở đầu dãy",
-	"Thoát qua cổng chính",
+	"Chạy đến chốt bảo vệ ở cổng A",
 ]
 const TIPS = [
 	"Đi qua cổng lớn rồi rẽ phải. Tìm chiếc đài trên bàn có đèn vàng.",
@@ -27,7 +27,7 @@ const TIPS = [
 	"Xuống bậc thềm, chạy thẳng dọc hàng đèn. Khi hết đường lát gạch, rẽ phải về phía cổng có đèn đỏ.",
 ]
 const VERBS = {
-	"guard":"Lấy thẻ trực","entrance":"Quẹt thẻ vào A1","exit":"Rời khỏi trường",
+	"guard":"Lấy thẻ trực","entrance":"Quẹt thẻ vào A1","exit":"Kiểm tra chiếc đài ở cổng",
 	"notice":"Đọc thông báo","register":"Mở sổ điểm danh","panel":"Kiểm tra cầu dao",
 	"keypad":"Nhập mã phòng 107","deck":"Nghe máy ghi âm","lift":"Gọi thang máy",
 	"tape102":"Nhặt băng trực đêm","tape103":"Nhặt băng phòng máy","tape106":"Nhặt băng giảng đường",
@@ -82,10 +82,17 @@ const TAPES = {
 	"tape103":["Phòng máy","Tiếng từng phím gõ xuống. Mỗi lần bấm xóa, giọng trong loa lại đọc tên tôi rõ hơn."],
 	"tape106":["Giảng đường","Cả lớp đồng thanh đáp có mặt. Một người còn nán lại, thì thầm xin tôi đừng trả lời."],
 }
+# The three original save keys now identify what followed the player out of A11.
 const ENDINGS = {
-	"absent":["Vắng mặt","Tôi ra khỏi cổng khi mưa vừa tạnh. Trong điện thoại có một đoạn ghi âm mới. Đó là giọng tôi đang đọc tên một người lạ.","HỒ SƠ A11  01 / 03"],
-	"called":["Có mặt","Tôi nghe mình đáp lại. Thang máy mở ra đúng tầng cũ. Ai đó đang bước qua cổng, trên tay cầm thẻ trực của tôi.","HỒ SƠ A11  02 / 03"],
-	"returned":["Tan học","Tôi viết tên Linh lên nhãn trắng trước khi xóa cuộn băng. Từ phòng 101 vọng ra tiếng kéo ghế. Lần đầu tiên sau đêm ấy, đồng hồ nhích sang 02:18.","HỒ SƠ A11  03 / 03"],
+	"absent":"Tôi xóa băng rồi. Sao điện thoại vẫn thu được giọng tôi gọi người thứ 42?",
+	"called":"Tôi vừa đáp ở A11. Sao thẻ của tôi lại được quẹt ở thư viện cùng lúc?",
+	"returned":"Tôi vừa viết lại tên Linh. Trên móc chìa trong túi cũng hiện ra tên em ấy.",
+}
+const SLIPS = {"absent":"281","called":"812","returned":"218"}
+const RECEIPTS = {
+	"absent":"BẢN GHI ĐÃ XÓA     /     VẪN CÒN MỘT GIỌNG",
+	"called":"THẺ ĐÃ QUẸT     /     HAI NGƯỜI CÙNG MỘT SỐ",
+	"returned":"NGƯỜI TRẢ     /     NGUYỄN AN LINH",
 }
 
 static func page(key: String,number: String = "") -> Array:

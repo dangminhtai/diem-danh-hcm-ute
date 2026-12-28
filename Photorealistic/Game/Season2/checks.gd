@@ -342,7 +342,11 @@ func journey(way):
 			await frames()
 		check(not host.library and host.world.outdoor,"return to Campus")
 		check(host.profile.checkpoint.get("signed")== (way=="signed"),"window consequence")
-		check(log.size()>=3 and log[-1][0]=="window" and log[-2][0]=="chair" and log[-3][0]=="radio","directional ending")
+		check(host.mode=="play" and host.relay!=null and host.echo.step=="window","courtyard controls before radio")
+		for i in 1100:
+			if not host.relay:break
+			await frames()
+		check(log.size()>=3 and log[-1][0]=="window" and log[-2][0]=="chair" and log[-3][0]=="radio","directional relay in courtyard")
 		if log.size()>=3:check(absf(log[-2][1]-log[-3][1]-log[-3][2]-.8)<.045,"radio gap")
 		return
 	await frames(105)
