@@ -75,8 +75,35 @@ done
 grep -F DD_LOAD game.log
 wait_for_log DD_ASSET 120
 wait_for_log DD_PLAY 300
-sleep 12
-adb exec-out screencap -p > frame-play.png
+# Software rendering can take several frames to compile the first scene.
+# Capture the courtyard before opening the map, after the fade from black.
+for i in {1..15}; do
+  sleep 6
+  adb shell pidof "$app" > /dev/null
+  adb exec-out screencap > view.raw
+  if python3 - <<'CHECK'
+import struct
+from pathlib import Path
+
+raw = Path("view.raw").read_bytes()
+width, height, fmt = struct.unpack_from("<III", raw)
+assert width == 960 and height == 540 and fmt in (1, 2, 5), (width, height, fmt)
+pixels = raw[-width * height * 4:]
+# Sample two strips away from text, joystick, menus and the aim dot.
+colors = set()
+for y in range(135, 252, 3):
+    for x in (*range(55, 395, 3), *range(570, 880, 3)):
+        i = 4 * (y * width + x)
+        colors.add(tuple(c // 8 for c in pixels[i:i+3]))
+print("3D scene color bins:", len(colors))
+raise SystemExit(0 if len(colors) >= 12 else 1)
+CHECK
+  then
+    adb exec-out screencap -p > frame-play.png
+    break
+  fi
+done
+test -s frame-play.png
 for attempt in 1 2 3; do
   adb shell input tap 695 88
   if wait_for_log DD_ATLAS 18; then break; fi
