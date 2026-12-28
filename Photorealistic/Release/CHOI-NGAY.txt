@@ -1,4 +1,4 @@
-ĐIỂM DANH    /    CA TRỰC ĐÊM                                  v1.2.1
+ĐIỂM DANH    /    CA TRỰC ĐÊM                                  v1.2.2
 HCM-UTE    •    Windows 64-bit    •    Một người chơi    •    Tiếng Việt
 
 02:18 · THƯ VIỆN KHU A
@@ -45,7 +45,7 @@ và thử lệnh sau. Chế độ này có thể làm thay đổi ánh sáng và
 Bản phát hành chưa ký số. Đối chiếu SHA-256 với SHA256SUMS.txt ở trang
 phát hành. Xem thư mục Credits và Typography để biết nguồn, giấy phép.
 
-https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.2.1
+https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.2.2
 https://github.com/dangminhtai/diem-danh-hcm-ute/issues
 
 Các nhân vật, biến cố và sơ đồ phòng đều hư cấu. Đây là dự án độc lập.

@@ -7,7 +7,7 @@
 +config/quit_on_go_back=false
 +run/max_fps=60
  config/description="Một ca trực đêm tại HCM-UTE"
- config/version="1.2.1"
+ config/version="1.2.2"
  run/main_scene="res://Main.tscn"
 -config/features=PackedStringArray("4.8", "Forward Plus")
 +config/features=PackedStringArray("4.8", "GL Compatibility")
@@ -84,7 +84,7 @@
  	world.sync(stage,{},true)
  	world.campus.haunting.reset()
  	enemy.awake=false
-@@ -135,7 +136,9 @@
+@@ -141,7 +142,9 @@
  	session.site.queue_free()
  	session.site=null
  	await get_tree().process_frame
@@ -93,9 +93,9 @@
 +		leave_library(false)
 +		return
  	world.sync(1,{},true)
+ 	profile.checkpoint.signed=session.d.decision=="signed"
  	light_window()
- 	player.reset_at(Vector3(1.8,.07,-158),-2.32,.21)
-@@ -158,6 +161,8 @@
+@@ -165,6 +168,8 @@
  		enemy=null
  	library=load("res://Season2/session.gd").new()
  	library.host=self
@@ -104,7 +104,7 @@
  	library.hero=player
  	add_child(library)
  	library.play("" if resuming and not library.record.run.is_empty() else follow)
-@@ -252,21 +257,10 @@
+@@ -259,21 +264,10 @@
  	interface.film = filter
  	interface.setup(self)
  	apply_options()
@@ -127,7 +127,7 @@
  	to_menu()
  	if profile.recovered:notify("Đã khôi phục tiến độ từ bản lưu dự phòng.",4.2)
  	if qa_mode!="":
-@@ -277,28 +271,58 @@
+@@ -284,28 +278,58 @@
  		add_child(tests)
  		tests.run(self,qa_mode,qa_path)
  
@@ -193,7 +193,7 @@
  
  func apply_difficulty() -> void:
  	if enemy:
-@@ -313,13 +337,13 @@
+@@ -320,13 +344,13 @@
  	apply_difficulty()
  	if world:
  		world.set_quality(settings.detail,settings.brightness,settings.reduced)
@@ -210,7 +210,7 @@
  	if RenderingServer.get_current_rendering_method()=="forward_plus":
  		viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if settings.detail<2 else Viewport.SCALING_3D_MODE_BILINEAR
  		viewport.fsr_sharpness = .48
-@@ -351,7 +375,7 @@
+@@ -358,7 +382,7 @@
  		can_continue = true
  		save_clock = 2.21
  	else:
@@ -219,7 +219,7 @@
  
  func ui_sound() -> void:
  	audio.play("click",-20.1,1.38)
-@@ -369,7 +393,8 @@
+@@ -376,7 +400,8 @@
  	interface.focus(index)
  	input_delay = .078
  	toast_time = 0.
@@ -229,7 +229,7 @@
  		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if next in ["play","catch"] else Input.MOUSE_MODE_VISIBLE
  	# Simulations send controls through the same handlers without grabbing the desktop mouse.
  	if next=="play":
-@@ -384,7 +409,7 @@
+@@ -391,7 +416,7 @@
  	follow=""
  	guide.select_place(-1)
  	persist_preferences()
@@ -238,7 +238,7 @@
  	showing_menu = true
  	menu_eye.current = true
  	menu_eye.fov = 62.
-@@ -393,14 +418,6 @@
+@@ -400,14 +425,6 @@
  	player.spill.visible = false
  	player.strobe.visible = false
  	player.hidden = false
@@ -253,7 +253,7 @@
  	shock = 0.
  	blink = 0.
  	stress = .0
-@@ -408,23 +425,7 @@
+@@ -415,23 +432,7 @@
  	narration_time = .0
  	save_clock = .0
  	set_mode("title")
@@ -278,7 +278,7 @@
  
  func new_game() -> void:
  	var deck := ["1","2","3","4","5","6","7","8","9"]
-@@ -435,7 +436,7 @@
+@@ -442,7 +443,7 @@
  	tapes.clear()
  	restored = false
  	save_progress()
@@ -287,7 +287,7 @@
  
  func start_from_save() -> void:
  	follow=""
-@@ -455,7 +456,7 @@
+@@ -462,7 +463,7 @@
  	shock = 0.
  	blink = 0.
  	stress = 0.
@@ -296,7 +296,7 @@
  	var spawns := [
  		[Vector3(-30.64,.073,139.57),-.042,.096],
  		[Vector3(-22.16,.074,121.272),-.79,.009],
-@@ -494,11 +495,12 @@
+@@ -501,11 +502,12 @@
  	hidden_at = ""
  	narration_time = .0
  	set_mode("play")
@@ -311,7 +311,7 @@
  		7:narrate("Chạy về thang máy! Đừng dừng lại.",3.1)
  		8:narrate("Qua sân rồi rẽ phải. Cổng vẫn còn mở!",4.9)
  
-@@ -830,7 +832,13 @@
+@@ -837,7 +839,13 @@
  		"campus":
  			if world.outdoor:
  				atlas_return=mode
@@ -326,7 +326,7 @@
  		"read":back_out()
  		"power":power()
  		"answer":conclude("called")
-@@ -880,7 +888,7 @@
+@@ -887,7 +895,7 @@
  			if note_return=="play":
  				if note_key=="power":
  					audio.play("bell",-11.,.847,true)
@@ -335,7 +335,7 @@
  				elif note_key.begins_with("tape"):
  					audio.play("static",-14.3,.925)
  					world.blackout = .35
-@@ -897,14 +905,20 @@
+@@ -904,14 +912,20 @@
  
  func _notification(what: int) -> void:
  	if library:return
@@ -358,7 +358,7 @@
  	if mode=="transition":
  		if ride.time>.49 and event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_E,KEY_ESCAPE,KEY_ENTER,KEY_SPACE]:
  			ride.skip=true
-@@ -1025,7 +1039,7 @@
+@@ -1032,7 +1046,7 @@
  		if p.z<125.31 and once("gate"):
  			audio.located("static",Vector3(-20.94,1.3,122),-4.6,.942,17.)
  			narrate("Chiếc đài trong chốt bảo vệ vẫn mở.",3.14)
@@ -367,7 +367,7 @@
  	if stage==1 and absf(p.x)<14. and p.z>20.:
  		if p.z<86. and once("figure"):
  			enemy.apparate(Vector3(.381,.16,64.96),p,5.5)
-@@ -1067,7 +1081,7 @@
+@@ -1074,7 +1088,7 @@
  		if p.z>=129.43 and p.x> -37.11 and p.x< -20.8:
  			conclude("returned" if restored else "absent")
  	if progress_clock>44 and stage<7 and once("help"+str(stage)+str(tapes.size())):
@@ -376,7 +376,7 @@
  	if p.y< -3.:
  		start_from_save()
  
-@@ -1077,7 +1091,10 @@
+@@ -1084,7 +1098,10 @@
  	game_clock+=dt
  	progress_clock+=dt
  	tutorial_time+=dt
@@ -388,7 +388,7 @@
  	if follow=="" and world.outdoor and stage<2:world.campus.haunting.tick(self,dt)
  	direct_events()
  	if mode!="play":return
-@@ -1098,9 +1115,7 @@
+@@ -1105,9 +1122,7 @@
  	input_delay = maxf(.0,input_delay-dt)
  	toast_time = maxf(.0,toast_time-dt)
  	shock = move_toward(shock,.0,dt*1.8)

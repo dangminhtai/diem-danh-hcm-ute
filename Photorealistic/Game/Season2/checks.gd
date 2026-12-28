@@ -249,12 +249,15 @@ func suite():
 	await frames(4)
 
 func journey(way):
-	g.action("absent" if way=="signed" else "returned")
+	if not g.host:g.action("absent" if way=="signed" else "returned")
 	await frames(11)
 	check(g.record.valid(g.d),"initial record")
 	await shot("01_yard")
-	if way=="signed":await do_at("locker",10.1,2.02,"01b_locker")
-	await do_at("entry",0,1.65)
+	if g.host:
+		if way=="signed":await do_at("locker",-2.21,-1.69)
+	else:
+		if way=="signed":await do_at("locker",10.1,2.02,"01b_locker")
+		await do_at("entry",0,1.65)
 	await walk(0,-4.92)
 	await shot("02_counter")
 	check(g.d.printed==1 and g.d.time<60,"printer before 1 min")
@@ -330,7 +333,18 @@ func journey(way):
 	await frames(16)
 	await do_at("key",3.23,-2.24,"13_warning")
 	await walk(0,-1.12,true)
-	await walk(0,5.3,true)
+	await walk(0,1.1 if g.host else 5.3,true)
+	if g.host:
+		var host=g.host
+		var log=g.qlog
+		for i in 1800:
+			if not host.library:break
+			await frames()
+		check(not host.library and host.world.outdoor,"return to Campus")
+		check(host.profile.checkpoint.get("signed")== (way=="signed"),"window consequence")
+		check(log.size()>=3 and log[-1][0]=="window" and log[-2][0]=="chair" and log[-3][0]=="radio","directional ending")
+		if log.size()>=3:check(absf(log[-2][1]-log[-3][1]-log[-3][2]-.8)<.045,"radio gap")
+		return
 	await frames(105)
 	check(g.d.returned and g.ending>=0,"escape with key returned")
 	check(g.site.model.get_node("WindowGuest").visible==(way=="signed"),"consequence at window")

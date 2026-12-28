@@ -133,6 +133,21 @@ func figure():
 	n.collision_layer=0
 	return n
 
+func locker_inside():
+	# The original forecourt is bypassed when arriving from Campus.
+	data.use.locker=["Hộc tủ 18",-2.21,1.32,-.44,1.85]
+	var shape=[-2.21,.87,-.255,.96,1.74,.32,0]
+	data.solid.append(shape)
+	add_shape(body,shape)
+	var locker=MeshInstance3D.new()
+	locker.mesh=BoxMesh.new()
+	locker.mesh.size=Vector3(.96,1.74,.32)
+	locker.material_override=paint.material("locker")
+	locker.position=Vector3(-2.21,.87,-.255)
+	add_child(locker)
+	label("18",Vector3(-2.21,1.32,-.43),.135,Color("ecdfbb"),180)
+	nav_dirty=true
+
 func build(d,gentle):
 	data=JSON.parse_string(FileAccess.get_file_as_string("res://Models/Borrow.json"))
 	model=load("res://Models/Borrow.glb").instantiate()

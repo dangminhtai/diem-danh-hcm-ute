@@ -1,3 +1,15 @@
+# v1.2.2 · Đối chiếu hai đường đi
+
+Nền da57746. Đưa tủ 18 vào sát cửa, giữ hệ quả của chữ ký khi quay về sân. Mở rộng Season2/continuity.gd để điều khiển nhân vật từ cửa thư viện qua từng câu đố, chạy cả hai cách trả phòng. Bài thử dựng mốc A11, đi ra vào hai lần và tải lại. Chạy từ gốc repo.
+
+```bash
+for route in signed witness; do
+  godot --headless --path Photorealistic/Game --fixed-fps 60 --quit-after 18000 --script "$PWD/Season2/continuity.gd" -- --qa=check "--$route"
+done
+```
+
+Cả hai lần phải in CONTINUITY PASS. Kịch bản cũng chạy trên dự án Android trước khi xuất APK. Không dùng thời gian mô phỏng làm thời lượng chơi tay.
+
 # Điểm Danh · Ca trực liên tục v1.2.1
 
 Nền d98eb54578d310b9d5ec678364d3720e2e857c34. Yêu cầu mới nối truyện A11, bỏ menu mùa và tiếp tục phát hành từ main. Phần bên dưới là lịch sử của bản trước.

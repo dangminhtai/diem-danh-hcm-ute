@@ -2,7 +2,7 @@
 
 **Một ca trực từ A11 đến thư viện khu A.** Sau khi ghi nhận kết quả ở A11, chọn **Tiếp tục đến thư viện**. Đi theo chỉ dẫn trên sân, nhìn vào cửa và nhấn **E** hoặc chạm **Dùng**. Lần sau chọn **Tiếp tục** ngay trên màn hình chính.
 
-**v1.2.1** &nbsp; · &nbsp; **[Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.2.1/DiemDanh.exe)** &nbsp; · &nbsp; **[Android ARM64 · APK](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.2.1/DiemDanh-v1.2.1-Android-arm64.apk)** &nbsp; · &nbsp; [Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.2.1/DiemDanh-v1.2.1-Windows-x64.zip)
+**v1.2.2** &nbsp; · &nbsp; **[Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.2.2/DiemDanh.exe)** &nbsp; · &nbsp; **[Android ARM64 · APK](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.2.2/DiemDanh-v1.2.2-Android-arm64.apk)** &nbsp; · &nbsp; [Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.2.2/DiemDanh-v1.2.2-Windows-x64.zip)
 
 [GitHub Releases](https://github.com/dangminhtai/diem-danh-hcm-ute/releases) · [Trạng thái đóng gói](https://github.com/dangminhtai/diem-danh-hcm-ute/actions/workflows/release.yml) · [Kiểm thử bản trước](Season2/QA.md) · [Sơ đồ cửa](Season2/CUA.md) · [Nguồn dựng](Season2/NGUON.md)
 
@@ -37,7 +37,7 @@ Trước khi quẹt thẻ vào A1, bạn có thể đi vòng ra sau hội trư�
 
 ## Bắt đầu ca trực
 
-1. Trên Windows, mở **DiemDanh.exe**. Nếu tải gói ZIP, giải nén trước khi chơi. Trên Android ARM64, cài **DiemDanh-v1.2.1-Android-arm64.apk** rồi mở **Điểm Danh · Ca trực**. Ứng dụng cài song song với các bản cũ và dùng dữ liệu lưu riêng.
+1. Trên Windows, mở **DiemDanh.exe**. Nếu tải gói ZIP, giải nén trước khi chơi. Trên Android ARM64, cài **DiemDanh-v1.2.2-Android-arm64.apk** rồi mở **Điểm Danh · Ca trực**. Ứng dụng cài song song với các bản cũ và dùng dữ liệu lưu riêng.
 2. Chọn **Ca trực mới**. Đi qua cổng, rẽ phải về phía chiếc đài trên bàn có đèn vàng và nhấn **E** hoặc chạm **Dùng** để nhận thẻ.
 3. Nhấn **Tab** hoặc chạm **Sổ tay** để xem đường hoặc nghe lại cuộn băng đã nhặt. Tiếng chạy sẽ thu hút thứ đi tuần ngoài hành lang. Nhấn **R** hoặc chạm **Chớp** để chớp đèn vào mặt nó rồi tìm đường cắt tầm nhìn.
 
@@ -53,12 +53,12 @@ Trước khi quẹt thẻ vào A1, bạn có thể đi vòng ra sau hội trư�
 
 ## Kiểm tra bản tải
 
-Bản Windows chưa ký số. Trong PowerShell, chạy lệnh tương ứng với tệp bạn vừa tải và đối chiếu với [SHA256SUMS.txt](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.2.1/SHA256SUMS.txt). Mã của EXE trong gói ZIP trùng với mã của EXE tải riêng.
+Bản Windows chưa ký số. Trong PowerShell, chạy lệnh tương ứng với tệp bạn vừa tải và đối chiếu với [SHA256SUMS.txt](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.2.2/SHA256SUMS.txt). Mã của EXE trong gói ZIP trùng với mã của EXE tải riêng.
 
 ```powershell
-Get-FileHash .\DiemDanh-v1.2.1-Windows-x64.zip -Algorithm SHA256
+Get-FileHash .\DiemDanh-v1.2.2-Windows-x64.zip -Algorithm SHA256
 Get-FileHash .\DiemDanh.exe -Algorithm SHA256
-Get-FileHash .\DiemDanh-v1.2.1-Android-arm64.apk -Algorithm SHA256
+Get-FileHash .\DiemDanh-v1.2.2-Android-arm64.apk -Algorithm SHA256
 ```
 
 ## Mở dự án

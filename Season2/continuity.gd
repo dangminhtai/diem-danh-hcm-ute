@@ -12,7 +12,9 @@ func run():
 	await g.new_game()
 	g.stage=6
 	for k in g.Story.ORDER:g.tapes[k]=g.code[g.Story.ORDER.find(k)]
-	g.conclude("returned")
+	var signed_run="--signed" in OS.get_cmdline_user_args()
+	var memory="absent" if signed_run else "returned"
+	g.conclude(memory)
 	g.command("follow")
 	while g.mode!="play":await process_frame
 	await physics_frame
@@ -23,7 +25,7 @@ func run():
 	assert(g.find_target()=="library")
 	g.interact()
 	for i in 6:await physics_frame
-	assert(g.library.hero==g.player and g.library.d.memory=="returned")
+	assert(g.library.hero==g.player and g.library.d.memory==memory)
 	g.player.reset_at(Vector3(0,.03,.8),PI)
 	while g.library!=null or g.mode!="play":await process_frame
 	assert(g.world.outdoor and g.profile.checkpoint.inside_before)
@@ -37,11 +39,15 @@ func run():
 	g.command("continue")
 	for i in 6:await physics_frame
 	assert(g.library and g.library.d.doors.has("entry"))
-	g.library.d.returned=true
-	g.player.reset_at(Vector3(0,.03,.8),PI)
-	var cues=g.library.qlog
-	while g.library or g.mode!="play":await process_frame
-	assert(g.library==null and g.world.outdoor and g.profile.checkpoint.key_back)
-	assert(cues[-3][0]=="radio" and cues[-2][0]=="chair" and cues[-1][0]=="window")
+	var test=load("res://Season2/checks.gd").new()
+	root.add_child(test)
+	test.g=g.library
+	g.library.sim=true
+	if g.library.touch and not signed_run:g.library.mobile=true
+	await test.journey("signed" if signed_run else "witness")
+	if not test.failures.is_empty():
+		print("CONTINUITY FAIL ",test.failures)
+		quit(1)
+		return
 	print("CONTINUITY PASS")
 	quit()

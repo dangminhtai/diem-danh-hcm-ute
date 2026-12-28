@@ -127,6 +127,12 @@ func light_window():
 	world.box(world,WINDOW,Vector3(.09,1.56,2.4),"window")
 	world.box(world,WINDOW-Vector3(.07,0,0),Vector3(.08,1.63,.08),"frame")
 	world.create_light([10.9,5.12,-148.8,"warm",3.,5.,"steady",false,0,0,0])
+	if profile.checkpoint.get("signed",false):
+		enemy.position=WINDOW+Vector3(-.2,-1.26,.58)
+		enemy.rotation.y=-2.32
+		enemy.visible=true
+		enemy.awake=false
+		enemy.glimpse=0.
 
 func return_to_court():
 	var session=library
@@ -137,6 +143,7 @@ func return_to_court():
 	await get_tree().process_frame
 	install_level(true)
 	world.sync(1,{},true)
+	profile.checkpoint.signed=session.d.decision=="signed"
 	light_window()
 	player.reset_at(Vector3(1.8,.07,-158),-2.32,.21)
 	guide.select_place(-1)

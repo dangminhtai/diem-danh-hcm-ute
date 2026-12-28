@@ -145,7 +145,9 @@ func play(memory=""):
 	site=Site.new()
 	add_child(site)
 	site.build(d,record.gentle)
-	if host:site.weather.set_quality(host.settings.detail,host.settings.brightness)
+	if host:
+		site.locker_inside()
+		site.weather.set_quality(host.settings.detail,host.settings.brightness)
 	hero.reduced=record.gentle
 	hero.reset_at(site.safe_point(d.checkpoint),deg_to_rad(site.data.anchors[d.checkpoint][2]))
 	hero.camera.current=true
@@ -494,6 +496,7 @@ func route():
 func _physics_process(dt):
 	if mode!="play":return
 	if in_court:
+		d.time+=dt
 		host.world.tick(dt,hero.camera.global_position)
 		sub_left=maxf(0,sub_left-dt)
 		if sub_left>0:update_volume()
