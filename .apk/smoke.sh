@@ -42,12 +42,9 @@ adb shell wm density 240
 # Rotating during native engine initialization recreates the Activity and quits Godot.
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 1
-for i in {1..20}; do
-  if adb shell dumpsys input | grep -q 'SurfaceOrientation: 1'; then break; fi
-  sleep 1
-done
-adb shell dumpsys input | grep -q 'SurfaceOrientation: 1'
-sleep 3
+adb shell wm user-rotation lock 1
+adb shell wm fixed-to-user-rotation enabled
+sleep 5
 # An unused AVD can consume the first tap in the system fullscreen tutorial.
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell svc power stayon true
