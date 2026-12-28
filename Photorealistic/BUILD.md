@@ -1,6 +1,6 @@
 # Mở dự án và dựng lại game
 
-Chạy các lệnh PowerShell sau trong thư mục `Photorealistic`. Để chơi, [tải DiemDanh.exe](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.1.0/DiemDanh.exe) và mở trực tiếp. Tệp EXE, ZIP và APK được phân phối qua [GitHub Releases](https://github.com/dangminhtai/diem-danh-hcm-ute/releases). Các thư mục `Build`, `Preview`, `Dist` do công cụ tạo ra trên máy.
+Chạy các lệnh PowerShell sau trong thư mục `Photorealistic`. Để chơi, [tải DiemDanh.exe](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.1.1/DiemDanh.exe) và mở trực tiếp. Tệp EXE, ZIP và APK được phân phối qua [GitHub Releases](https://github.com/dangminhtai/diem-danh-hcm-ute/releases). Các thư mục `Build`, `Preview`, `Dist` do công cụ tạo ra trên máy.
 
 Để đóng gói đồng thời bản Windows và [Android ARM64](../.apk/README.md), mở [GitHub Actions](../.github/workflows/release.yml) và chọn **Run workflow**. Bước Windows chạy thử tệp EXE tách khỏi thư mục dự án. Bước Android kiểm tra chữ ký, nội dung APK, sau đó thử khởi động và mở bản đồ trên Android 14 giả lập. Một lượt chạy thủ công không công bố bản phát hành.
 
@@ -76,7 +76,7 @@ Xem [hướng dẫn khuôn viên](CAMPUS.md) khi thay đổi hình học ngoài 
 - `python Tools/preview.py` quay lại các cảnh mẫu bằng chế độ MovieWriter của Godot. Lệnh cần FFmpeg và FFprobe, ghi đè bản MP4 xem thử. Đây là các cảnh dàn dựng bằng mã, có chuyển cảnh giữa các địa điểm. Phép thử `route` được dùng riêng để xác minh đường đi liên tục.
 - Nhật ký và ảnh của bản 1.0.0 được dẫn trong [QA/report.md](QA/report.md). Các chế độ kiểm thử dùng `user://qa-night.cfg` và tệp thử riêng cho phục hồi. Chúng không ghi vào `night.cfg` của người chơi.
 
-## Đóng gói phiên bản 1.1.0
+## Đóng gói phiên bản 1.1.1
 
 Sau khi xuất tệp `Build/DiemDanh.exe`, chạy hai lệnh sau từ `Photorealistic` bằng Python 3.12.
 

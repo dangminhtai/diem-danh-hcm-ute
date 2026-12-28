@@ -296,8 +296,8 @@ func campus_plan(area: Rect2,large: bool) -> void:
 	var campus = game.world.campus
 	var guide = game.guide
 	var here: Vector3 = game.player.position
-	var k := minf(area.size.x/562.,area.size.y/499.)
-	var offset := area.get_center()-Vector2(-42,-106)*k
+	var k := minf(area.size.x/622.,area.size.y/587.)
+	var offset := area.get_center()-Vector2(-31,-105)*k
 	var project := Transform2D(Vector2(k,0),Vector2(0,k),offset)
 	var border := project*PackedVector2Array(campus.OUTLINE)
 	draw_rect(area,Color("101a1b"))
@@ -305,12 +305,14 @@ func campus_plan(area: Rect2,large: bool) -> void:
 	for i in range(-300,225,50):
 		var x := offset.x+i*k
 		draw_line(Vector2(x,area.position.y),Vector2(x,area.end.y),Color(FOG,.06))
-	for i in range(-300,130,50):
+	for i in range(-350,170,50):
 		var y := offset.y+i*k
 		draw_line(Vector2(area.position.x,y),Vector2(area.end.x,y),Color(FOG,.06))
 	draw_colored_polygon(border,Color("203334"))
 	border.append(border[0])
 	draw_polyline(border,Color(TEAL,.56),1.7,true)
+	for road in campus.roads:
+		draw_polyline(project*road[0],Color("304647"),maxf(1.3,road[1]*k),true)
 	for shape in campus.shapes:
 		var poly: PackedVector2Array=project*shape[0]
 		var tone: Color={"park":Color("355949"),"roof":Color("445d61"),"building":Color("52676a")}[shape[1]]
@@ -325,15 +327,14 @@ func campus_plan(area: Rect2,large: bool) -> void:
 		draw_polyline(points,accent,2.5,true)
 		draw_circle(points[-1],7.,accent,false,2.,true)
 	if large:
-		for name_pos in [["A2",-36,11],["A3",-36,-12],["A4",36,11],["A5",36,-12],
-				["B1",0,-235],["B3",52,-221],["B5",93,-233],["E3",-227,-25],
-				["E4",-268,-7],["E6",-226,52],["E7",-171,39],["E10",-167,98],
-				["E13",-96,-2],["F2",102,-111],["F4",89,-179],["F5",119,-179],
-				["F6",102,-210],["F10",148,-80],["F11",169,-80],["F13",205,-83]]:
+		for name_pos in [["A2",-41,13],["A3",-41,-11],["A4",40,13],["A5",40,-11],
+				["B",5,-239],["E0",-234,80],["E3",-174,60],["Vòm",49,-55],
+				["Việt Đức",110,-66],["Maker",172,-79],["In",-231,-8],["Hàn",-266,12],
+				["Siêu thị",-104,15],["L",-247,147],["Tennis",-279,77]]:
 			var c: Vector2=project*Vector2(name_pos[1],name_pos[2])
 			center(name_pos[0],c.x,c.y+5,14,FOG,BOLD)
 	for i in campus.PLACES.size():
-		if not large and i in [3,5,9,10,13,16,17,18]:continue
+		if not large and i in [0,3,5,9,10,13,16,17,18]:continue
 		var place: Array=campus.PLACES[i]
 		var q: Vector2=project*place[3]
 		var active: bool = guide.pin==i or (large and selection==i+1)
@@ -355,6 +356,7 @@ func campus_plan(area: Rect2,large: bool) -> void:
 		line(x,y-4,x,y+4,TEAL,2.)
 		line(x+k*50,y-4,x+k*50,y+4,TEAL,2.)
 		txt("50 m",x+k*50+10,y+5,14,TEAL)
+		txt("© OpenStreetMap contributors · ODbL",x,y+32,13,FOG)
 
 func atlas() -> void:
 	var places = game.world.campus.PLACES
@@ -392,7 +394,7 @@ func location_name() -> String:
 	if absf(p.x)<68. and absf(p.z)<32. and absf(p.x)>20.:
 		if p.x<0.:return "GIẢNG ĐƯỜNG A2 – A3"
 		return "GIẢNG ĐƯỜNG A4 – A5"
-	if p.x>70. and p.z< -100.:return "KHU F  /  XƯỞNG THỰC HÀNH"
+	if p.x>78. and p.z< -125. and p.z> -254.:return "KHU F  /  XƯỞNG THỰC HÀNH"
 	if absf(p.x)<30. and p.z< -198. and p.z> -273.:return "KHU B  /  GIẢNG ĐƯỜNG"
 	var campus = game.world.campus
 	return campus.PLACES[campus.nearest(Vector2(p.x,p.z))][0].to_upper()

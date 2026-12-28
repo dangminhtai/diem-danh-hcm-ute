@@ -1,9 +1,12 @@
 ĐIỂM DANH  ·  HCM-UTE  ·  CA TRỰC ĐÊM
-Windows x64 · Android ARM64 / Photorealistic / 1.1.0
+Windows x64 · Android ARM64 / Photorealistic / 1.1.1
 
 Cốt truyện, nhân vật, sự kiện và cách sắp xếp phòng trong trò chơi là hư cấu.
 Trò chơi độc lập sử dụng bộ mô hình HCM_UTE.glb do chủ dự án cung cấp.
-Tham khảo nguồn của bản mô hình gốc trong NGUON.md ở thư mục dự án.
+Mặt bằng tham chiếu © OpenStreetMap contributors, ODbL 1.0.
+https://www.openstreetmap.org/copyright
+Dữ liệu đối chiếu và giới hạn mô hình nằm trong Source/field/README.md.
+Các hình ảnh thực địa chỉ dùng khi dựng hình. Xem NGUON.md về mô hình gốc.
 
 Godot Engine 4.8. MIT License. https://godotengine.org/license/
 Thông báo bản quyền và giấy phép trong Credits/Godot-LICENSE.txt và Credits/Godot-COPYRIGHT.txt.

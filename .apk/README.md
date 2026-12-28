@@ -1,10 +1,10 @@
 # Điểm Danh · Android ARM64
 
-Bản **v1.1.0** cho điện thoại ARM64, chơi ngoại tuyến ở màn hình ngang. Dự án dùng chung [mã nguồn Godot](../Photorealistic/Game) với Windows. Phiên bản này có 20 điểm chọn trên bản đồ và 13 cuộc chạm trán ngoài trời trong ca trực.
+Bản **v1.1.1** cho điện thoại ARM64, chơi ngoại tuyến ở màn hình ngang. Dự án dùng chung [mã nguồn Godot](../Photorealistic/Game) với Windows. Phiên bản này có 20 điểm chọn trên bản đồ và 13 cuộc chạm trán ngoài trời trong ca trực.
 
 ## Tải về điện thoại
 
-Cài [DiemDanh-v1.1.0-Android-arm64.apk](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.1.0/DiemDanh-v1.1.0-Android-arm64.apk) từ [GitHub Releases](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.1.0). Mở **Điểm Danh 1.1**. Mã gói riêng cho phép cài song song với các bản Preview. Mỗi ứng dụng giữ tiến độ riêng. Gỡ ứng dụng sẽ xóa tiến độ cục bộ.
+Cài [DiemDanh-v1.1.1-Android-arm64.apk](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.1.1/DiemDanh-v1.1.1-Android-arm64.apk) từ [GitHub Releases](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.1.1). Mở **Điểm Danh 1.1.1**. Mã gói riêng cho phép cài song song với v1.1.0 và các bản Preview. Mỗi ứng dụng giữ tiến độ riêng. Gỡ ứng dụng sẽ xóa tiến độ cục bộ.
 
 Menu dùng ảnh hành lang trong kho, không dựng tầng A11 khi khởi động. Sau khi chọn ca, màn hình hiển thị bước đang chạy và số giây đã qua. Android dùng OpenGL ES 3 và nạp lần lượt từng mô hình, cập nhật màn hình giữa các lần nạp. Bản này giới hạn cạnh dài của các ảnh vật liệu và đạo cụ ở 512 px để giảm bộ nhớ. Nút **Cao** tăng độ phân giải khung hình và hiệu ứng, không khôi phục chi tiết của ảnh gốc.
 

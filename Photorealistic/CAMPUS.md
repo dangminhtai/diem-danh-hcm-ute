@@ -1,5 +1,11 @@
 # Điểm Danh · Khuôn viên sau 02:17
 
+> **v1.1.1** · [Nguồn, sai khác và cảnh Blender](../Source/field/README.md). Bản này đặt cổng E ở Võ Văn Ngân, cổng F, Kỹ Xưởng và B ở Lê Văn Chí. Trong game, chọn Ca trực mới và nhấn M ngoài trời để xem sơ đồ. Chỉ cổng A mở trong ca đêm.
+
+## Bản phát hành v1.1.0
+
+Các ảnh chụp, tuyến gợi ý và hướng dẫn biên dịch bên dưới mô tả bản phát hành v1.1.0 tại tag cùng tên.
+
 **Trường Đại học Công nghệ Kỹ thuật TP. Hồ Chí Minh** · Cơ sở chính, 01 Võ Văn Ngân.
 
 ![Sơ đồ từ bản chạy Godot](QA/campus/Grounds_Map.png)

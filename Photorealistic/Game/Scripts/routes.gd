@@ -10,9 +10,9 @@ var has_door := true
 
 func prepare(level, clearance: float = .264) -> void:
 	outside = level.outdoor
-	origin = Vector2(-308,-342) if outside else Vector2(-12,-22)
+	origin = Vector2(-308,-380) if outside else Vector2(-12,-22)
 	step = .5 if outside else .19
-	extent = Vector2i(1065,943) if outside else Vector2i(127,233)
+	extent = Vector2i(1130,1110) if outside else Vector2i(127,233)
 	barriers = level.solids
 	# The exterior has no changing doors. Share a single immutable grid, using
 	# the larger clearance of the player and the pursuer.

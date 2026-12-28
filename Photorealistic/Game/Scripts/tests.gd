@@ -114,9 +114,9 @@ func review() -> void:
 	g.back_out()
 	g.new_game()
 	await frame(3)
-	place(Vector3(-30.64,.073,123.57),Vector3(-28.21,3.22,110.8))
+	place(Vector3(-30.64,.073,139.57),Vector3(-28.21,3.22,126.8))
 	await shot("04_Entrance",35)
-	place(Vector3(-22.42,.009,106.287),g.world.interact.guard.p)
+	place(Vector3(-22.42,.009,122.287),g.world.interact.guard.p)
 	await shot("05_Guard")
 	key(KEY_E)
 	check(g.stage==1 and g.mode=="note","guard interaction")
@@ -278,8 +278,8 @@ func route() -> void:
 	g.new_game()
 	await frame(3)
 	check(g.mode=="play" and g.stage==0,"new game at campus")
-	if not await walk(Vector2(-30.63,107.23)):return
-	if not await approach("guard",Vector2(-22.311,106.101)):return
+	if not await walk(Vector2(-30.63,123.23)):return
+	if not await approach("guard",Vector2(-22.311,122.101)):return
 	check(g.stage==1 and g.mode=="note","card registered")
 	key(KEY_E)
 	if not await walk(Vector2(-.211,95.33),true):return
@@ -308,9 +308,13 @@ func route() -> void:
 				if not await approach("hide_-5",Vector2(-.494,-4.961),true):return
 			if not check(g.player.hidden,"break line of sight inside a locker"):return
 			g.simulation_active=true
-			for j in range(1540):
+			# After 105, wait until the pursuer actually passes the far end of
+			# the hall. Distance alone can also mean it is approaching from 107.
+			for j in range(2600):
 				await get_tree().physics_frame
-				if j>632 and g.enemy.distance>7.4 and g.player.charge>=.999:break
+				if j<=632 or g.enemy.distance<=7.4 or g.player.charge<.999:continue
+				if info[0]=="evidence105" and g.enemy.position.z<12.:continue
+				break
 			print("QA: hiding ends, hunter ",g.enemy.position," state ",g.enemy.state," charge ",g.player.charge)
 			key(KEY_E)
 			g.simulation_active=false
@@ -332,8 +336,8 @@ func route() -> void:
 	if not await wait_for("play"):return
 	check(g.stage==8,"return to campus")
 	if not await walk(Vector2(.041,96.981),true):return
-	if not await walk(Vector2(-30.71,105.761),true):return
-	if not await walk(Vector2(-30.71,114.362),true):return
+	if not await walk(Vector2(-30.71,121.761),true):return
+	if not await walk(Vector2(-30.71,130.362),true):return
 	check(g.mode=="ending" and g.ending=="returned","escaped on foot with all evidence")
 	print("QA: route simulation ",move_count," movement ticks, ",chase_ticks," close pursuit ticks, ",stun_count," flashes hit, ",caught_count," captures")
 
@@ -394,7 +398,7 @@ func systems() -> void:
 	g.save_progress()
 	g.start_from_save()
 	await frame(3)
-	place(Vector3(-30.622,.01,112.42),g.world.interact.exit.p)
+	place(Vector3(-30.622,.01,128.42),g.world.interact.exit.p)
 	key(KEY_E)
 	check(g.ending=="absent" and g.mode=="ending","ending absent")
 	g.to_menu()
@@ -449,7 +453,7 @@ func benchmark() -> void:
 		g.apply_options()
 		g.new_game()
 		await frame(3)
-		await measure("gate",Vector3(-30.64,.073,123.57),Vector3(-28.21,3.22,110.8))
+		await measure("gate",Vector3(-30.64,.073,139.57),Vector3(-28.21,3.22,126.8))
 		await measure("yard",Vector3(-1.72,.036,58.3),Vector3(-.18,7.08,21.1))
 		g.stage=2
 		g.save_progress()
@@ -469,7 +473,7 @@ func soundcheck() -> void:
 	await get_tree().create_timer(1.0).timeout
 	g.new_game()
 	await frame(3)
-	place(Vector3(-22.42,.009,106.287),g.world.interact.guard.p)
+	place(Vector3(-22.42,.009,122.287),g.world.interact.guard.p)
 	g.simulation_active=true
 	g.qa_vector=Vector2(0,-1)
 	await get_tree().create_timer(1.1).timeout
@@ -519,9 +523,9 @@ func graphics() -> void:
 	g.new_game()
 	await frame(4)
 	g.interface.hide()
-	place(Vector3(-30.64,.073,123.57),Vector3(-28.21,3.22,110.8))
+	place(Vector3(-30.64,.073,139.57),Vector3(-28.21,3.22,126.8))
 	await shot("B_Main_gate",31)
-	place(Vector3(-22.663,.019,106.42),g.world.interact.guard.p)
+	place(Vector3(-22.663,.019,122.42),g.world.interact.guard.p)
 	await shot("C_Desk",19)
 	key(KEY_E)
 	check(not g.world.props.card.visible,"campus card removed")
@@ -612,8 +616,8 @@ func navigation() -> void:
 	g.new_game()
 	await frame(3)
 	var gate:Vector3=g.guide.destination(g.world,0,{},g.player.position)
-	check(gate.z<111. and absf(gate.x+30.6)<1.,"guide uses open bay through gate")
-	var turn:Vector3=g.guide.destination(g.world,1,{},Vector3(-22.,0.,106.1))
+	check(gate.z<127. and absf(gate.x+30.6)<1.,"guide uses open bay through gate")
+	var turn:Vector3=g.guide.destination(g.world,1,{},Vector3(-22.,0.,122.1))
 	check(absf(turn.x)<1. and turn.z>91.,"guide points around fence")
 	g.stage=2
 	g.save_progress()
@@ -704,7 +708,7 @@ func controls() -> void:
 	g.qa_low=false
 	g.qa_fast=false
 	g.qa_vector=Vector2.ZERO
-	place(Vector3(-22.42,.009,106.287),g.world.interact.guard.p)
+	place(Vector3(-22.42,.009,122.287),g.world.interact.guard.p)
 	e.button_index=MOUSE_BUTTON_LEFT
 	g.input_delay=.0
 	g._input(e)
@@ -798,7 +802,7 @@ func sample() -> void:
 		await get_tree().process_frame
 	g.simulation_active=false
 	g.qa_vector=Vector2.ZERO
-	place(Vector3(-22.829,.014,106.108),g.world.interact.guard.p+Vector3(.0,.36,.01))
+	place(Vector3(-22.829,.014,122.108),g.world.interact.guard.p+Vector3(.0,.36,.01))
 	for i in range(41):
 		g.player.aim(Vector2(.14,2.15))
 		g.player.visual(1./30.,0.,true)
@@ -885,7 +889,7 @@ func grounds() -> void:
 		check(not route.is_empty() and route[-1].distance_to(pos)<.41 and not nav.grid.is_point_solid(nav.index(at)),"gate to "+place_info[0])
 		var back: PackedVector2Array=nav.path(at,Vector3(0,.01,31))
 		check(not back.is_empty() and back[-1].distance_to(Vector2(0,31))<.41,"return to A1 from "+place_info[0])
-	for dest in [Vector3(-210,0,114),Vector3(226,0,-13),Vector3(-100,0,-60),Vector3(0,0,-342)]:
+	for dest in [Vector3(-198,0,164),Vector3(241,0,-28),Vector3(-100,0,-60),Vector3(101,0,-314),Vector3(130,0,-279)]:
 		check(nav.path(origin,dest).is_empty(),"perimeter closed at "+str(dest))
 	key(KEY_M)
 	check(g.mode=="atlas","map shortcut")
@@ -907,15 +911,21 @@ func grounds() -> void:
 	if render:
 		g.interface.hide()
 		for view in [
-			["E14",Vector3(-94,.03,-22),Vector3(-96,1.8,-38)],
-			["Library",Vector3(0,.03,-149),Vector3(0,2.2,-166)],
-			["Gate",Vector3(-30.64,.03,123.57),Vector3(-28,4,110)],
-			["F1",Vector3(100,.03,-30),Vector3(101,6,-57)],
-			["G1",Vector3(100,.03,56),Vector3(106,2,-4)],
-			["Bikes",Vector3(144,.03,45),Vector3(157,1.6,45)],
-			["E9",Vector3(-133,.03,85),Vector3(-133,3,64)],
-			["E1",Vector3(-161,.03,-12),Vector3(-161,5,-31)],
-			["Court",Vector3(-64,.03,34),Vector3(-2,5,20)]]:
+			["Canteen",Vector3(-100,.07,-13),Vector3(-102,1.95,-33)],
+			["Library",Vector3(8,.04,-146),Vector3(3,3.05,-167)],
+			["Gate",Vector3(-30.64,.03,139.57),Vector3(-28,4,126)],
+			["F1",Vector3(78,.03,-85),Vector3(99,8,-99)],
+			["G1",Vector3(113,.03,55),Vector3(112,3,-33)],
+			["Bikes",Vector3(166,.03,47),Vector3(162,1.6,33)],
+			["Round",Vector3(-140,.03,123),Vector3(-140,3,106)],
+			["E1",Vector3(-166,.03,8),Vector3(-166,5,-15)],
+			["Atrium",Vector3(-22,.08,.63),Vector3(-55,3.05,.63)],
+			["Court",Vector3(-56,.03,49),Vector3(-2,8,19)],
+			["GateB",Vector3(78,.03,-313),Vector3(92,1.88,-313)],
+			["GateE",Vector3(-199,.03,142),Vector3(-198,2,158)],
+			["Study",Vector3(-49,.05,-175),Vector3(-42,2.21,-191)],
+			["BlockB",Vector3(4,.04,-209),Vector3(2,3,-230)],
+			["Tower",Vector3(0,.16,66),Vector3(0,18,14)]]:
 			g.enemy.visible=false
 			campus.haunting.reset()
 			place(view[1],view[2])
@@ -925,7 +935,7 @@ func grounds() -> void:
 			await shot("Grounds_"+view[0],3)
 		return
 	# Cross both former invisible walls on foot and keep the checkpoint untouched.
-	for target in [Vector2(-30.6,105),Vector2(-65,95),Vector2(-85,56),Vector2(-96,-26),Vector2(-68,-28),Vector2(0,-39),Vector2(0,-130),Vector2(0,-163),Vector2(64,-186),Vector2(101,-44),Vector2(106,37),Vector2(0,31)]:
+	for target in [Vector2(-30.6,120),Vector2(-65,95),Vector2(-85,56),Vector2(-100,-13),Vector2(-65,1),Vector2(-40,1),Vector2(-68,-28),Vector2(3,-39),Vector2(4,-132),Vector2(7,-158),Vector2(64,-186),Vector2(112,-87),Vector2(119,38),Vector2(0,31)]:
 		if not await walk(target,true):return
 		check(g.player.is_on_floor() and g.stage==0,"walk to "+str(target))
 	check(g.profile.checkpoint.stage==0 and not g.enemy.awake,"exploration preserves checkpoint and story")
@@ -935,8 +945,9 @@ func grounds() -> void:
 		campus.haunting.reset()
 		g.enemy.visible=false
 		var from: Vector3=scene[0]+Vector3(0,0,6)
-		if keyname in ["corridor","lab"]:from=scene[0]+Vector3(4,0,0)
-		if keyname=="carpark":from=scene[0]-Vector3(6,0,0)
+		if keyname in ["corridor","lab"]:from=scene[0]-Vector3(4,0,0)
+		if keyname=="carpark":from=scene[0]+Vector3(0,0,6)
+		if keyname in ["east","workshop"]:from=scene[0]+Vector3(6,0,0)
 		if keyname=="west":from=scene[0]+Vector3(0,0,2)
 		place(from,scene[0]+Vector3.UP)
 		campus.haunting.tick(g,.01)

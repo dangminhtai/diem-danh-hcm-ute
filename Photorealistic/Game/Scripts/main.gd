@@ -316,8 +316,8 @@ func start_from_save() -> void:
 	stress = 0.
 	install_level(stage<2 or stage==8)
 	var spawns := [
-		[Vector3(-30.64,.073,123.57),-.042,.096],
-		[Vector3(-22.16,.074,105.272),-.79,.009],
+		[Vector3(-30.64,.073,139.57),-.042,.096],
+		[Vector3(-22.16,.074,121.272),-.79,.009],
 		[Vector3(.103,.059,19.457),.169,-.034],
 		[Vector3(.017,.05,16.92),-.219,-.018],
 		[Vector3(.09,.062,14.067),-.039,-.03],
@@ -445,8 +445,8 @@ func conclude(key: String) -> void:
 	menu_eye.current = true
 	menu_eye.fov = 58.
 	if world.outdoor:
-		menu_eye.position = Vector3(-33.8,1.901,124.91)
-		menu_eye.look_at(Vector3(-32.71,3.152,111))
+		menu_eye.position = Vector3(-33.8,1.901,140.91)
+		menu_eye.look_at(Vector3(-32.71,3.152,127))
 	else:
 		menu_eye.position = Vector3(-6.677,1.536,-15.32)
 		menu_eye.look_at(Vector3(-7.862,1.488,-17.568))
@@ -858,8 +858,8 @@ func direct_events() -> void:
 		notify("Đã đến "+world.campus.PLACES[guide.pin][0],2.4)
 		guide.select_place(-1)
 	if stage==0:
-		if p.z<109.31 and once("gate"):
-			audio.located("static",Vector3(-20.94,1.3,106),-4.6,.942,17.)
+		if p.z<125.31 and once("gate"):
+			audio.located("static",Vector3(-20.94,1.3,122),-4.6,.942,17.)
 			narrate("Chiếc đài trong chốt bảo vệ vẫn mở.",3.14)
 		if progress_clock>8.2 and once("hint"):narrate("Nhấn TAB để xem sơ đồ và gợi ý.",3.84)
 	if stage==1 and absf(p.x)<14. and p.z>20.:
@@ -900,7 +900,7 @@ func direct_events() -> void:
 			world.blackout = .48
 			audio.warning(enemy.position+Vector3.UP)
 		if p.z>85. and absf(p.x)<14. and once("gate2"):narrate("Rẽ phải về phía cổng có đèn đỏ!",4.77)
-		if p.z>=113.43 and p.x> -37.11 and p.x< -20.8:
+		if p.z>=129.43 and p.x> -37.11 and p.x< -20.8:
 			conclude("returned" if restored else "absent")
 	if progress_clock>44 and stage<7 and once("help"+str(stage)+str(tapes.size())):
 		narrate("Mở sổ tay bằng TAB để xem gợi ý.",3.77)

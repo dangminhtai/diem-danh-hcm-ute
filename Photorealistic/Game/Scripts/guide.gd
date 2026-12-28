@@ -48,14 +48,14 @@ func outside_direction(level,stage: int,at: Vector3) -> Vector3:
 		goal=finish
 	else:
 		# Preserve the illuminated route for the original gate and A1 sequence.
-		if stage==0 and at.z>111.73:return Vector3(-30.55,1.46,108.11)
+		if stage==0 and at.z>127.73 and absf(at.x+28.)<9.:return Vector3(-30.55,1.46,124.11)
 		if stage==0 and at.distance_to(goal)<9. and level.clear_between(at+Vector3.UP*1.3,goal):return goal
-		if stage==1 and at.z>93.25 and absf(at.x)>5.1 and absf(at.x+22)<4. and at.z<109.:
+		if stage==1 and at.z>93.25 and absf(at.x)>5.1 and absf(at.x+22)<4. and at.z<125.:
 			return Vector3(.07,1.33,95.44)
 		if stage==1 and absf(at.x)<5.1 and at.z>=20. and at.z<=95.5:return goal
 		if stage==8 and at.z>=20. and at.z<93.6 and absf(at.x)<5.1:
 			return Vector3(-.38,1.38,97.11)
-		if stage==8 and at.z>=106. and absf(at.x+30.64)<2.1:return goal
+		if stage==8 and at.z>=122. and absf(at.x+30.64)<2.1:return goal
 	var route := route_from(at,finish)
 	if route.size()<3:return goal
 	# Keep the pointer on this side of walls even on a long cross-campus trip.

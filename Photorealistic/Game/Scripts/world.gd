@@ -368,7 +368,7 @@ func sync(stage: int,tapes: Dictionary,immediate: bool=false) -> void:
 	for screen in terminals:
 		screen.text="> CÓ MẶT" if tapes.has("tape103") else ("> DÒNG 42" if powered else "> 02:17")
 		screen.modulate=paint.color("signal" if tapes.has("tape103") else "mint")
-	if immediate and wheelchair:
+	if immediate and wheelchair and not outdoor:
 		roll_time=-1.
 		wheelchair.position=Vector3(1.38,.001,-18.53) if stage>=5 else Vector3(4.326,.001,-17.4)
 		wheelchair.rotation.y=-1.95 if stage>=5 else -PI*.5
@@ -400,6 +400,9 @@ func tick(dt: float,eye: Vector3) -> void:
 	var pulse := .632+.368*sin(time*3.8)
 	for row in fixtures:
 		var bulb: Light3D = row[0]
+		if outdoor:
+			bulb.visible=bulb.position.distance_squared_to(eye)<4900.
+			if not bulb.visible:continue
 		var amount: float = row[1]
 		var phase: float = row[5]
 		if row[2]=="cabin":

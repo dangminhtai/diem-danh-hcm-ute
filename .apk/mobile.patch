@@ -7,7 +7,7 @@
 +config/quit_on_go_back=false
 +run/max_fps=60
  config/description="Một ca trực đêm tại HCM-UTE"
- config/version="1.1.0"
+ config/version="1.1.1"
  run/main_scene="res://Main.tscn"
 -config/features=PackedStringArray("4.8", "Forward Plus")
 +config/features=PackedStringArray("4.8", "GL Compatibility")
@@ -265,8 +265,8 @@
 -	install_level(stage<2 or stage==8)
 +	if not await install_level(stage<2 or stage==8):return
  	var spawns := [
- 		[Vector3(-30.64,.073,123.57),-.042,.096],
- 		[Vector3(-22.16,.074,105.272),-.79,.009],
+ 		[Vector3(-30.64,.073,139.57),-.042,.096],
+ 		[Vector3(-22.16,.074,121.272),-.79,.009],
 @@ -353,11 +350,12 @@
  	hidden_at = ""
  	narration_time = .0
@@ -329,8 +329,8 @@
  		if ride.time>.49 and event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_E,KEY_ESCAPE,KEY_ENTER,KEY_SPACE]:
  			ride.skip=true
 @@ -861,7 +871,7 @@
- 		if p.z<109.31 and once("gate"):
- 			audio.located("static",Vector3(-20.94,1.3,106),-4.6,.942,17.)
+ 		if p.z<125.31 and once("gate"):
+ 			audio.located("static",Vector3(-20.94,1.3,122),-4.6,.942,17.)
  			narrate("Chiếc đài trong chốt bảo vệ vẫn mở.",3.14)
 -		if progress_clock>8.2 and once("hint"):narrate("Nhấn TAB để xem sơ đồ và gợi ý.",3.84)
 +		if progress_clock>8.2 and once("hint"):narrate("Chạm Sổ tay để xem sơ đồ và gợi ý.",3.84)
@@ -338,7 +338,7 @@
  		if p.z<86. and once("figure"):
  			enemy.apparate(Vector3(.381,.16,64.96),p,5.5)
 @@ -903,7 +913,7 @@
- 		if p.z>=113.43 and p.x> -37.11 and p.x< -20.8:
+ 		if p.z>=129.43 and p.x> -37.11 and p.x< -20.8:
  			conclude("returned" if restored else "absent")
  	if progress_clock>44 and stage<7 and once("help"+str(stage)+str(tapes.size())):
 -		narrate("Mở sổ tay bằng TAB để xem gợi ý.",3.77)
@@ -775,7 +775,7 @@
 -	g.new_game()
 +	await g.new_game()
  	await frame(3)
- 	place(Vector3(-30.64,.073,123.57),Vector3(-28.21,3.22,110.8))
+ 	place(Vector3(-30.64,.073,139.57),Vector3(-28.21,3.22,126.8))
  	await shot("04_Entrance",35)
 @@ -127,7 +127,7 @@
  	key(KEY_TAB)
@@ -807,7 +807,7 @@
 +	await g.new_game()
  	await frame(3)
  	check(g.mode=="play" and g.stage==0,"new game at campus")
- 	if not await walk(Vector2(-30.63,107.23)):return
+ 	if not await walk(Vector2(-30.63,123.23)):return
 @@ -338,10 +340,10 @@
  	print("QA: route simulation ",move_count," movement ticks, ",chase_ticks," close pursuit ticks, ",stun_count," flashes hit, ",caught_count," captures")
  
@@ -841,7 +841,7 @@
 -	g.start_from_save()
 +	await g.start_from_save()
  	await frame(3)
- 	place(Vector3(-30.622,.01,112.42),g.world.interact.exit.p)
+ 	place(Vector3(-30.622,.01,128.42),g.world.interact.exit.p)
  	key(KEY_E)
  	check(g.ending=="absent" and g.mode=="ending","ending absent")
  	g.to_menu()
@@ -857,7 +857,7 @@
 -		g.new_game()
 +		await g.new_game()
  		await frame(3)
- 		await measure("gate",Vector3(-30.64,.073,123.57),Vector3(-28.21,3.22,110.8))
+ 		await measure("gate",Vector3(-30.64,.073,139.57),Vector3(-28.21,3.22,126.8))
  		await measure("yard",Vector3(-1.72,.036,58.3),Vector3(-.18,7.08,21.1))
  		g.stage=2
  		g.save_progress()
@@ -873,7 +873,7 @@
 -	g.new_game()
 +	await g.new_game()
  	await frame(3)
- 	place(Vector3(-22.42,.009,106.287),g.world.interact.guard.p)
+ 	place(Vector3(-22.42,.009,122.287),g.world.interact.guard.p)
  	g.simulation_active=true
 @@ -480,7 +482,7 @@
  	g.simulation_active=false
@@ -892,7 +892,7 @@
 +	await g.new_game()
  	await frame(4)
  	g.interface.hide()
- 	place(Vector3(-30.64,.073,123.57),Vector3(-28.21,3.22,110.8))
+ 	place(Vector3(-30.64,.073,139.57),Vector3(-28.21,3.22,126.8))
 @@ -534,7 +536,7 @@
  	await shot("F_Steps",19)
  	g.stage=2
@@ -910,7 +910,7 @@
 +	await g.new_game()
  	await frame(3)
  	var gate:Vector3=g.guide.destination(g.world,0,{},g.player.position)
- 	check(gate.z<111. and absf(gate.x+30.6)<1.,"guide uses open bay through gate")
+ 	check(gate.z<127. and absf(gate.x+30.6)<1.,"guide uses open bay through gate")
 @@ -617,7 +619,7 @@
  	check(absf(turn.x)<1. and turn.z>91.,"guide points around fence")
  	g.stage=2

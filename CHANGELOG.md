@@ -1,5 +1,11 @@
 # Nhật ký phát hành
 
+## [1.1.1](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.1.1) · Hiệu chỉnh khuôn viên
+
+- Chỉnh cổng E ở Võ Văn Ngân, cổng B, F và Kỹ Xưởng phía Lê Văn Chí. Cập nhật các dãy nhà, sân có mái và đường đi theo ảnh tham chiếu.
+- Đồng bộ va chạm, mưa và chỉ dẫn với mặt bằng mới. Giữ nguyên cốt truyện, 20 điểm đến và 13 sự kiện ngoài trời.
+- Khuôn viên được tái hiện cho game kinh dị. Vị trí và kích thước vẫn có sai lệch so với thực địa.
+
 ## [1.1.0](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.1.0) · Khuôn viên sau 02:17
 
 - Mở rộng khuôn viên ngoài trời với 20 điểm dẫn đường và 13 cuộc chạm trán. Các mốc truyện chính và ba kết thúc giữ nguyên.

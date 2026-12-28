@@ -62,14 +62,15 @@ run_game --export-release Android "$apk"
 # Godot writes Vulkan uses-feature flags as strings. Legacy aapt badging expects
 # integers there. Read the binary manifest with aapt2 and verify the actual ABI files.
 "$(dirname "$tools")/aapt2" dump xmltree "$apk" --file AndroidManifest.xml > "$work/manifest"
-grep -F 'package="com.dangminhtai.diemdanh.campus110"' "$work/manifest"
-grep -F 'android:versionName' "$work/manifest" | grep -F '"1.1.0"'
+grep -F 'package="com.dangminhtai.diemdanh.campus111"' "$work/manifest"
+grep -F 'android:versionName' "$work/manifest" | grep -F '"1.1.1"'
 grep -E 'minSdkVersion|targetSdkVersion|android.hardware.vulkan|android:required' "$work/manifest"
 unzip -Z1 "$apk" > "$work/entries"
 grep -Fx 'lib/arm64-v8a/libgodot_android.so' "$work/entries"
 test "$(awk -F/ '/^lib\// { print $2 }' "$work/entries" | sort -u)" = arm64-v8a
 grep -F 'assets/project.binary' "$work/entries"
 grep -F 'assets/Models/Campus.json' "$work/entries"
+grep -F 'assets/Models/Grounds.json' "$work/entries"
 grep -F 'assets/Models/Grounds.glb' "$work/entries"
 grep -F 'assets/Scripts/haunting.gd' "$work/entries"
 grep -F 'assets/Models/A11.json' "$work/entries"

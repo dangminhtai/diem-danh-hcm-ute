@@ -170,5 +170,6 @@ func sign(parent: Node3D,d: Array) -> Label3D:
 	label.position = Vector3(d[1],d[2],d[3])
 	label.rotation = Vector3(d[7],d[6],0)
 	label.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
+	if night_out:label.visibility_range_end=59.
 	parent.add_child(label)
 	return label

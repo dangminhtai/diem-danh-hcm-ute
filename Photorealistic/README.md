@@ -1,6 +1,6 @@
 # Điểm Danh
 
-**v1.1.0** · [Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.1.0/DiemDanh.exe) · [Android ARM64 · APK](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.1.0/DiemDanh-v1.1.0-Android-arm64.apk) · [Mở mã nguồn và build](BUILD.md) · [Video v1.0.0](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.0/DiemDanh-v1.0.0-Gameplay.mp4)
+**v1.1.1** · [Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.1.1/DiemDanh.exe) · [Android ARM64 · APK](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.1.1/DiemDanh-v1.1.1-Android-arm64.apk) · [Mở mã nguồn và build](BUILD.md) · [Video v1.0.0](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.0/DiemDanh-v1.0.0-Gameplay.mp4)
 
 02:17. Cổng trường vẫn mở, đài ở chốt bảo vệ vẫn rè. Trong sổ của một lớp có 41 sinh viên, ai đó vừa viết thêm dòng thứ 42.
 
@@ -10,7 +10,7 @@ Trước khi quẹt thẻ ở A1, nhấn **M** hoặc chạm **Bản đồ** đ�
 
 ## Chơi trên Windows
 
-1. Mở **DiemDanh.exe** vừa tải. Với [bản ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.1.0/DiemDanh-v1.1.0-Windows-x64.zip), giải nén trước khi mở. Nếu tự dựng từ mã nguồn, tệp nằm trong `Photorealistic\Build`. Game chơi ngoại tuyến, không cần cài Godot, Python hay tải thêm dữ liệu.
+1. Mở **DiemDanh.exe** vừa tải. Với [bản ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.1.1/DiemDanh-v1.1.1-Windows-x64.zip), giải nén trước khi mở. Nếu tự dựng từ mã nguồn, tệp nằm trong `Photorealistic\Build`. Game chơi ngoại tuyến, không cần cài Godot, Python hay tải thêm dữ liệu.
 2. Chọn **Ca trực mới**. Lượt đầu có thể cần thêm thời gian để tạo bộ nhớ đệm đồ họa.
 3. Đi qua lối rộng dưới cổng, rẽ phải, tìm chiếc đài trên bàn có đèn vàng. Nhìn vào bàn và nhấn **E** để lấy thẻ. Mở **Tab** khi cần xem đường.
 
@@ -64,4 +64,4 @@ Bản **Photorealistic** giữ kiến trúc nhận diện của [bộ mô hình 
 
 Mã chạy bằng [Godot Engine](https://godotengine.org/license/). Vật liệu và đạo cụ bổ sung sử dụng [tài nguyên CC0 của Poly Haven](https://polyhaven.com/license). Danh mục từng tài nguyên nằm trong [ghi công](Game/Credits/DiemDanh.txt), cùng [giấy phép Godot](Game/Credits/Godot-LICENSE.txt) và [thông báo bên thứ ba](Game/Credits/Godot-COPYRIGHT.txt). Âm nhạc, môi trường và hiệu ứng gốc được tạo bằng Sound, biên tập và phối cùng âm thanh tổng hợp. Các đoạn băng có tiếng động và giọng méo, phần lời kể được thể hiện bằng văn bản.
 
-Bản Windows x64 chưa ký chứng thư phát hành. Đối chiếu mã SHA-256 của phiên bản 1.1.0 với [SHA256SUMS.txt](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.1.0/SHA256SUMS.txt). Xem [báo cáo thử nghiệm phiên bản 1.0.0](QA/report.md) để biết cấu hình đã chạy bản trước.
+Bản Windows x64 chưa ký chứng thư phát hành. Đối chiếu mã SHA-256 của phiên bản 1.1.1 với [SHA256SUMS.txt](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.1.1/SHA256SUMS.txt). Xem [báo cáo thử nghiệm phiên bản 1.0.0](QA/report.md) để biết cấu hình đã chạy bản trước.

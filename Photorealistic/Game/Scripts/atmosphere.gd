@@ -118,6 +118,25 @@ func add_rain(center: Vector3, width: float, depth: float, count: int) -> void:
 	add_child(drops)
 	rain.append(drops)
 
+# Rasterize the roof footprints once. Both the map and rain use the compiled
+# geometry. The outdoor shelters are axis-aligned in the A1 coordinate frame.
+func install_roofs(roofs: Array) -> void:
+	var mask := Image.create(1152,1152,false,Image.FORMAT_R8)
+	mask.fill(Color.BLACK)
+	var fixed := [Rect2(-8,20,16,7.5),Rect2(-37,124.75,16,4.5),Rect2(-20,120,4,4),
+		Rect2(-172,-14,12,8),Rect2(-6,-47,19,6),Rect2(66,-327,18,12)]
+	for points in roofs:
+		var bounds := Rect2(points[0][0],points[0][1],0,0)
+		for p in points:bounds=bounds.expand(Vector2(p[0],p[1]))
+		fixed.append(bounds)
+	for area in fixed:
+		var origin := Vector2i(((area.position+Vector2(310,380))*2.).floor())
+		var size := Vector2i((area.size*2.).ceil())
+		mask.fill_rect(Rect2i(origin,size),Color.WHITE)
+	var tex := ImageTexture.create_from_image(mask)
+	for drops in rain:
+		drops.multimesh.mesh.material.set_shader_parameter("roofs",tex)
+
 func tick(dt: float, eye: Vector3) -> void:
 	# The shader wraps drops every 23 m. Keep the CPU bounds in the same tile.
 	if outdoor and not rain.is_empty():

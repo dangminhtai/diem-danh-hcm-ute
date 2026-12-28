@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>if(location.pathname.endsWith("/Source/field/review.html")){const b=document.createElement("base");b.href="../../Rebuilt/";document.head.append(b)}</script>
+<title>Đối chiếu khuôn viên · Điểm Danh</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e1416;color:#f5f1e8;font:16px/1.55 "Segoe UI",sans-serif}main{width:min(1240px,91%);margin:0 auto 90px}nav,header,footer{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+nav{padding:22px 0;border-bottom:1px solid #354143}a{color:#9bd4c9;text-decoration-thickness:1px;text-underline-offset:4px}nav b,small{font:600 13px/1.4 Consolas,monospace;letter-spacing:2px;color:#efbb78}
+h1,h2{font:350 clamp(31px,4.1vw,58px)/1.2 "Segoe UI",sans-serif;letter-spacing:-.028em;margin:28px 0 12px}
+h2{font-size:32px;margin-top:40px}header p{max-width:448px}p{color:#bac6c5;margin:10px 0 20px}figure{margin:0;position:relative}figure img{display:block;width:100%}
+#compare{position:relative;width:100%;aspect-ratio:1920/1279;--split:49%;cursor:ew-resize;max-height:72vh;overflow:hidden}
+#compare img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cut{clip-path:inset(0 0 0 var(--split))}
+#track{position:absolute;top:0;bottom:0;left:var(--split);width:2px;background:#ffdf99;pointer-events:none}
+#track:after{content:"↔";padding:3px 10px;font-size:22px;background:#ffdf99;color:#0f1517;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:24px}
+#split{margin:0;opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:ew-resize}
+#compare:focus-within{outline:2px solid #9bd4c9}span{position:absolute;top:16px;left:16px;background:#0a1417de;padding:6px 12px;color:#fff;font-size:14px}
+#right{left:auto;right:16px}section{border-top:1px solid #354143;margin-top:38px}footer{padding:12px 0;gap:10px;color:#a4b1af;font-size:14px}
+button{background:transparent;border:1px solid #475658;color:#c6d0ce;cursor:pointer;font:inherit;padding:8px 15px;border-radius:3px}button[aria-pressed=true],button:hover{color:#142321;background:#a2dbcd}#tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:center}.row img{width:100%;display:block;object-fit:contain}#locations{grid-template-columns:1fr 1.7778fr}#sources{display:grid;grid-template-columns:1fr 1fr;gap:30px}li{padding:6px 0;color:#bac6c5}ul{margin-top:8px;padding-left:20px}strong{color:#efbb78}
+@media(max-width:760px){.row,#locations,#sources{grid-template-columns:1fr}#compare{max-height:none}#compare span{top:5px;font-size:11px;padding:3px 6px}#compare span:first-of-type{left:5px}#right{right:5px}header{gap:0}nav b{letter-spacing:1px}button{padding:6px 9px}}
+</style>
+<main><nav><b>ĐIỂM DANH　/　02:17</b><a href="refs/index.html">Xem 153 góc ảnh từ tour ↗</a></nav>
+<header><div><h1>Đối chiếu khuôn viên</h1><small>01 VÕ VĂN NGÂN　/　THỦ ĐỨC</small></div>
+<p>Kéo vạch dọc để so tháp A1, mái hai cánh giảng đường và sân trước. Góc Blender được căn theo 16 điểm trên ảnh. Ảnh năm 2024 còn mang tên trường cũ.</p></header>
+<figure id="compare"><img src="refs/sky.png" alt="Ảnh chụp thật năm 2024"><img id="cut" src="Campus_A1.png" alt="Bản dựng Blender nhìn từ trên cao"><span>Ảnh thật · 2024</span><span id="right">Blender · A1</span><div id="track"></div><input type="range" id="split" min="0" max="100" value="49" aria-label="Tỉ lệ ảnh thật"></figure>
+<footer><a href="https://images2.thanhnien.vn/528068263637045248/2024/5/20/dji0020-17162164717411201814899.png">Ảnh gốc · Thanh Niên</a><a href="Campus_A1.png">Xem toàn khung Blender</a><a href="Campus_Overview.png">Nhìn toàn trường</a></footer>
+<section><h2>Từ ban ngày đến ca trực đêm</h2><p>Chọn từng điểm để xem ảnh tham khảo và ảnh chụp trong EXE. Góc máy và trường nhìn khác nhau. Nhấp ảnh để xem ở kích thước gốc.</p>
+<div id="tabs"></div><div class="row" id="locations"><figure><a id="photoLink"><img id="photo" alt="Tư liệu thực tế"></a><span id="credit"></span></figure><figure><a id="shotLink"><img id="shot" alt="Ảnh từ bản game Windows"></a><span>Điểm Danh · Windows</span></figure></div><p id="note" aria-live="polite"></p></section>
+<section><h2>Năm cổng ở đâu?</h2><div class="row"><a href="refs/map_large.jpg"><img src="refs/map_large.jpg" loading="lazy" alt="Hình 1 của nghiên cứu năm 2025"></a><a href="Campus_Plan.png"><img src="Campus_Plan.png" loading="lazy" alt="Mặt bằng Blender"></a></div>
+<p>Đọc theo hướng cổng chính ở phía dưới. Cổng E nằm bên trái trên đường Võ Văn Ngân. Cổng F cạnh bãi xe, cổng Kỹ Xưởng và cổng B ở phía Lê Văn Chí. Cổng B sát ký túc xá D. <strong>Cổng F lệch khoảng 12 m giữa hai nguồn</strong> sau khi căn sơ đồ với 10 mốc. Trong game, cổng F đặt tại giao điểm đường và hàng rào theo dữ liệu bản đồ. Vị trí này cần đo lại.</p>
+<footer><a href="https://tapchixaydung.vn/cai-thien-chat-luong-khong-gian-mo-hoc-duong-huong-den-suc-khoe-tinh-than-sinh-vien-truong-hop-nghien-cuu-truong-dai-hoc-su-pham-ky-thuat-tphcm-20201224000034633.html">Hình 1 · Tạp chí Xây dựng</a><a href="https://www.openstreetmap.org/way/218273808">© OpenStreetMap contributors · ODbL</a><a href="../Photorealistic/QA/field/visual/Grounds_Map.png">Bản đồ trong game</a></footer></section>
+<section id="sources"><div><h2>Video tham khảo</h2><p>Các liên kết này mở YouTube. Chưa dùng khung hình video để tính kích thước.</p>
+<ul><li><a href="https://www.youtube.com/watch?v=PXlK5z4uuo8">UTE-TV · Giới thiệu trường năm 2025</a></li><li><a href="https://www.youtube.com/watch?v=VdCQLfXYfuI">Quốc Halo · School Tour</a></li><li><a href="https://www.youtube.com/watch?v=L0VjYlaHqj0">Tour trường · Khu ăn uống</a></li></ul></div>
+<div><h2>Tư liệu đối chiếu</h2><ul><li><a href="https://360.hcmute.edu.vn/">Tour chính thức của trường</a></li><li><a href="https://fas.hcmute.edu.vn/?ArticleId=f86f4200-1386-412d-a603-abb8a53b8418">Khoa Khoa học Ứng dụng · Hướng đi qua Việt Đức</a></li><li><a href="refs/sky.webp">Ảnh trên cao · VR360</a></li><li><a href="../Source/field/README.md">Phương pháp và phần còn thiếu</a></li></ul></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+$('split').oninput=e=>$('compare').style.setProperty('--split',e.target.value+'%');
+const pairs=[
+['Cổng A','entry.jpg','Gate','Thanh Niên · 2026','Đối chiếu hai lối xe, trụ gạch, biển tên, cờ và phần chân ốp đá. Biểu trưng trên trụ được giản lược.'],
+['A2 – A3','038_r.webp','Atrium','Tour 038','Hai dãy nhìn vào sân mái vòm, bàn băng hai bên và bồn cây ở giữa. Số nhịp và chiều cao lan can còn ước lượng.'],
+['E1','134_f.webp','E1','Tour 134','Lối vào thụt vào giữa hai cánh, lam đứng trắng, ô cửa chớp, dải tường cam và mái đón.'],
+['Cổng B','053_f.webp','GateB','Tour 053','Vạch qua đường, quán đọc sách và xưởng là các mốc nhận diện. Chưa xác nhận góc máy và phía đặt quán so với cổng.'],
+['Khu B','070_b.webp','BlockB','Tour 070','Hai cánh song song nối qua khối ngang. Hành lang và khoảng xanh lấy theo ảnh, kích thước theo đường bao bản đồ.'],
+['Sân C – D','110_r.webp','Study','Tour 110','Sân lát gạch dưới tán cây, bàn ghế đá và các dãy học hai bên. Cây, ghế và đèn được bố trí lại cho game.'],
+['F1','092_r.webp','F1','Tour 092','Khối cao tầng có dải kính ngang và mặt bên nhô ra. Khối mái cong dựng riêng theo ảnh trên cao.'],
+['Sân bóng','132_b.webp','G1','Tour 132','Các sân nhỏ có khung thành ngang. Số sân và đường sơn chưa đo trực tiếp.'],
+['Sảnh A1','011_b.webp','Tower','Tour 011','Bậc thềm và mái đón trước tháp. Ảnh game lấy từ xa hơn góc tour để thấy cả mặt đứng.']];
+for(const [name,p,g,c,n] of pairs){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{for(const x of $('tabs').children)x.setAttribute('aria-pressed',String(x===b));$('photoLink').href=$('photo').src='refs/'+p;$('shotLink').href=$('shot').src='../Photorealistic/QA/field/visual/Grounds_'+g+'.png';$('credit').textContent=c;$('note').textContent=n;};$('tabs').append(b)}
+$('tabs').firstElementChild.click();
+</script></html>
