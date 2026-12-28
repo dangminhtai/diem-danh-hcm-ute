@@ -98,6 +98,7 @@ jobs:
           path: |
             frame-*.png
             android-logcat.log
+            startup-*.log
             game.log
             emulator.log
           retention-days: 5

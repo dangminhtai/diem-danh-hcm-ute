@@ -1,3 +1,7 @@
+# Sửa khởi động Android 14 của v1.2.3
+
+Run 52368919658 có Windows và Android build thành công, launch thất bại. Log tiến trình 4062 ghi Destroying GodotActivity, cleanup !_start_success và Force quitting Godot instance trước DD_TITLE. Bài kiểm tra thử lại tối đa ba lần chỉ khi khớp cả ba dấu hiệu và chưa vào tựa game. Lỗi script và crash vẫn dừng. Giữ startup-N.log. PASS cú pháp Bash và sáu tình huống mô phỏng healthy, recreation, script, crash, unknown, persistent. Chưa xác minh trên giả lập ở local.
+
 # v1.2.3 · Từ cổng A đến ghế 04
 
 - [x] Nối cả ba lựa chọn ở phòng 107 qua cổng và thư viện, giữ quyền điều khiển và mốc lưu.
