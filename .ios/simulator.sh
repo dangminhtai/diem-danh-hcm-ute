@@ -39,6 +39,9 @@ for n in {1..45}; do
   sleep 1
 done
 sleep 3
+if ! grep -q DD_TITLE "$work/game.log"; then
+  xcrun simctl spawn "$udid" log show --last 1m --style compact --predicate 'process == "DiemDanh"' >> "$work/game.log" || true
+fi
 tail -60 "$work/game.log"
 xcrun simctl io "$udid" screenshot "$out/Title.png"
 kill -0 "$pid"
