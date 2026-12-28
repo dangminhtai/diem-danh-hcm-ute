@@ -9,6 +9,23 @@ cleanup() {
   rm -rf "$work"
 }
 trap cleanup EXIT
+# Prefer a smaller display on the oldest installed iOS runtime. Give a cold
+# Simulator time to finish its first boot while building the app.
+xcrun simctl list devices available -j > "$work/devices.json"
+udid=$(python3 - "$work/devices.json" <<'PY'
+import json, sys
+devices = json.load(open(sys.argv[1]))["devices"]
+for sdk in sorted(devices):
+    for d in sorted(devices[sdk], key=lambda d: not d["name"].startswith("iPhone SE")):
+        if "iOS-" in sdk and d["name"].startswith("iPhone") and d["isAvailable"]:
+            print(sdk, d["name"], file=sys.stderr)
+            print(d["udid"])
+            sys.exit(0)
+sys.exit("No available iPhone runtime")
+PY
+)
+xcrun simctl bootstatus "$udid" -b > "$work/boot.log" 2>&1 &
+boot=$!
 ditto -x -k "$out/DiemDanh-Xcode.zip" "$work"
 cd "$work/Xcode"
 # The 4.8 release simulator archive contains x86_64 Godot objects but only
@@ -39,35 +56,37 @@ xcodebuild -quiet -project DiemDanh.xcodeproj -scheme DiemDanh \
   -derivedDataPath "$work/build" ARCHS="$arch" CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= build
 app="$work/build/Build/Products/Release-iphonesimulator/DiemDanh.app"
 ditto -c -k --keepParent "$app" "$out/DiemDanh-Simulator.zip"
-xcrun simctl list devices available -j > "$work/devices.json"
-udid=$(python3 - "$work/devices.json" <<'PY'
-import json, sys
-devices = json.load(open(sys.argv[1]))["devices"]
-for sdk in sorted(devices, reverse=True):
-    for d in devices[sdk]:
-        if "iOS-" in sdk and d["name"].startswith("iPhone") and d["isAvailable"]:
-            print(sdk, d["name"], file=sys.stderr)
-            print(d["udid"])
-            sys.exit(0)
-sys.exit("No available iPhone runtime")
-PY
-)
-xcrun simctl bootstatus "$udid" -b
+if ! wait "$boot"; then tail -20 "$work/boot.log"; exit 1; fi
+tail -4 "$work/boot.log"
+bundle=com.dangminhtai.diemdanh
 xcrun simctl install "$udid" "$app"
-xcrun simctl launch --console "$udid" com.dangminhtai.diemdanh > "$work/game.log" 2>&1 &
-pid=$!
-for n in {1..45}; do
-  if grep -q DD_TITLE "$work/game.log"; then break; fi
-  if ! kill -0 "$pid" 2>/dev/null; then break; fi
-  sleep 1
+container=$(xcrun simctl get_app_container "$udid" "$bundle" data)
+log="$container/Documents/startup.log"
+# simctl may be waiting on first-launch system services before Godot starts.
+# Require a positive marker from the running app before saving a title capture.
+for attempt in 1 2; do
+  echo "Starting iPhone test $attempt"
+  rm -f "$log"
+  SIMCTL_CHILD_NSUnbufferedIO=YES xcrun simctl launch --console "$udid" "$bundle" \
+    --log-file "$log" > "$work/console.log" 2>&1 &
+  pid=$!
+  for n in {1..120}; do
+    if ! kill -0 "$pid" 2>/dev/null; then break; fi
+    if grep -q DD_TITLE "$work/console.log" || { [[ -f "$log" ]] && grep -q DD_TITLE "$log"; }; then break; fi
+    sleep 2
+  done
+  sleep 8
+  cp "$work/console.log" "$work/game.log"
+  if [[ -f "$log" ]]; then cat "$log" >> "$work/game.log"; fi
+  tail -50 "$work/game.log"
+  if grep -q 'SCRIPT ERROR:' "$work/game.log"; then exit 1; fi
+  if kill -0 "$pid" 2>/dev/null && grep DD_TITLE "$work/game.log"; then
+    xcrun simctl io "$udid" screenshot "$out/Title.png"
+    exit 0
+  fi
+  xcrun simctl io "$udid" screenshot "$out/Attempt-$attempt.png" || true
+  xcrun simctl terminate "$udid" "$bundle" || true
+  wait "$pid" || true
 done
-sleep 3
-if ! grep -q DD_TITLE "$work/game.log"; then
-  xcrun simctl spawn "$udid" log show --last 1m --style compact --predicate 'process == "DiemDanh"' >> "$work/game.log" || true
-fi
-head -25 "$work/game.log"
-tail -35 "$work/game.log"
-xcrun simctl io "$udid" screenshot "$out/Title.png"
-kill -0 "$pid"
-grep DD_TITLE "$work/game.log"
-if grep -q 'SCRIPT ERROR:' "$work/game.log"; then exit 1; fi
+xcrun simctl spawn "$udid" log show --last 3m --style compact --predicate 'process == "DiemDanh" OR eventMessage CONTAINS[c] "com.dangminhtai.diemdanh"' | tail -40 || true
+exit 1

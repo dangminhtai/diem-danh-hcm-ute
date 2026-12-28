@@ -58,7 +58,7 @@ jobs:
     # The simulator engine shipped in Godot 4.8 uses Intel objects.
     needs: export
     runs-on: macos-15-intel
-    timeout-minutes: 18
+    timeout-minutes: 26
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
@@ -72,7 +72,7 @@ jobs:
           skip-decompress: true
           path: dist/ios
       - name: Launch iPhone Simulator
-        timeout-minutes: 15
+        timeout-minutes: 23
         run: bash .ios/simulator.sh dist/ios
       - name: Simulator app and title capture
         if: always()
@@ -82,5 +82,6 @@ jobs:
           path: |
             dist/ios/DiemDanh-Simulator.zip
             dist/ios/Title.png
+            dist/ios/Attempt-*.png
           compression-level: 0
           if-no-files-found: warn
