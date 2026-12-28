@@ -58,6 +58,14 @@ python3 - <<'PYTHON'
 from pathlib import Path
 p = Path('DiemDanh.xcodeproj/project.pbxproj')
 p.write_text(p.read_text().replace("UNASSIGNED", '""'))
+# Launch on a personal device with the development signing configuration.
+# Keep the exported game data, archive and distribution settings in Release.
+scheme = Path("DiemDanh.xcodeproj/xcshareddata/xcschemes/DiemDanh.xcscheme")
+import xml.etree.ElementTree as ET
+tree = ET.parse(scheme)
+tree.find("LaunchAction").set("buildConfiguration", "Debug")
+assert tree.find("ArchiveAction").get("buildConfiguration") == "Release"
+tree.write(scheme, encoding="UTF-8", xml_declaration=True)
 import plistlib
 info = Path("DiemDanh/DiemDanh-Info.plist")
 app = plistlib.loads(info.read_bytes())

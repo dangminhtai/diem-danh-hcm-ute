@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run the same game package through the iOS Simulator framework slice.
 set -euo pipefail
+script_dir=$(cd "$(dirname "$0")" && pwd)
 out=$(cd "${1:?Pass the Xcode artifact directory}" && pwd)
 work=$(mktemp -d)
 udid=""
@@ -59,6 +60,7 @@ ditto -c -k --keepParent "$app" "$out/DiemDanh-Simulator.zip"
 if ! wait "$boot"; then tail -20 "$work/boot.log"; exit 1; fi
 tail -4 "$work/boot.log"
 bundle=com.dangminhtai.diemdanh
+xcrun swiftc "$script_dir/check_title.swift" -o "$work/check-title"
 xcrun simctl install "$udid" "$app"
 container=$(xcrun simctl get_app_container "$udid" "$bundle" data)
 log="$container/Documents/startup.log"
@@ -81,8 +83,16 @@ for attempt in 1 2; do
   tail -50 "$work/game.log"
   if grep -q 'SCRIPT ERROR:' "$work/game.log"; then exit 1; fi
   if kill -0 "$pid" 2>/dev/null && grep DD_TITLE "$work/game.log"; then
-    xcrun simctl io "$udid" screenshot "$out/Title.png"
-    exit 0
+    for frame in {1..12}; do
+      sleep 10
+      if ! kill -0 "$pid" 2>/dev/null; then break; fi
+      xcrun simctl io "$udid" screenshot "$work/screen.png"
+      if "$work/check-title" "$work/screen.png"; then
+        if grep -q 'SCRIPT ERROR:' "$work/console.log"; then exit 1; fi
+        cp "$work/screen.png" "$out/Title.png"
+        exit 0
+      fi
+    done
   fi
   xcrun simctl io "$udid" screenshot "$out/Attempt-$attempt.png" || true
   xcrun simctl terminate "$udid" "$bundle" || true
