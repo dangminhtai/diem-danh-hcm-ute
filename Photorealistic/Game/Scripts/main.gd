@@ -79,6 +79,11 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--qa="):qa_mode = arg.trim_prefix("--qa=")
 		if arg.begins_with("--out="):qa_path = arg.trim_prefix("--out=")
+	if qa_mode.begins_with("s2"):
+		player.setup()
+		for unused in [player,menu_eye,interface,audio]:unused.free()
+		get_tree().change_scene_to_file.call_deferred("res://Season2/season.tscn")
+		return
 	var headless := DisplayServer.get_name()=="headless"
 	if headless and qa_mode.is_empty():
 		qa_mode = "check"
@@ -650,6 +655,10 @@ func pad(value: String) -> void:
 		audio.play("key",-10.22)
 
 func command(id: String) -> void:
+	if id=="borrow" and mode=="title":
+		audio.stop_all()
+		get_tree().change_scene_to_file("res://Season2/season.tscn")
+		return
 	match id:
 		"new":
 			if can_continue:set_mode("confirm")

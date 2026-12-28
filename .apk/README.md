@@ -1,5 +1,7 @@
 # Điểm Danh · Android ARM64
 
+> **Mùa 2 · 1.2.0** dùng com.dangminhtai.diemdanh.nguoikythay, mã 120, khóa thử riêng. Chọn Người ký thay ở tựa game. [Kết quả và giới hạn kiểm tra](../Season2/QA.md). Liên kết tải v1.1.1 trong phần dưới chỉ dành cho bản gốc.
+
 Bản **v1.1.1** cho điện thoại ARM64, chơi ngoại tuyến ở màn hình ngang. Dự án dùng chung [mã nguồn Godot](../Photorealistic/Game) với Windows. Phiên bản này có 20 điểm chọn trên bản đồ và 13 cuộc chạm trán ngoài trời trong ca trực.
 
 ## Tải về điện thoại

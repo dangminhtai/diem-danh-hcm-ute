@@ -42,6 +42,10 @@ for suite in storage navigation controls systems route resume cinema grounds; do
   run_game --fixed-fps 60 --quit-after 90000 -- "--qa=$suite"
   grep -E "QA: FINISH $suite PASSES [1-9][0-9]* FAILURES 0" "$work/godot.log"
 done
+for suite in s2 s2walk s2audit s2touch; do
+  run_game --fixed-fps 60 --quit-after 30000 -- "--qa=$suite"
+  grep -E "S2 FINISH $suite TESTS [1-9][0-9]* FAILURES 0" "$work/godot.log"
+done
 run_game --script res://touch_test.gd
 grep -F 'TOUCH PASS' "$work/godot.log"
 rm -f "$game/touch_test.gd" "$game/touch_test.gd.uid"
@@ -62,8 +66,8 @@ run_game --export-release Android "$apk"
 # Godot writes Vulkan uses-feature flags as strings. Legacy aapt badging expects
 # integers there. Read the binary manifest with aapt2 and verify the actual ABI files.
 "$(dirname "$tools")/aapt2" dump xmltree "$apk" --file AndroidManifest.xml > "$work/manifest"
-grep -F 'package="com.dangminhtai.diemdanh.campus111"' "$work/manifest"
-grep -F 'android:versionName' "$work/manifest" | grep -F '"1.1.1"'
+grep -F 'package="com.dangminhtai.diemdanh.nguoikythay"' "$work/manifest"
+grep -F 'android:versionName' "$work/manifest" | grep -F '"1.2.0"'
 grep -E 'minSdkVersion|targetSdkVersion|android.hardware.vulkan|android:required' "$work/manifest"
 unzip -Z1 "$apk" > "$work/entries"
 grep -Fx 'lib/arm64-v8a/libgodot_android.so' "$work/entries"
@@ -75,6 +79,9 @@ grep -F 'assets/Models/Grounds.glb' "$work/entries"
 grep -F 'assets/Scripts/haunting.gd' "$work/entries"
 grep -F 'assets/Models/A11.json' "$work/entries"
 grep -F 'assets/Scripts/touch.gd' "$work/entries"
+grep -F 'assets/Models/Borrow.json' "$work/entries"
+grep -F 'assets/Models/Borrow.glb' "$work/entries"
+grep -F 'assets/Season2/PA/window.ogg' "$work/entries"
 unzip -tq "$apk"
 sha256sum "$apk"
 cp "$apk" dist/

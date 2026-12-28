@@ -1,0 +1,9 @@
+﻿id,vai,loi,sac_thai,tep_godot,giay,nguon_khong_gian,dieu_kien,phat_lai,ban_goc
+S2.01.phone,Nữ sinh,"Phòng một. Sau tiếng ghế kéo còn một người.",nhắn nhỏ,Season2/PA/phone.ogg,3.660,điện thoại 2D,bắt đầu hồi ức Vắng mặt,"chỉ khi bắt đầu mới, có bản chữ",PA.wav 12.980
+S2.01.light,Nữ sinh,"Cho em sáng thêm chút nữa.",xin thêm thời gian,Season2/PA/light.ogg,2.500,cột C 3D,bật dãy cuối lần đầu,"bật lại khôi phục chữ, không phát lặp",PA.wav 0.620
+S2.01.copy,Loa mượn giọng Tú,"Tú ơi, về đi. Để mình ký cho.",bình thường,Season2/PA/copy.ogg,3.500,bàn giấy than 3D,thử giấy sau khi soi ba dãy và phục hồi C,"một lần, sau đó đọc lại bằng chứng",PA.wav 4.210
+S2.01.new,Loa mượn giọng ca trực,"Vâng, em đây. Em nhận thay.",đáp theo thói quen,Season2/PA/new.ogg,2.910,trên quầy 3D,ký trong sổ,"không phát lại khi bị bắt, có bản chữ",PA.wav 8.900
+S2.01.radio,Nữ sinh,"Anh trả phòng rồi…",nén sợ qua bộ đàm,Season2/PA/radio.ogg,1.660,bộ đàm 2D,đã trả chìa và qua ngưỡng sân 2.5 giây,chỉ lặp nếu giữa câu bị thoát,Takes.wav 7.928
+S2.01.gap,Im lặng,,hạ mưa,,0.800,giữa radio và ghế,radio vừa kết thúc,đếm theo đồng hồ vật lý,không có clip
+S2.01.chair,Ghế,Tiếng ghế kéo,bánh xe lăn,Audio/caster.ogg,3.119,"cửa sổ (0 / 5.3 / 13.58)",sau khoảng lặng 0.8 giây,cùng mẫu và tốc độ lượt kéo cuối,Audio/caster.ogg 3.203 giây gốc ở 1x
+S2.01.window,Nữ sinh,"…thì ai đang ngồi học với em?",nén sợ tự nhiên,Season2/PA/window.ogg,2.940,"cửa sổ (0 / 5.3 / 13.58)",sau phần tiếng kéo rõ,chỉ lặp nếu giữa câu bị thoát,Takes.wav 11.281
