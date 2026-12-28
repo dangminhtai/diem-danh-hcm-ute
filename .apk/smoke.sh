@@ -21,6 +21,7 @@ cleanup() {
     tail -25 emulator.log
     timeout 8 adb logcat -d | grep -Ei 'godot|diemdanh|fatal signal|FATAL EXCEPTION' | tail -65 || true
     timeout 8 adb exec-out screencap -p > frame-last.png || true
+    timeout 10 adb shell uiautomator dump /sdcard/last.xml > /dev/null && adb shell cat /sdcard/last.xml || true
   fi
   timeout 8 adb emu kill || true
 }
@@ -36,6 +37,9 @@ adb shell getprop ro.product.cpu.abilist
 adb shell input keyevent 82
 adb shell wm size 540x960
 adb shell wm density 240
+# An unused AVD can consume the first tap in the system fullscreen tutorial.
+adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell svc power stayon true
 timeout 90 adb install "$apk"
 app=com.dangminhtai.diemdanh.campus110
 adb logcat -c
@@ -55,13 +59,27 @@ wait_for_log() {
 }
 wait_for_log DD_TITLE 120
 sleep 4
+# At 960x540 the Android 14 "Got it" button is at (667,303). This point
+# is outside every game menu item if the tutorial was already dismissed.
+adb shell input tap 667 303
+sleep 2
 adb exec-out screencap -p > frame-menu.png
-adb shell input tap 146 323
+for attempt in 1 2 3; do
+  adb shell input tap 146 323
+  if wait_for_log DD_LOAD 12; then break; fi
+  adb exec-out screencap -p > "frame-retry-$attempt.png"
+  adb shell input tap 667 303
+  sleep 2
+done
+grep -F DD_LOAD game.log
 wait_for_log DD_PLAY 420
 sleep 6
 adb exec-out screencap -p > frame-play.png
-adb shell input tap 695 88
-wait_for_log DD_ATLAS 60
+for attempt in 1 2 3; do
+  adb shell input tap 695 88
+  if wait_for_log DD_ATLAS 18; then break; fi
+done
+grep -F DD_ATLAS game.log
 sleep 4
 adb exec-out screencap -p > frame-atlas.png
 tail -55 game.log

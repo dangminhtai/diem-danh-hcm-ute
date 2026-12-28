@@ -1,6 +1,6 @@
 # Mở dự án và dựng lại game
 
-Chạy các lệnh PowerShell sau trong thư mục `Photorealistic`. Để chơi, [tải DiemDanh.exe](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.1.0/DiemDanh.exe) và mở trực tiếp. Tệp EXE và video được phân phối qua [GitHub Releases](https://github.com/dangminhtai/diem-danh-hcm-ute/releases). Các thư mục `Build`, `Preview`, `Dist` do công cụ tạo ra trên máy.
+Chạy các lệnh PowerShell sau trong thư mục `Photorealistic`. Để chơi, [tải DiemDanh.exe](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.1.0/DiemDanh.exe) và mở trực tiếp. Tệp EXE, ZIP và APK được phân phối qua [GitHub Releases](https://github.com/dangminhtai/diem-danh-hcm-ute/releases). Các thư mục `Build`, `Preview`, `Dist` do công cụ tạo ra trên máy.
 
 Để đóng gói đồng thời bản Windows và [Android ARM64](../.apk/README.md), mở [GitHub Actions](../.github/workflows/release.yml) và chọn **Run workflow**. Bước Windows chạy thử tệp EXE tách khỏi thư mục dự án. Bước Android kiểm tra chữ ký, nội dung APK, sau đó thử khởi động và mở bản đồ trên Android 14 giả lập. Một lượt chạy thủ công không công bố bản phát hành.
 
@@ -74,14 +74,17 @@ Xem [hướng dẫn khuôn viên](CAMPUS.md) khi thay đổi hình học ngoài 
 - `python Tools/verify_release.py --folder repeat-gl review:gl_compatibility` chạy riêng nhóm kiểm tra giao diện ở chế độ OpenGL.
 - `python Tools/check_files.py` cần các thư viện trong `Tools/requirements.txt`. Lệnh đối chiếu EXE với mã băm bản phát hành trong `QA/release/verification.json`, kiểm tra dữ liệu hình học, nguồn tài nguyên và giải mã các âm thanh. Dùng lệnh này cho đúng bản được ghi trong hồ sơ kiểm thử.
 - `python Tools/preview.py` quay lại các cảnh mẫu bằng chế độ MovieWriter của Godot. Lệnh cần FFmpeg và FFprobe, ghi đè bản MP4 xem thử. Đây là các cảnh dàn dựng bằng mã, có chuyển cảnh giữa các địa điểm. Phép thử `route` được dùng riêng để xác minh đường đi liên tục.
-- Nhật ký và ảnh của lần phát hành được dẫn trong [QA/report.md](QA/report.md). Các chế độ kiểm thử dùng `user://qa-night.cfg` và tệp thử riêng cho phục hồi. Chúng không ghi vào `night.cfg` của người chơi.
+- Nhật ký và ảnh của bản 1.0.0 được dẫn trong [QA/report.md](QA/report.md). Các chế độ kiểm thử dùng `user://qa-night.cfg` và tệp thử riêng cho phục hồi. Chúng không ghi vào `night.cfg` của người chơi.
 
-## Đóng gói phiên bản 1.0.0
+## Đóng gói phiên bản 1.1.0
 
-Chạy trong `Photorealistic` bằng Python 3.12. Các bước này kiểm tra và đóng gói lại đúng bản đã phát hành. Bản tự build có thể có SHA-256 khác do metadata xuất tệp và phiên bản công cụ. Nên dùng một bản clone riêng khi cần đối chiếu.
+Sau khi xuất tệp `Build/DiemDanh.exe`, chạy hai lệnh sau từ `Photorealistic` bằng Python 3.12.
 
-1. Đặt [DiemDanh.exe](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.1.0/DiemDanh.exe) vào `Build`, đặt [video](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.0/DiemDanh-v1.0.0-Gameplay.mp4) vào `Preview` với tên `Gameplay.mp4`. Tạo hai thư mục này nếu chưa có.
-2. Chạy `python Tools/package_release.py`. Script đối chiếu EXE và video với báo cáo, kiểm tra kết quả của 11 nhóm, nén tệp rồi đọc lại từng mục trong ZIP để so SHA-256.
-3. `Dist` chứa EXE, ZIP, MP4 và `SHA256SUMS.txt`. Gói ZIP có [hướng dẫn tiếng Việt](Release/CHOI-NGAY.txt), ghi công và giấy phép bên thứ ba. Không đưa thư mục Dist vào Git.
+```powershell
+python Tools/verify_release.py --folder ci --headless storage navigation controls systems route resume cinema grounds
+python Tools/package_release.py --headless
+```
 
-Với phiên bản mới, cập nhật số phiên bản trong `Game/project.godot`, `Game/export_presets.cfg`, ghi công và hướng dẫn. Sau khi build, chạy bộ thử đầy đủ với `--folder release`, kiểm tra trực tiếp kết quả, quay lại clip và cập nhật hồ sơ trước khi đóng gói. Trình đóng gói không đăng tải bất kỳ tệp nào.
+Lệnh đầu chạy bản sao EXE trong thư mục trống. Lệnh sau đối chiếu SHA-256, xác nhận kết quả của tám nhóm kiểm thử và đọc lại từng mục trong ZIP. Thư mục `Dist` chứa EXE, ZIP kèm hướng dẫn và giấy phép, cùng bảng SHA-256 cho Windows. GitHub Actions tạo lại bảng SHA-256 khi có thêm APK.
+
+Để xem quy trình đóng gói kèm video của bản trước, mở [hướng dẫn tại thẻ v1.0.0](https://github.com/dangminhtai/diem-danh-hcm-ute/blob/v1.0.0/Photorealistic/BUILD.md).
