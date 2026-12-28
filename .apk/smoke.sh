@@ -19,7 +19,8 @@ vm=$!
 cleanup() {
   if [[ "$?" != 0 ]]; then
     tail -25 emulator.log
-    timeout 8 adb logcat -d | grep -Ei 'godot|diemdanh|fatal signal|FATAL EXCEPTION' | tail -65 || true
+    timeout 8 adb logcat -d > android-logcat.log || true
+    tail -100 android-logcat.log || true
     timeout 8 adb exec-out screencap -p > frame-last.png || true
     timeout 10 adb shell uiautomator dump /sdcard/last.xml > /dev/null && adb shell cat /sdcard/last.xml || true
   fi
@@ -37,6 +38,16 @@ adb shell getprop ro.product.cpu.abilist
 adb shell input keyevent 82
 adb shell wm size 540x960
 adb shell wm density 240
+# Match the game's landscape orientation before its rendering surface is created.
+# Rotating during native engine initialization recreates the Activity and quits Godot.
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 1
+for i in {1..20}; do
+  if adb shell dumpsys input | grep -q 'SurfaceOrientation: 1'; then break; fi
+  sleep 1
+done
+adb shell dumpsys input | grep -q 'SurfaceOrientation: 1'
+sleep 3
 # An unused AVD can consume the first tap in the system fullscreen tutorial.
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell svc power stayon true
