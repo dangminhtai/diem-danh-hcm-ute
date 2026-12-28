@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>HCM-UTE · Khuôn viên 360°</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:linear-gradient(#76b8ed,#e4f5ff 60%,#b4caca);font:15px Arial,sans-serif;color:white;--accent:#84ebe0}
+body.night{background:linear-gradient(#050914,#342135 43%,#bb4936 70%,#090912);--accent:#ff826d}
+canvas{position:fixed;inset:0;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#shade{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#081d3744,transparent 22%,transparent 68%,#03132666)}
+.night #shade{background:radial-gradient(ellipse,#0000 22%,#08000bbe)}
+header,footer,nav,aside,#loading{position:fixed;display:flex;align-items:center;gap:9px}
+header{top:23px;left:26px;text-shadow:0 2px 8px #1236;font-size:20px;letter-spacing:.5px}
+small{display:block;font-size:10px;letter-spacing:2px;margin-top:4px;font-weight:600}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+header svg{width:42px;height:42px}
+nav,footer,#loading,aside button{background:#0b1929eb;border:1px solid #ffffff33;box-shadow:0 6px 22px #0002;border-radius:18px;padding:5px;backdrop-filter:blur(14px)}
+nav,footer,#loading{left:50%;transform:translateX(-50%)}nav{top:20px;gap:2px;border-radius:40px}
+button,select{font:600 14px Arial;color:white;cursor:pointer;border:0;background:transparent;height:42px;border-radius:13px;padding:0 13px;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+button:hover,select:hover{background:#ffffff20}nav button{border-radius:28px;padding:0 18px}button[aria-pressed=true]{background:var(--accent);color:#0a1d29}
+footer{bottom:28px;padding:9px;gap:4px}footer button{background:#ffffff10}
+select{font-size:16px;min-width:210px;max-width:43vw}option{background:#102033}
+aside{right:22px;bottom:28px;flex-direction:column;gap:6px}aside button{width:44px;height:44px;font-size:21px;border-radius:14px}
+#loading{top:45%;padding:17px 22px;max-width:90%;width:max-content}#hint{position:fixed;bottom:105px;left:50%;transform:translateX(-50%);font-size:13px;white-space:nowrap;text-shadow:0 1px 5px black;background:#05182d99;border-radius:20px;padding:7px 14px}
+#count{color:var(--accent);font-weight:bold;margin-left:8px}#view{color:var(--accent)}
+@media(max-width:800px){header{top:14px;left:16px;font-size:16px}header svg{width:33px;height:33px}nav{top:65px}aside{right:12px;bottom:135px}footer{bottom:15px;width:96%;max-width:430px;justify-content:space-between;padding:6px}select{min-width:0;flex:1;font-size:14px;padding:0 2px}#count{display:none}#hint{bottom:84px}footer button{padding:0 10px}}
+</style></head><body>
+<canvas></canvas><div id="shade"></div>
+<header><svg viewBox="0 0 42 42"><path d="M3 15 21 5l18 10-18 10zM9 19v12l12 6 12-6V19M21 25v12M39 15v14"/></svg><b>HCM-UTE<small>KHUÔN VIÊN 360°</small></b></header>
+<nav><button id="day" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg>Bình thường</button><button id="night" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>Kinh dị</button></nav>
+<aside><button id="full" title="Toàn màn hình" aria-label="Toàn màn hình"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></svg></button><button id="plus" aria-label="Phóng to">+</button><button id="minus" aria-label="Thu nhỏ">−</button><button id="reset" title="Đặt lại góc nhìn" aria-label="Đặt lại góc nhìn">↺</button></aside>
+<div id="hint">Kéo để xoay · Cuộn hoặc chụm để thu phóng</div>
+<footer><button id="prev" aria-label="Điểm trước">❮</button><span id="count"></span><select id="place" aria-label="Chọn điểm nhìn"></select><button id="next" aria-label="Điểm tiếp">❯</button><button id="view" title="Đổi xoay quanh và nhìn tại chỗ">360°</button></footer>
+<div id="loading" role="status">Đang tải khuôn viên 3D…</div>
+<script type="module" src="/main.js"></script></body></html>
