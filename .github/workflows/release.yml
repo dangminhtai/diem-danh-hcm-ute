@@ -95,7 +95,11 @@ jobs:
         if: always()
         with:
           name: android-frames
-          path: frame-*.png
+          path: |
+            frame-*.png
+            android-logcat.log
+            game.log
+            emulator.log
           retention-days: 5
 
   publish:
