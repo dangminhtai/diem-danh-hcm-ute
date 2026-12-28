@@ -55,10 +55,10 @@ jobs:
           if-no-files-found: error
       - run: cat dist/ios/SHA256SUMS.txt >> "$GITHUB_STEP_SUMMARY"
   simulator:
-    # Godot's AccessKit simulator library is arm64 only.
+    # The simulator engine shipped in Godot 4.8 uses Intel objects.
     needs: export
-    runs-on: macos-15
-    timeout-minutes: 12
+    runs-on: macos-15-intel
+    timeout-minutes: 18
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
@@ -72,7 +72,7 @@ jobs:
           skip-decompress: true
           path: dist/ios
       - name: Launch iPhone Simulator
-        timeout-minutes: 6
+        timeout-minutes: 15
         run: bash .ios/simulator.sh dist/ios
       - name: Simulator app and title capture
         if: always()
