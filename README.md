@@ -1,5 +1,7 @@
 # Điểm Danh · Ca trực đêm
 
+**[Chơi thử trên iPhone và iPad](.ios/README.md)** · [Tải dự án Xcode và gói iOS chưa ký](https://github.com/dangminhtai/diem-danh-hcm-ute/actions?query=branch%3Aios) · Yêu cầu iOS hoặc iPadOS từ 15.0 và chữ ký Apple để cài lên máy.
+
 [![Màn hình tựa game Điểm Danh với một bóng người đứng cuối hành lang A11](Photorealistic/QA/release/A_Title.png)](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.0.0)
 
 **[Tải game cho Windows 64-bit · ZIP 154,5 MiB](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.0/DiemDanh-v1.0.0-Windows-x64.zip)** &nbsp; · &nbsp; [Chỉ lấy EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.0/DiemDanh.exe) &nbsp; · &nbsp; [Tải video gameplay 28 giây](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.0/DiemDanh-v1.0.0-Gameplay.mp4)

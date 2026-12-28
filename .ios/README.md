@@ -1,15 +1,21 @@
 # Điểm Danh trên iPhone và iPad
 
-Bản thử nghiệm cho thiết bị ARM64, đặt phiên bản hệ điều hành tối thiểu là iOS hoặc iPadOS 15.0. Cấu hình này chưa bảo đảm tốc độ chơi trên mọi máy. Trên thiết bị cũ, hãy bắt đầu ở mức **Hiệu năng**.
+Bản thử nghiệm dành cho iPhone và iPad ARM64 chạy iOS hoặc iPadOS từ 15.0. Đây là phiên bản tối thiểu đặt trong gói ứng dụng. Hiệu năng còn tùy vào CPU, GPU và dung lượng RAM của máy. Trên thiết bị cũ, hãy bắt đầu ở mức **Hiệu năng**.
 
 ## Cài thử trên thiết bị cá nhân
 
-1. Đăng nhập GitHub, mở [các lượt build iOS](https://github.com/dangminhtai/diem-danh-hcm-ute/actions?query=branch%3Aios) và chọn lượt **Điểm Danh iOS** có dấu tích xanh gần nhất.
+1. Đăng nhập GitHub, mở [các lượt build iOS](https://github.com/dangminhtai/diem-danh-hcm-ute/actions?query=branch%3Aios) và chọn lượt **Điểm Danh iOS** gần nhất có cả hai bước **export** và **device** thành công. Bước **simulator** kiểm tra riêng việc vào menu trên máy ảo.
 2. Trong **Artifacts**, tải **DiemDanh-Xcode.zip** về Mac. Giải nén cả thư mục và mở **DiemDanh.xcodeproj**. Giữ tệp `.pck` và thư viện cạnh dự án.
 3. Trong Xcode, thêm tài khoản Apple ở **Settings → Accounts**. Chọn target **DiemDanh**, mở **Signing & Capabilities**, bật **Automatically manage signing** và chọn **Team** của bạn. Nếu Apple báo trùng mã ứng dụng, đổi **Bundle Identifier** thành mã duy nhất của bạn.
 4. Kết nối iPhone hoặc iPad, chọn máy làm đích chạy, bật **Developer Mode** nếu hệ thống yêu cầu và nhấn **Run**. Nếu dùng Personal Team miễn phí, bạn cần ký và cài lại khi hồ sơ hết hạn sau 7 ngày.
 
 **DiemDanh-unsigned.ipa** là gói ứng dụng ARM64 chưa ký. Mở liên kết tải trên iPhone sẽ không tự cài game. GitHub Actions không có khóa cá nhân, chứng chỉ hay hồ sơ cấp phép của bạn. Để chia sẻ qua TestFlight, dùng tài khoản thuộc Apple Developer Program, chọn **Product → Archive** trong Xcode rồi tải bản đã ký lên App Store Connect.
+
+## Thử trên trình giả lập
+
+Với Mac Intel có Xcode, tải **iOS-simulator** trong cùng lượt build, giải nén gói ngoài rồi giải nén **DiemDanh-Simulator.zip**. Mở **Xcode → Open Developer Tool → Simulator**, khởi động một iPhone và kéo **DiemDanh.app** vào cửa sổ máy ảo. Nếu game vào được menu và ghi dấu `DD_TITLE`, tác vụ sẽ lưu ảnh **Title.png**. Ảnh **Attempt-*.png** chỉ dùng chẩn đoán khi chưa xác nhận được menu.
+
+Gói giả lập chỉ dùng cho Simulator x86_64. Thư viện Godot 4.8 cho Simulator trong bộ xuất này chứa mã Intel, còn AccessKit chỉ có ARM64. [Script kiểm thử](simulator.sh) biên dịch lại AccessKit 0.23.1 từ mã nguồn cố định cho x86_64 trong thư mục tạm. Thao tác này không thay đổi thư viện dùng trên iPhone và iPad thật. Trên Mac Apple Silicon, dùng dự án Xcode và chọn thiết bị iOS thật để chạy.
 
 ## Chơi ngang màn hình
 
