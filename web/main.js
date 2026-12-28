@@ -1,42 +1,44 @@
 import * as T from 'three'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
+import data from './field.json'
+import {loadCampus} from './campus.js'
+import {focus,sky,weather,clock,split} from './weather.js'
+
 const $=id=>document.getElementById(id)
+const views=data.views
+const qa=['Gate','Tower',null,null,'Library',null,null,null,'E1','Round','Canteen','GateE','F1',null,null,'G1','Bikes','GateB',null,null]
+const framed={
+ 2:[[28,24,-18],[-6,4,-59]],3:[[25,23,-104],[4,1,-134]],
+ 5:[[74,21,-248],[43,4,-272]],6:[[-84,24,-210],[-48,5,-239]],
+ 7:[[-87,23,-109],[-48,4,-137]],13:[[82,17,-114],[107,3,-141]],
+ 19:[[38,2,-287],[28,1.7,-299]]
+}
 const spots=[
- ['Toàn cảnh',[-197,363,400],[-13,2,-71],true],
- ['Cổng chính',[-28.85,1.8,128],[-28,4.22,111]],
- ['Tòa nhà trung tâm',[0,2.18,82],[0,21.87,14]],
- ['Quảng trường',[58,75,131],[0,12,6],true],
- ['Khu F',[87,18,-1],[103,14,-76]],
- ['Khu E',[-300,124,177],[-180,3,-6],true],
- ['Giảng đường',[-11.7,1.99,-135],[-16,1.92,-123.5]],
- ['Phố sinh viên',[-11,1.84,135],[-33,3.76,149]],
- ['Thư viện',[0,9,-113],[0,5,-167]],
- ['Mặt bằng',[0,575,-54],[0,0,-55],true]]
+ ['Toàn cảnh',[-232,450,580],[-24,0,-44],true],
+ ...data.places.map(([name,eye,[x,z]],i)=>[name,...(framed[i]||views[qa[i]]||[eye,[x,3,z]])]),
+ ['Sảnh A2 – A3',...views.Atrium],
+ ['Quảng trường',...views.Court],
+ ['Khu tự học',...views.Study],
+ ['Phố sinh viên',[-11,1.84,151],[-33,3.76,165]],
+ ['Mặt bằng',[-24,795,-43],[-24,0,-44],true]]
 spots.forEach(([title],i)=>$('place').add(new Option(title,i)))
 const canvas=document.querySelector('canvas'),scene=new T.Scene(),cam=new T.PerspectiveCamera(55,1,.08,2500)
 let renderer,idx=0,yaw,pitch,distance,orbit,night=false,dirty=true,ready=false
 const eye=new T.Vector3(),target=new T.Vector3(),dir=new T.Vector3()
-const hemi=new T.HemisphereLight(),sun=new T.DirectionalLight(),red=new T.PointLight(0xff2913,0,70,1.4)
-sun.position.set(-110,200,90)
-scene.add(hemi,sun,red)
-const points=new Float32Array(2250)
-for(let i=0;i<points.length;i+=3){
- points[i]=Math.random()*74-37;points[i+1]=Math.random()*44-22;points[i+2]=Math.random()*74-37
-}
-const dust=new T.Points(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(points,3)),new T.PointsMaterial({color:0xff7040,size:.09,transparent:true,opacity:.8,depthWrite:false}))
-scene.add(dust)
-function mode(value){
- night=value
+let rain,showGhost
+function mode(name){
+ night=name!=='day'
+ document.body.dataset.mode=name
  document.body.classList.toggle('night',night)
- $('day').ariaPressed=String(!night);$('night').ariaPressed=String(night)
- hemi.color.set(night?0x91a9ef:0xeaf5ff);hemi.groundColor.set(night?0x401a35:0xffe8cd)
- hemi.intensity=night?.46:1.85
- sun.color.set(night?0xff5943:0xfff4df);sun.intensity=night?.54:2.05
- scene.fog=new T.FogExp2(night?0x371927:0xc3dff2,0)
- dust.visible=night;red.visible=night
+ for(const id of ['day','night','compare'])$(id).ariaPressed=String(id===name)
+ split.value=name==='compare'?Number($('divider').value)/100:night?0:1
  dirty=true
 }
+$('divider').oninput=()=>{
+ document.body.style.setProperty('--cut',$('divider').value+'%')
+ mode('compare')
+}
+$('compare').onclick=()=>mode('compare')
+$('version').textContent='Điểm Danh · v'+data.version
 function select(i){
  idx=(i+spots.length)%spots.length
  $('place').value=idx;$('count').textContent=String(idx+1).padStart(2,'0')
@@ -55,23 +57,23 @@ function orient(){
  dir.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch))
  if(orbit)eye.copy(target).addScaledVector(dir,-distance)
  else target.copy(eye).addScaledVector(dir,distance)
- cam.position.copy(eye);cam.lookAt(target);cam.updateProjectionMatrix()
- const height=Math.max(0,eye.y)
- scene.fog.density=night?1.05/(105+height*2.3):.32/(350+height)
- red.position.copy(eye).addScaledVector(dir,Math.min(9,distance*.5));red.position.y+=2
- dust.position.copy(eye)
+ cam.near=Math.max(.08,eye.y-95);cam.position.copy(eye);cam.lookAt(target);cam.updateProjectionMatrix()
+ focus(cam,renderer)
+ showGhost?.(eye)
+ rain.visible=night && eye.y<13 && !reduced
 }
 function zoom(v){
  if(orbit)distance=T.MathUtils.clamp(distance*v,3,1050)
  else cam.fov=T.MathUtils.clamp(cam.fov*v,18,105)
  dirty=true
 }
+$('overview').onclick=()=>select(0)
 $('view').onclick=()=>{orient();orbit=!orbit;if(orbit)pitch=Math.min(-.04,pitch);updateView()}
 $('place').onchange=e=>select(+e.target.value)
 $('prev').onclick=()=>select(idx-1);$('next').onclick=()=>select(idx+1)
 $('reset').onclick=()=>select(idx)
 $('plus').onclick=()=>zoom(.82);$('minus').onclick=()=>zoom(1.22)
-$('day').onclick=()=>mode(false);$('night').onclick=()=>mode(true)
+$('day').onclick=()=>mode('day');$('night').onclick=()=>mode('night')
 if(!document.fullscreenEnabled)$('full').style.display='none'
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 const fingers=new Map()
@@ -96,39 +98,22 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 let lastFrame=0
 function draw(t){
  requestAnimationFrame(draw)
- if(!ready||(!dirty&&(!night||reduced||t-lastFrame<50)))return
+ if(!ready||(!dirty&&(!rain.visible||t-lastFrame<50)))return
  if(dirty)orient()
- red.intensity=night?(reduced?18:20+7*Math.sin(t*.002)):0
- dust.rotation.y=t*.00005
+ clock.value=t/1000
  renderer.render(scene,cam)
  dirty=false;lastFrame=t
  $('loading').style.display='none'
 }
 async function start(){
- renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
+ renderer=new T.WebGLRenderer({canvas,antialias:true})
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))
  resize();window.addEventListener('resize',resize)
- select(0);mode(false)
- const started=performance.now()
- const response=await fetch('/campus-v2.txt')
- if(!response.ok)throw Error('Campus HTTP '+response.status)
- const reader=response.body.getReader(),chunks=[]
- let received=0
- while(true){
-  const {done,value}=await reader.read()
-  if(done)break
-  chunks.push(value);received+=value.length
-  $('loading').textContent='Đang tải bản đồ · '+(received/1e6).toFixed(1)+' MB'
- }
- const raw=atob(await new Blob(chunks).text()),bytes=new Uint8Array(raw.length)
- for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
- const data=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
- $('loading').textContent='Đang dựng cảnh 3D…'
- await new Promise(requestAnimationFrame)
- const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
- const model=(await loader.parseAsync(data,'')).scene
- scene.add(model)
- console.info('Campus ready',Math.round(performance.now()-started)+'ms')
+ sky(scene);rain=weather(scene)
+ select(1);mode('compare')
+ showGhost=await loadCampus(scene,n=>{
+   $('loading').textContent=n>6264000?'Đang dựng cảnh 3D…':'Đang tải bản đồ · '+(n/1e6).toFixed(1)+' MB'
+ })
  ready=true;draw(0)
 }
 start().catch(e=>{console.error(e);$('loading').textContent='Không tải được bản đồ. Kiểm tra mạng, bật WebGL 2 và tải lại trang.'})

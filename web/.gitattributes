@@ -1,1 +1,3 @@
-public/mesh*.txt binary
+public/field/*.txt binary
+public/favicon.ico binary
+field.json linguist-generated=true

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,"><title>HCM-UTE · Khuôn viên 360°</title>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><title>HCM-UTE · Khuôn viên 360°</title>
 <style>
 *{box-sizing:border-box}body{margin:0;overflow:hidden;background:linear-gradient(#76b8ed,#e4f5ff 60%,#b4caca);font:15px Arial,sans-serif;color:white;--accent:#84ebe0}
 body.night{background:linear-gradient(#050914,#342135 43%,#bb4936 70%,#090912);--accent:#ff826d}
@@ -21,11 +21,39 @@ aside{right:22px;bottom:28px;flex-direction:column;gap:6px}aside button{width:44
 #loading{top:45%;padding:17px 22px;max-width:90%;width:max-content}#hint{position:fixed;bottom:105px;left:50%;transform:translateX(-50%);font-size:13px;white-space:nowrap;text-shadow:0 1px 5px black;background:#05182d99;border-radius:20px;padding:7px 14px}
 #count{color:var(--accent);font-weight:bold;margin-left:8px}#view{color:var(--accent)}
 @media(max-width:800px){header{top:14px;left:16px;font-size:16px}header svg{width:33px;height:33px}nav{top:65px}aside{right:12px;bottom:135px}footer{bottom:15px;width:96%;max-width:430px;justify-content:space-between;padding:6px}select{min-width:0;flex:1;font-size:14px;padding:0 2px}#count{display:none}#hint{bottom:84px}footer button{padding:0 10px}}
+body{--cut:50%;height:100dvh}
+#credit{position:fixed;bottom:9px;left:12px;font-size:11px;text-shadow:0 1px 3px black}
+#credit a{color:inherit}
+#split,#times{display:none}
+[data-mode=compare] #split{display:block;position:fixed;inset:0;pointer-events:none}
+[data-mode=compare] #shade{clip-path:inset(0 0 0 var(--cut))}
+[data-mode=compare] #compare{background:linear-gradient(110deg,#84ebe0,#f7f1d6,#ff947a)}
+.bar{position:absolute;left:var(--cut);top:0;bottom:0;width:2px;background:white;box-shadow:0 0 5px #0008;transform:translateX(-50%)}
+.bar span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#0b1929;border:2px solid white;border-radius:50%;padding:5px 9px;font-size:26px}
+#divider{pointer-events:auto;position:absolute;top:calc(50% - 23px);margin:0;left:0;width:100%;height:46px;opacity:0;cursor:ew-resize;touch-action:none}
+#split:focus-within span{outline:3px solid #84ebe0}
+#times{position:fixed;top:88px;left:20px;right:20px;justify-content:space-between;pointer-events:none}
+[data-mode=compare] #times{display:flex}
+[data-mode=night] #times{display:flex;justify-content:end}
+[data-mode=night] #times span:first-child{display:none}
+#times span{background:#0b1929cc;border-radius:30px;padding:6px 12px;font-size:13px;font-weight:600}
+#times span:last-child{color:#ffab98}
+nav,header,footer,aside{z-index:2}
+@media(max-width:920px){#credit{left:50%;transform:translateX(-50%);bottom:2px;white-space:nowrap;font-size:10px}footer{bottom:18px}}
+@media(max-width:800px){nav{max-width:99vw}nav button{font-size:13px;padding:0 10px}#times{top:126px;left:10px;right:10px}}
+@media(max-width:395px){nav svg{display:none}nav button{padding:0 9px}#hint{font-size:11px}}
+@media(max-height:500px){header,#hint{display:none}nav{top:6px}#times{top:10px}aside{bottom:24px}footer{max-width:70vw}}
+[data-mode=compare] #hint{font-size:0}
+[data-mode=compare] #hint:after{content:'Kéo ↔ để so sánh ngày và đêm';font-size:13px}
+@media(max-height:500px){aside button{width:35px;height:35px}#times{display:none!important}}
 </style></head><body>
 <canvas></canvas><div id="shade"></div>
 <header><svg viewBox="0 0 42 42"><path d="M3 15 21 5l18 10-18 10zM9 19v12l12 6 12-6V19M21 25v12M39 15v14"/></svg><b>HCM-UTE<small>KHUÔN VIÊN 360°</small></b></header>
-<nav><button id="day" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg>Bình thường</button><button id="night" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>Kinh dị</button></nav>
-<aside><button id="full" title="Toàn màn hình" aria-label="Toàn màn hình"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></svg></button><button id="plus" aria-label="Phóng to">+</button><button id="minus" aria-label="Thu nhỏ">−</button><button id="reset" title="Đặt lại góc nhìn" aria-label="Đặt lại góc nhìn">↺</button></aside>
+<nav><button id="day" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg>Bình thường</button><button id="night" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>Kinh dị</button><button id="compare" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2v20M8 5H3v14h5m8 0h5V5h-5"/></svg>So sánh</button></nav>
+<div id="split"><div class="bar"><span>↔</span></div><input aria-label="Ranh giới bình thường và kinh dị" type="range" min="1" max="99" value="50" id="divider"></div>
+<div id="times"><span>Ban ngày</span><span>02:17</span></div>
+<div id="credit"><span id="version"></span> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
+<aside><button id="overview" title="Toàn cảnh" aria-label="Toàn cảnh"><svg viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15"/></svg></button><button id="full" title="Toàn màn hình" aria-label="Toàn màn hình"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></svg></button><button id="plus" aria-label="Phóng to">+</button><button id="minus" aria-label="Thu nhỏ">−</button><button id="reset" title="Đặt lại góc nhìn" aria-label="Đặt lại góc nhìn">↺</button></aside>
 <div id="hint">Kéo để xoay · Cuộn hoặc chụm để thu phóng</div>
 <footer><button id="prev" aria-label="Điểm trước">❮</button><span id="count"></span><select id="place" aria-label="Chọn điểm nhìn"></select><button id="next" aria-label="Điểm tiếp">❯</button><button id="view" title="Đổi xoay quanh và nhìn tại chỗ">360°</button></footer>
 <div id="loading" role="status">Đang tải khuôn viên 3D…</div>
