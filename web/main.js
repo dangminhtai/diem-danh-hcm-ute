@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 const $=id=>document.getElementById(id)
 const spots=[
  ['Toàn cảnh',[-197,363,400],[-13,2,-71],true],
@@ -108,33 +109,26 @@ async function start(){
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))
  resize();window.addEventListener('resize',resize)
  select(0);mode(false)
- const blocks=await Promise.all(Array.from({length:6},async(_,i)=>{
-  const r=await fetch('/mesh'+i+'.txt')
-  if(!r.ok)throw Error('Mesh '+i)
-  const a=atob(await r.text()),bytes=new Uint8Array(a.length)
-  for(let j=0;j<a.length;j++)bytes[j]=a.charCodeAt(j)
-  return bytes
- }))
- const data=await new Response(new Blob(blocks).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
- $('loading').textContent='Đang dựng các tòa nhà…'
- const model=(await new GLTFLoader().parseAsync(data,'')).scene
- model.updateMatrixWorld(true)
- const groups=new Map()
- model.traverse(m=>{
-   if(!m.isMesh)return
-   const key=m.geometry.uuid+m.material.uuid
-   if(!groups.has(key))groups.set(key,[])
-   groups.get(key).push(m)
- })
- for(const meshes of groups.values()){
-   const m=meshes[0]
-   if(meshes.length===1){const obj=new T.Mesh(m.geometry,m.material);obj.applyMatrix4(m.matrixWorld);scene.add(obj)}
-   else{
-     const batch=new T.InstancedMesh(m.geometry,m.material,meshes.length)
-     meshes.forEach((item,i)=>batch.setMatrixAt(i,item.matrixWorld))
-     scene.add(batch)
-   }
+ const started=performance.now()
+ const response=await fetch('/campus-v2.txt')
+ if(!response.ok)throw Error('Campus HTTP '+response.status)
+ const reader=response.body.getReader(),chunks=[]
+ let received=0
+ while(true){
+  const {done,value}=await reader.read()
+  if(done)break
+  chunks.push(value);received+=value.length
+  $('loading').textContent='Đang tải bản đồ · '+(received/1e6).toFixed(1)+' MB'
  }
+ const raw=atob(await new Blob(chunks).text()),bytes=new Uint8Array(raw.length)
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+ const data=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+ $('loading').textContent='Đang dựng cảnh 3D…'
+ await new Promise(requestAnimationFrame)
+ const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+ const model=(await loader.parseAsync(data,'')).scene
+ scene.add(model)
+ console.info('Campus ready',Math.round(performance.now()-started)+'ms')
  ready=true;draw(0)
 }
 start().catch(e=>{console.error(e);$('loading').textContent='Không tải được bản đồ. Kiểm tra mạng, bật WebGL 2 và tải lại trang.'})
