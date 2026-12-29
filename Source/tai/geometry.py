@@ -622,7 +622,7 @@ def desk(x,z,a=pi/2,ask=False,fallen=False):
                 g.solid(k*.392,.436,.545,.432,.844,.431)
         if ask:
             stain(.25,.8,-.052,.542,.365,'palm')
-            g.sign('nếu là anh, xin hãy đến và cứu em',-.131,.804,.031,.058,'751910',angle=-pi/2,face='serif')
+            # The broken handwritten strokes use the same overlay in the world and the notebook.
             g.use('pen',.141,.761,.292,r=2.111)
             group('PickupPen','Story • bloody ballpoint under the existing message.','guessed')
             r('blue',(.199,.61,.143),(.391,.61,.23),.011,n=10)

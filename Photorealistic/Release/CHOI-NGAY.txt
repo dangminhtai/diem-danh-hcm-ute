@@ -1,4 +1,4 @@
-ĐIỂM DANH    /    D1-104 → A5-401                               v1.0.0
+ĐIỂM DANH    /    D1-104 → A5-401                               v1.0.1
 HCM-UTE    •    Windows 64-bit    •    Một người chơi    •    Tiếng Việt
 
 22:00 · NGÀY 01/04 · KÝ TÚC XÁ KHU D
@@ -6,13 +6,14 @@ Tài ngủ quên trên giường tầng phòng D1-104 cho đến khi đồng h�
 chạy pin reo vang trong căn phòng cúp điện. Điện thoại hiện 14 cuộc gọi
 nhỡ và tin nhắn từ "Kẻ phiền phức". Tờ thời khóa biểu trên tường nhắc
 bài kiểm tra giữa kỳ môn Machine Learning tại A5-401. Vội vã sợ rớt môn,
-Tài vơ đèn pin và áo mưa lao ra mưa — bỏ quên điện thoại trên bàn.
+Tài vơ đèn pin cùng áo mưa rồi chạy đi, để quên điện thoại trên bàn.
 
 BẮT ĐẦU CHƠI
 
 Giải nén thư mục rồi mở DiemDanh.exe. Trò chơi chạy ngoại tuyến.
-Chọn Bắt đầu cùng Tài. Tắt báo thức trên bàn, xem điện thoại và tờ thời
-khóa biểu treo tường, sau đó lấy đèn pin cùng áo mưa bên cửa để tới A5.
+Tắt báo thức rồi mở điện thoại trên bàn. Nhấn E để đặt máy xuống.
+Lấy đèn pin trên bàn và áo mưa cạnh cửa. Đi bộ qua thư viện tới A5.
+Đeo tai nghe để định hướng tiếng động trong lớp.
 
 Có máu, tiếng động bất ngờ, truy đuổi và đèn chớp. Trước khi chơi có thể
 chỉnh âm lượng hoặc bật Giảm rung và chớp sáng trong Thiết lập.
@@ -21,7 +22,7 @@ chỉnh âm lượng hoặc bật Giảm rung và chớp sáng trong Thiết l�
 
   W A S D        Đi bộ                  Chuột         Nhìn quanh
   Shift          Giữ để chạy            Ctrl hoặc C   Cúi người
-  E              Tương tác / đóng chữ   F             Bật, tắt đèn pin
+  E              Đọc / tương tác   F             Bật, tắt đèn pin
   R              Chớp đèn cản thực thể  H             Xem gợi ý
   M              Bản đồ                 Tab / J       Sổ tay và túi đồ
   1–4            Gạt cần tủ điện        Enter         Cấp điện
@@ -38,7 +39,7 @@ thư mục game và thử:
 Bản phát hành chưa ký số. Đối chiếu SHA-256 với SHA256SUMS.txt trên trang
 phát hành. Xem thư mục Credits và Typography để biết nguồn và giấy phép.
 
-https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.0.0-d1-104
+https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.0.1-d1-104
 https://github.com/dangminhtai/diem-danh-hcm-ute/issues
 
 Các nhân vật, sự kiện và nội thất từng phòng đều hư cấu. Đây là dự án độc lập.

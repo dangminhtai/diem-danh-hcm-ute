@@ -30,6 +30,7 @@ var reduced := false
 var hide_heading := 0.0
 var motion := Vector2.ZERO
 var outdoor_rush := false
+var pocket_reach:=0.
 var beam_material: StandardMaterial3D
 signal step(intensity: float)
 signal breathe
@@ -273,6 +274,12 @@ func visual(dt: float,fear: float,show_gear: bool) -> void:
 	hand.scale = Vector3.ONE*.772*.427
 	hand.position = Vector3(.297+.019*bob*sin(stride)+sway.x*.38,-.242+lift-.014*bob*cos(stride*2.)+sway.y*.27,-.292)*.427
 	hand.rotation = Vector3(.112+.058*bob*sin(stride)+lift*3.+sway.y,.36+cos(stride)*.072*bob+sway.x,.06*sin(stride))
+	# Absent-minded reach for the phone, without changing the player’s aim.
+	if pocket_reach>0.:
+		hand.position+=Vector3(-.036,-.107,.016)*pocket_reach
+		hand.rotation.x-=.39*pocket_reach
+		torch.rotation.x-=.43*pocket_reach
+		if not reduced:camera.rotation.x-=.074*pocket_reach
 	hand.visible = show_gear and not hidden
 	torch.visible = flashlight and show_gear and not hidden
 	spill.visible = torch.visible

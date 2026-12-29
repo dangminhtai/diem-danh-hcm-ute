@@ -170,6 +170,10 @@ func aim(game) -> Vector3:
 			return floor_path(p,Vector3(34.67,TOP+1.22,-9.193))
 		4:return floor_path(p,Vector3(25.38,TOP+1.09,-13.19)) if p.z> -11.91 or p.x>26.3 else goal
 		5:return floor_path(p,Vector3(31.314,TOP+1.06,-12.282)) if p.distance_to(goal)>2.33 else goal
+		6:
+			if key=="diagram" and p.z> -8.05:return floor_path(p,Vector3(29.98,TOP+1.44,-6.73)) if absf(p.x-29.98)>1.9 else goal
+			if p.z< -8.05:return floor_path(p,Vector3(25.4,TOP+1.21,-6.68))
+			return floor_path(p,goal)
 		7:return floor_path(p,Vector3(25.33,TOP+1.41,-12.711)) if p.z> -10.46 or p.x>27. else goal
 		8:
 			if p.y>TOP-.26 and (p.z> -7.32 or p.x<53.64 or p.x>59.5):return floor_path(p,Vector3(58.014,TOP+1.12,-7.724))

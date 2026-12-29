@@ -21,6 +21,7 @@ var solids: Array = []
 var room_sources: Array = []
 var drips: Array = []
 signal water_hit(p: Vector3)
+var souvenir: Node3D
 var static_world: StaticBody3D
 var powered := false
 var soft := false
@@ -148,6 +149,7 @@ func prepare(preference: int, brightness: float, gentle: bool) -> void:
 	# Symmetric floor-to-floor body barriers prevent walking out above empty space.
 	for j in [1,2,3]:
 		box_collider(static_world,[62.307,4.25*j+1.619,-1.13,.182,3.38,14.147,0])
+	decorate_story()
 	set_progress(0,{})
 	weather.env.adjustment_contrast=1.05
 	weather.env.adjustment_saturation=.83
@@ -445,3 +447,55 @@ func clear_between(a: Vector3,b: Vector3) -> bool:
 	var hit := PhysicsRayQueryParameters3D.create(a,b,1)
 	hit.hit_from_inside = true
 	return get_world_3d().direct_space_state.intersect_ray(hit).is_empty()
+
+# Local +Z is the printed face. Neither the photograph nor the strokes create a target.
+func print_plane(parent: Node3D, tex: Texture2D, size: Vector2, pos: Vector3, ink:=false) -> MeshInstance3D:
+	var plane:=QuadMesh.new()
+	plane.size=size
+	var paper:=StandardMaterial3D.new()
+	paper.albedo_texture=tex
+	paper.roughness=.85
+	paper.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if ink:
+		paper.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	else:
+		paper.emission_enabled=true
+		paper.emission_texture=tex
+		paper.emission=Color.WHITE
+		paper.emission_energy_multiplier=.19
+	plane.material=paper
+	var pic:=MeshInstance3D.new()
+	pic.mesh=plane
+	pic.position=pos
+	pic.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pic.visibility_range_end=14.
+	parent.add_child(pic)
+	return pic
+
+func decorate_story() -> void:
+	souvenir=Node3D.new()
+	souvenir.name="Keepsake"
+	add_child(souvenir)
+	souvenir.position=Vector3(19.474,1.604,-309.271)
+	souvenir.rotation.z=-.066
+	box(souvenir,Vector3.ZERO,Vector3(.295,.325,.007),"oldpaper")
+	print_plane(souvenir,preload("res://UI/keepsake.png"),Vector2(.269,.269),Vector3(0,.013,.0048))
+	box(souvenir,Vector3(.012,.154,.01),Vector3(.016,.016,.014),"redink")
+	var mark:=print_plane(self,preload("res://UI/last_line.svg"),Vector2(1.21,.403),Vector3(30.935,TOP+.806,-13.54),true)
+	mark.name="LastLine"
+	mark.rotation=Vector3(-PI/2,PI/2,0.)
+	# Mount to the corridor side of the pillar between the two classroom doors.
+	var x:=29.98
+	box(self,Vector3(x,TOP+1.54,-7.933),Vector3(.72,.55,.04),"file")
+	box(self,Vector3(x,TOP+1.54,-7.91),Vector3(.67,.49,.012),"oldpaper")
+	for row in [["SƠ ĐỒ DÂY",1.702,.064],["Q4       /       Đ4",1.568,.058],["A5    •    TẦNG 4",1.392,.036]]:
+		paint.sign(self,[row[0],x,TOP+row[1],-7.896,row[2],"ink",0,0,"bold",true])
+	interact["diagram"]={"p":Vector3(x,TOP+1.54,-7.882),"yaw":0.,"radius":2.38}
+
+# The nearby desk has a generous controller cone. It must stay silent over the print.
+func looking_at_print(camera: Camera3D) -> bool:
+	var eye:=souvenir.to_local(camera.global_position)
+	var ray:=souvenir.global_basis.inverse()*(-camera.global_basis.z)
+	if ray.z>=-.001 or eye.z<=0.:return false
+	var hit:=eye-ray*(eye.z/ray.z)
+	return absf(hit.x)<.164 and absf(hit.y)<.179

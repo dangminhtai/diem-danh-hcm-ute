@@ -119,7 +119,12 @@ func act(key: String,stage: int,mode: String="play"):
 	await press(KEY_E)
 	require(g.stage==stage and g.mode==mode,"action "+key)
 	print("interaction ",key," → ",g.stage," ",g.mode," ",h.position)
-	if mode=="note":await press(KEY_E)
+	if mode=="note":
+		if key=="phone":
+			await press(KEY_ESCAPE)
+			if not require(g.mode=="note" and not g.phone_seen,"cannot dismiss missed calls instantly"):return
+			await frames(56)
+		await press(KEY_E)
 
 func check_disk() -> bool:
 	var other=g.Profile.new()
@@ -134,8 +139,13 @@ func route():
 	if not require(g.mode=="play" and g.alarm_on,"down from bed"):return
 	await act("alarm",0)
 	if not require(not g.alarm_on,"alarm off"):return
+	if not require(not g.usable("bag") and not g.usable("coat") and not g.usable("exit"),"no skip before 14 calls"):return
+	if not require(g.world.clear_between(h.camera.global_position,g.world.get_node("Keepsake").global_position),"photo visible from start"):return
+	if not require(g.world.has_node("Keepsake") and not g.world.interact.has("Keepsake"),"silent photo"):return
 	await act("phone",0,"note")
 	if not require(g.phone_seen,"phone seen"):return
+	look(g.world.souvenir.global_position)
+	if not require(g.find_target()=="","no overlapping desk prompt on keepsake"):return
 	await frames(22)
 	await act("bag",0)
 	if not check_disk():return
@@ -144,14 +154,55 @@ func route():
 	await act("exit",2)
 	await frames(45)
 	if not check_disk():return
+	# Walk until the library line has played. Reload the previous safe pavement waypoint.
+	for i in 4400:
+		if g.memory.seen.has("library"):break
+		await step_toward(g.next_mark)
+	halt()
+	await frames(65)
+	if not require(g.memory.seen.has("courtyard") and g.narration==g.Case.LINES.library,"library voice"):return
+	if not check_disk():return
+	var before: Dictionary=g.memory.seen.duplicate()
+	g.command("checkpoint")
+	await frames(15)
+	if not require(g.memory.seen==before and not g.enemy.visible and g.pocket_time<=0. and not g.story_once("library"),"mid-route cue memory"):return
+	var old=g.profile.checkpoint.duplicate(true)
+	old.erase("memory")
+	var migrated=g.StoryMemory.new()
+	migrated.restore(old,Vector3(29,0,-172))
+	if not require(g.profile.valid(old) and migrated.seen.has("courtyard") and migrated.seen.has("library") and not migrated.seen.has("light"),"legacy save"):return
 	await follow(3)
 	if not require(g.stage==3,"arrive at A"):return
+	if not require(g.memory.seen.has("courtyard") and g.memory.seen.has("library"),"B sight and pocket check"):return
+	if not check_disk():return
 	await follow(4)
 	if not require(g.stage==4,"reach class"):return
 	await follow(-1,"register")
 	await act("register",5,"note")
+	await frames(148)
+	if not require(g.memory.answers==1 and g.narration=="Dạ.","back row answers"):return
+	if not check_disk():return
+	g.command("checkpoint")
+	await frames(30)
+	await act("register",5,"note")
+	await frames(158)
+	if not require(g.memory.answers==2 and g.narration=="Dạ.","near answer"):return
+	await act("register",5,"note")
+	await frames(90)
+	if not require(g.memory.answers==2 and g.reply_wait<=0. and g.narration_time<=0.,"empty third reading"):return
 	await follow(-1,"pen")
 	await act("pen",6,"note")
+	if not check_disk():return
+	await follow(-1,"switch")
+	await act("switch",6,"switch")
+	await press(KEY_1)
+	await press(KEY_3)
+	await press(KEY_ENTER)
+	if not require(g.stage==6 and g.mode=="switch" and not g.world.powered,"diagram required"):return
+	await press(KEY_ESCAPE)
+	await follow(-1,"diagram")
+	await act("diagram",6,"note")
+	if not require(g.memory.diagram_read and g.target_key()=="switch","diagram found"):return
 	if not check_disk():return
 	await follow(-1,"switch")
 	await act("switch",6,"switch")
@@ -159,7 +210,7 @@ func route():
 	await press(KEY_ENTER)
 	if not require(g.mode=="death","shock"):return
 	g.command("checkpoint")
-	if not require(g.mode=="play" and g.items.has("pen") and g.stage==6,"shock/retry"):return
+	if not require(g.mode=="play" and g.items.has("pen") and g.stage==6 and g.memory.diagram_read and g.memory.answers==2,"shock/retry"):return
 	await follow(-1,"switch")
 	await act("switch",6,"switch")
 	await press(KEY_1)
@@ -169,7 +220,7 @@ func route():
 	await follow(-1,"clock")
 	await act("clock",8)
 	await frames(346)
-	if not require(g.narration.contains("Điện thoại"),"forgot phone"):return
+	if not require(g.narration.contains("bảo vệ"),"clock dialogue"):return
 	await follow(-1,"broken")
 	await act("broken",9,"note")
 	if not check_disk():return
@@ -186,7 +237,9 @@ func route():
 	if not require(g.stage==12 and g.loops==2 and h.is_on_floor() and h.position.y>12.6,"repeat→4"):return
 	await follow(-1,"stop")
 	await act("stop",12)
-	await frames(211)
+	await frames(90)
+	if not require(g.narration==g.Case.LINES.rest and not g.enemy.visible,"rest dialogue before ghost"):return
+	await frames(266)
 	if not require(g.stage==13 and g.enemy.visible and g.enemy.hunting,"chase"):return
 	if not check_disk():return
 	await frames(371)
@@ -199,7 +252,7 @@ func route():
 	await follow(-1,"window",true)
 	await act("window",14)
 	await frames(90)
-	if not require(g.stage==15 and g.items.size()==5 and g.world.broken_glass and not g.enemy.awake and g.mode=="play","glass/end of draft"):return
+	if not require(g.stage==15 and g.items.size()==5 and g.world.broken_glass and not g.enemy.awake and g.mode=="play","glass/window"):return
 	if not check_disk():return
 	await press(KEY_TAB)
 	if not require(g.mode=="journal","journal"):return
@@ -219,7 +272,11 @@ func route():
 	g.command("title")
 	g.command("continue")
 	await frames(25)
-	if not require(g.mode=="play" and g.stage==15 and g.world.broken_glass and g.loops==2 and g.items.size()==5,"resume draft"):return
+	if not require(g.mode=="play" and g.stage==15 and g.world.broken_glass and g.loops==2 and g.items.size()==5 and g.toast_time<=0.,"resume at window without draft overlay"):return
+	g.command("journal")
+	g.command("register")
+	await press(KEY_E)
+	if not require(g.mode=="journal" and g.reply_wait<=0.,"no answers outside the classroom"):return
 	print("D104 PASS ",steps," checks / walked ",snappedf(distance,.1)," m / ",g.items.keys())
 	g.shutdown()
 
@@ -262,6 +319,9 @@ func screenshots():
 	g.command("new")
 	await photo("01-wakeup")
 	await view("02-dorm",0,g.START,Vector3(18.666,.928,-307.551),false)
+	await view("02-keepsake",0,g.START,g.world.get_node("Keepsake").global_position,false)
+	g.read("wakeup")
+	await photo("02-phone")
 	await view("03-coat",0,Vector3(20.16,.03,-307.44),Vector3(21.2,1.46,-303.14),false)
 	await view("04-KTX",2,Vector3(13.67,0,-281.445),Vector3(19.19,4.23,-301.4))
 	await view("05-B",2,Vector3(13.11,0,-266.167),Vector3(10.7,2.66,-243.8))
@@ -284,6 +344,11 @@ func screenshots():
 	await view("19-power",6,Vector3(23.253,12.78,-6.45),Vector3(21.106,14.192,-7.469))
 	g.set_mode("switch")
 	await photo("20-circuit")
+	g.read("diagram")
+	await photo("20-plan")
+	g.memory.diagram_read=true
+	g.set_mode("switch")
+	await photo("20-panel")
 	await view("21-clock",7,Vector3(26.311,12.78,-11.921),Vector3(23.79,15.184,-13.43))
 	await view("22-phone",8,Vector3(57.985,2.21,-13.67),Vector3(56.94,2.17,-15.08))
 	g.read("broken")

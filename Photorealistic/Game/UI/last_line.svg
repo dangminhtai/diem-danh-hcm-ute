@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="360" viewBox="0 0 1080 360">
+  <!-- Two broken lines of pen strokes. The last stroke tails off the desk. -->
+  <g fill="none" stroke="#691b15" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(67 7) rotate(-4 355 120)" stroke-width="6.2">
+      <path d="M15 97l4 32-5 20q7-31 19-44t20-8l-1 18-6 25q2 11 14-2l16-17 15-11q19-19 11-27-12-5-24 12l-6 20c-7 32 13 38 40 13m-32-56 11-16 18 10m-8-24 16-18"/>
+      <path d="M125 90q-22 97 28 29l13-31-8 46 4 6 18-11" stroke-width="5.3"/>
+      <path d="M229 129c17-29 44-94 24-83l-7 5c-20 22-30 104-7 93l33-23q34-31 31-10c-15-26-49 23-33 32 10 3 24-17 36-42l-10 43 22-9m-46-77 21 26"/>
+      <path d="M412 120c-7-28-47-3-41 25l5 5q17-6 37-48l-12 42q1 20 29-9l6-19-5 34q36-69 41-37l-5 26 4 12 21-21" stroke-width="5"/>
+      <path d="M496 118q40-83 19-70l-16 28-13 76q20-48 38-45 7 0 0 21l-1 17 6 7 35 1" stroke-width="5.6"/>
+      <path d="M595 153l4-1m42 7h7m54 12 6 1" stroke-width="7.5" opacity=".75"/>
+      <path d="M4 103l-1 31m63-19-3 17m183-68-14 43m166 45 16-43" stroke-width="1.4" opacity=".54"/>
+    </g>
+    <g transform="translate(195 50) rotate(4 210 205)">
+      <path d="M48 171c-4-28-35 0-35 24l-3 11q4 27 43-3m25-46c-41 115 17 46 32 3l-5 23-6 32 10 5 10-7" stroke-width="6"/>
+      <path d="M106 174q34 0 23-32m-40-10 19-21M143 170c-13 38-13 87 40 6l-6 29-3 16 11 6 33-7" stroke-width="4.7"/>
+      <path d="M286 215c22-2 34-19 30-24-14-16-34 21-28 34 7 21 40 0 48-6m19-20-7 37q18-44 28-36l-1 26 9-13" stroke-width="4" opacity=".76"/>
+      <path d="M390 208q12-21 15 1l-2 25 9 9 31 5 19 1 48 10 58 6 39 9" stroke-width="3.6" opacity=".58"/>
+      <path d="M622 277l27 3 8 2m26 2 62 7" stroke-width="2.2" opacity=".46"/>
+      <path d="M341 248l44 2 43 8 80 13m48 8 22 6" stroke-width="6" opacity=".15"/>
+    </g>
+  </g>
+</svg>

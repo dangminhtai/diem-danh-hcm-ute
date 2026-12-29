@@ -1,5 +1,6 @@
 extends RefCounted
 
+const StoryMemory=preload("res://Scripts/story_memory.gd")
 const DEFAULTS = {"detail":1,"brightness":1.0,"volume":68,"sense":1.0,"fullscreen":false,
 	"reduced":false,"assist":true,"difficulty":1}
 var location := "user://tai-d104.cfg"
@@ -44,6 +45,8 @@ func read_file() -> void:
 
 func valid(data) -> bool:
 	if not data is Dictionary or data.get("schema",0)!=1:return false
+	if data.has("memory"):
+		if not data.memory is Dictionary or not StoryMemory.valid(data.memory):return false
 	var step=data.get("stage",-1)
 	if not step is int or step<0 or step>15:return false
 	var items=data.get("items")

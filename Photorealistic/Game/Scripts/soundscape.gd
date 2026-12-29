@@ -17,6 +17,7 @@ var silent := false
 var soft := false
 
 func init() -> void:
+	prepare_voices()
 	for key in ["drip","glass_break","caster","lift_motor","sliding_door","bell","beat","breaker","breath","click","flash","key","knock","loop_buzz","loop_danger","loop_drone","loop_rain","page","scream","slam","static","three","thunder","whisper","wrong"]:
 		streams[key] = load("res://Audio/"+key+".ogg")
 	for i in range(6):
@@ -132,6 +133,10 @@ func tick(dt: float,stress: float,hidden: bool,quiet: bool,eye: Vector3,active: 
 	rain.volume_db = move_toward(rain.volume_db,bg+muffled,dt*12.)
 	drone.volume_db = move_toward(drone.volume_db,(-17. if quiet else -14.3) -stress*4.,dt*7.)
 	danger.volume_db = move_toward(danger.volume_db,lerpf(-56.,-11.,sqrt(stress))+muffled,dt*37.)
+	if speaker.playing or is_instance_valid(student):
+		rain.volume_db=minf(rain.volume_db,-24.)
+		drone.volume_db=minf(drone.volume_db,-24.)
+		danger.volume_db=minf(danger.volume_db,-27.)
 	if quiet or not active:
 		return
 	if storm_clock>0:
@@ -156,3 +161,33 @@ func stop_all() -> void:
 		elif node is Node3D:
 			for a in node.get_children():
 				if a is AudioStreamPlayer3D:a.stop()
+
+var speaker: AudioStreamPlayer
+var student: AudioStreamPlayer3D
+
+func prepare_voices() -> void:
+	for id in ["library","rest","class","broken","guard","lift","far","near"]:
+		streams["vo_"+id]=load("res://Audio/Voice/"+id+".ogg")
+	speaker=AudioStreamPlayer.new()
+	add_child(speaker)
+
+func speak(id: String) -> void:
+	speaker.stop()
+	speaker.stream=streams["vo_"+id]
+	speaker.volume_db={"class":-7.,"broken":-3.,"library":1.}.get(id,-1.)
+	if not silent:speaker.play()
+
+func answer(place: Vector3, close: bool) -> void:
+	if is_instance_valid(student):student.queue_free()
+	student=located("vo_near" if close else "vo_far",place,-6. if close else -2.,1.,26.)
+	student.unit_size=4.7 if close else 6.5
+	student.bus="Wing"
+
+func pause_speech(paused: bool) -> void:
+	if speaker:speaker.stream_paused=paused
+	if is_instance_valid(student):student.stream_paused=paused
+
+func end_speech() -> void:
+	if speaker:speaker.stop()
+	if is_instance_valid(student):student.queue_free()
+	student=null

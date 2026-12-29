@@ -1,5 +1,7 @@
 extends Node3D
 
+const StoryMemory = preload("res://Scripts/story_memory.gd")
+const REST_DURATION := 5.64
 const Level = preload("res://Scripts/world.gd")
 const Hero = preload("res://Scripts/walker.gd")
 const Caller = preload("res://Scripts/presence.gd")
@@ -51,7 +53,12 @@ var blink := 0.
 var catching_time := 0.
 var game_clock := .0
 var progress_clock := .0
+var memory:=StoryMemory.new()
 var scare_flags := {}
+var reply_wait:=0.
+var reply_cooldown:=0.
+var pocket_time:=0.
+var memory_dirty:=false
 var input_delay := .0
 var show_fps := false
 var qa_mode := ""
@@ -241,6 +248,7 @@ func narrate(message: String,seconds: float=4.6) -> void:
 
 func set_mode(next: String,index: int=0) -> void:
 	mode = next
+	audio.pause_speech(next!="play")
 	interface.focus(index)
 	input_delay = .078
 	toast_time = 0.
@@ -286,6 +294,12 @@ func to_menu() -> void:
 	menu_camera(0.)
 
 func offstage() -> void:
+	audio.end_speech()
+	reply_wait=0.
+	reply_cooldown=0.
+	pocket_time=0.
+	player.pocket_reach=0.
+	memory_dirty=false
 	enemy.visible=false
 	enemy.awake=false
 	enemy.hunting=false
@@ -312,6 +326,7 @@ func offstage() -> void:
 func new_game() -> void:
 	offstage()
 	stage=0
+	memory=StoryMemory.new()
 	items.clear()
 	loops=0
 	last_outdoor=-1
@@ -336,10 +351,10 @@ func new_game() -> void:
 	narration_time=0.
 	nearest=""
 	marker_timer=0.
-	next_mark=guide.aim(self)
-	fade=1.
 	alarm_on=true
 	phone_seen=false
+	next_mark=guide.aim(self)
+	fade=1.
 	wake_time=0.
 	alarm_ring=.15
 	menu_eye.current=true
@@ -352,12 +367,20 @@ func new_game() -> void:
 	save_progress()
 	set_mode("wake")
 
+# Record one-shot cues immediately, without moving the safe respawn position.
+func save_memory() -> void:
+	if profile.checkpoint.is_empty():return
+	profile.checkpoint.memory=memory.snapshot(alarm_on,phone_seen)
+	memory_dirty=false
+	if not profile.flush():notify("Chưa lưu được mốc.",3.)
+
 func save_progress() -> void:
+	memory_dirty=false
 	# Never resume in mid-fall, in the lift animation or in the middle of a jump scare.
 	var at:=remember_walk(player.position)
 	at.append(roundi(wrapf(player.rotation.y,-PI,PI)*1000.))
 	at.append(roundi(player.pitch*1000.))
-	profile.checkpoint={"schema":1,"stage":stage,"items":items.duplicate(),"at":at,"loops":loops}
+	profile.checkpoint={"schema":1,"stage":stage,"items":items.duplicate(),"at":at,"loops":loops,"memory":memory.snapshot(alarm_on,phone_seen)}
 	if profile.flush():
 		can_continue=true
 		save_clock=1.71
@@ -379,6 +402,7 @@ func start_from_save() -> void:
 	player.flashlight=items.has("torch")
 	player.visual(0.,0.,player.flashlight)
 	guide.reset(p)
+	memory.restore(c,p)
 	last_outdoor=guide.street_stop
 	scare_flags.clear()
 	narration_time=0.
@@ -395,10 +419,11 @@ func start_from_save() -> void:
 	world.blackout=0.
 	world.move_lift(-1,0.)
 	set_mode("play")
-	alarm_on=false
-	phone_seen=stage>0 or not items.is_empty()
+	alarm_on=stage==0 and c.get("memory",{}).get("alarm",items.is_empty())
+	phone_seen=stage>0 or c.get("memory",{}).get("phone",false)
+	next_mark=guide.aim(self)
 	if stage in [13,14]:pursue(true)
-	if stage==15:narrate("Bản thảo đang phát triển. Câu chuyện còn tiếp.",5.)
+	if stage==5 and memory.answers==0 and in_class():reply_wait=.84
 
 func progress(next: int) -> void:
 	stage=next
@@ -463,6 +488,9 @@ func catching(dt: float) -> void:
 		set_mode("death")
 
 func goal_text() -> String:
+	if stage==6:
+		if memory.diagram_read:return "Cấp điện cho hai mạch đèn"
+		if memory.panel_read:return "Tìm sơ đồ dây ngoài cửa 401"
 	if stage==0:
 		if alarm_on:return "Tắt đồng hồ báo thức trên bàn"
 		if not phone_seen:return "Xem điện thoại trên bàn"
@@ -477,9 +505,13 @@ func goal_text() -> String:
 	return Case.TASKS[stage]
 
 func goal_tip() -> String:
-	if stage==0 and alarm_on:return "Quay sang bàn học, nhìn vào chiếc đồng hồ báo thức đang kêu (22:00) và nhấn E để tắt."
-	if stage==0 and not phone_seen:return "Nhìn vào chiếc điện thoại đang sáng màn hình trên bàn và nhấn E để kiểm tra."
-	if stage==0 and items.has("torch"):return "Quay lại. Áo mưa màu vàng treo bên trái cửa, cạnh giường tầng."
+	if stage==6:
+		if memory.diagram_read:return "Đối chiếu ký hiệu trên phiếu với đường dây ở sơ đồ. Chỉ bật hai mạch đèn."
+		if memory.panel_read:return "Sơ đồ treo trên cột giữa hai cửa lớp 401, phía hành lang."
+	if stage==0 and phone_seen and items.has("coat"):return "Đèn pin nằm cạnh điện thoại trên bàn học."
+	if stage==0 and alarm_on:return "Nhìn đồng hồ cạnh laptop. Nhấn E để tắt chuông."
+	if stage==0 and not phone_seen:return "Màn hình điện thoại còn sáng. Nhấn E để xem."
+	if stage==0 and items.has("torch"):return "Áo mưa vàng treo cạnh giường tầng, bên trái cửa."
 	if stage==14 and player.position.z< -9.:return "Đến sát cửa sổ phía trước và nhấn E để đập kính."
 	return Case.HINTS[stage]
 
@@ -499,6 +531,7 @@ func location_title() -> String:
 	return "KHU A    /    TẦNG %d"%clampi(roundi(p.y/4.25)+1,1,4)
 
 func target_key() -> String:
+	if stage==6 and memory.panel_read and not memory.diagram_read:return "diagram"
 	if stage==0:
 		if alarm_on:return "alarm"
 		if not phone_seen:return "phone"
@@ -518,16 +551,20 @@ func marker() -> Array:
 
 func usable(key: String) -> bool:
 	if key=="class":return false
+	if key=="register":return stage in [4,5,6,7] and reply_cooldown<=0. and reply_wait<=0.
+	if key=="diagram":return stage==6 and player.position.z> -8.05
+	if key=="switch":return stage==6 and player.position.z> -8.05
 	if key=="locked_402":return stage in [4,5,6,7,8,12]
 	if key=="locked_tech":return stage in [3,9,10,11]
 	if key=="schedule":return stage in [0,1] and not alarm_on
 	if key=="alarm":return stage==0 and alarm_on
 	if key=="phone":return stage in [0,1] and not alarm_on
-	if stage==0:return not alarm_on and ((key=="coat" and not items.has("coat")) or (key=="bag" and not items.has("torch")))
+	if stage==0:return not alarm_on and phone_seen and ((key=="coat" and not items.has("coat")) or (key=="bag" and not items.has("torch")))
 	if stage==12:return key in ["stop","repeat"]
 	return key==target_key()
 
 func find_target() -> String:
+	if stage<2 and world.looking_at_print(player.camera):return ""
 	var best: float=-INF
 	var chosen:=""
 	var eye:=player.camera.global_position
@@ -562,46 +599,56 @@ func interact() -> void:
 	if mode!="play" or resting>0 or strike>0:return
 	var key:=find_target()
 	if key=="":
-		if stage==15:notify("Câu chuyện còn tiếp. Mốc cửa sổ đã lưu.",2.71)
+		if stage==15:hint_time=4.
 		else:hint_time=maxf(hint_time,2.3)
 		return
 	match key:
 		"alarm":
 			alarm_on=false
 			audio.play("click",-8.,1.25)
-			narrate("22 giờ rồi?! Cúp điện nữa chứ… Xem điện thoại coi sao.",4.6)
+			save_progress()
+			narrate("Mười giờ rồi hả trời?",2.2)
 			objective_time=7.
 			marker_timer=0.
 		"phone":
-			phone_seen=true
 			read("wakeup")
+			input_delay=.9
 		"schedule":
 			read("schedule")
 		"locked_402":
 			audio.play("click",-7.,.62,true)
 			audio.play("knock",-14.,1.35,true)
-			narrate("Phòng A5-402 khóa cứng từ bên trong. Dãy bàn ghế bên trong tối om.",3.4)
+			narrate("Có ai bên đó không…?",2.9)
 		"locked_tech":
 			audio.play("click",-7.,.58,true)
-			narrate("Phòng kỹ thuật đã bấm ổ khóa sắt ngoài cửa.",2.9)
+			narrate("Khóa ngoài rồi.",2.)
 		"bag","coat":
 			items["torch" if key=="bag" else "coat"]=true
 			audio.play("key",-12.,1.19 if key=="bag" else .667)
 			if key=="bag":player.flashlight=true
 			progress(1 if items.size()==2 else 0)
-			narrate("Đèn pin. Khu D cúp điện đúng lúc thật." if key=="bag" else "Mưa thế này mà còn phải đi bộ…",3.11)
+			narration_time=0.
 		"exit":
 			audio.play("sliding_door",-13.,1.51,true)
 			progress(2)
-			narrate("Cô Trang dạy đến 11 giờ. Bài giữa kỳ ở cuối buổi, chắc vẫn kịp.",5.5)
+			narrate("Mười một giờ mới tan. Chắc còn kịp.",3.55)
 		"register":
-			progress(5)
+			if stage==4:progress(5)
 			read("register")
 		"pen":
 			items.pen=true
 			progress(6)
 			read("plea")
+		"diagram":
+			memory.diagram_read=true
+			save_progress()
+			marker_timer=0.
+			read("diagram")
 		"switch":
+			if not memory.panel_read:
+				memory.panel_read=true
+				save_progress()
+				marker_timer=0.
 			toggles=[false,false,false,false]
 			set_mode("switch")
 		"clock":
@@ -616,25 +663,25 @@ func interact() -> void:
 		"guard":
 			progress(10)
 			audio.located("knock",Vector3(19.66,1.35,-1.25),-8.1,.711)
-			narrate("Bác ơi?… Mới hơn mười giờ thôi mà. Mình về đã.",4.57)
+			say("guard")
 		"blocked":
 			progress(11)
 			audio.play("slam",-6.,.627,true)
 			player.shake=.018
-			narrate("Kẹt cứng. Cả dãy này bị chặn hết rồi.",3.47)
+			narrate("Ủa… mới nãy còn mở mà.",3.)
 		"lift","repeat":begin_lift()
 		"stop":
-			resting=3.21
+			resting=REST_DURATION
 			rest_from=player.position
 			rest_yaw=player.rotation.y
 			rest_pitch=player.pitch
-			narrate("Không vào đó nữa. Cho mình ngồi một chút…",2.993)
-			audio.play("breath",-7.,.827,true)
+			narration_time=0.
+			audio.play("breath",-16.,.94,true)
 		"hammer":
 			items.hammer=true
 			audio.play("key",-5.,.686,true)
 			progress(14)
-			narrate("Búa thoát hiểm! Cửa sổ đằng kia…",2.27)
+			narration_time=0.
 		"window":
 			strike=.87
 			hit_glass=false
@@ -642,12 +689,15 @@ func interact() -> void:
 			audio.play("breath",-6.,1.129,true)
 
 func power() -> void:
+	if not memory.diagram_read:
+		notify("Phải xem sơ đồ ngoài cửa 401 đã.",3.)
+		return
 	if toggles==[true,false,true,false]:
 		set_mode("play")
 		progress(7)
 		world.blackout=.61
 		audio.play("breaker",-5.,.707,true)
-		narrate("Chỉ sáng được vài bóng. Đồng hồ trong lớp…",3.9)
+		narrate("Sáng được có mấy bóng…",2.6)
 	elif toggles[1] or toggles[3]:
 		death_reason="Tủ điện"
 		audio.play("wrong",-6.,.569,true)
@@ -656,7 +706,7 @@ func power() -> void:
 		set_mode("death")
 	else:
 		audio.play("click",-8.,.87)
-		notify("Mạch đèn vẫn hở. Cần đóng cả hai nhánh chiếu sáng.",3.2)
+		notify("Chưa đủ hai mạch đèn.",3.2)
 
 func command(id: String) -> void:
 	match id:
@@ -681,7 +731,8 @@ func command(id: String) -> void:
 			set_mode("atlas")
 		"read":back_out()
 		"power":power()
-		"register","plea","broken","schedule":read(id,"journal")
+		"register","plea","broken","schedule","diagram":read(id,"journal")
+		"find_diagram":back_out()
 		"retry_chase":
 			if stage==15:
 				player.reset_at(Vector3(23.63,TOP+.064,-6.559),-PI/2)
@@ -699,25 +750,63 @@ func command(id: String) -> void:
 				ui_sound()
 			elif mode=="settings":change_option(id,1)
 
+func say(id: String) -> void:
+	audio.speak(id)
+	narrate(Case.LINES[id],maxf(2.7,audio.speaker.stream.get_length()+.32))
+
+func in_class() -> bool:
+	var p:=player.position
+	return p.y>12. and p.x>23.55 and p.x<36.382 and p.z< -8.41
+
+func close_register() -> void:
+	if stage not in [5,6,7] or not in_class():return
+	# Re-reading from the desk or the notebook counts. Away from 401 it is just a copy.
+	if memory.answers>=2 or reply_wait>0. or reply_cooldown>0.:return
+	set_mode("play")
+	narration_time=0.
+	reply_wait=.83 if memory.answers==0 else 1.08
+
+func answer_roll(dt: float) -> void:
+	reply_cooldown=maxf(0.,reply_cooldown-dt)
+	if reply_wait<=0.:return
+	reply_wait-=dt
+	if reply_wait>0.:return
+	var close:=memory.answers==1
+	var far_seat:=Vector3(35.11,TOP+1.28,-16.45)
+	var ear:=player.camera.global_position
+	var source:=ear.direction_to(far_seat)*2.05+ear if close else far_seat
+	audio.answer(source,close)
+	memory.answers+=1
+	narrate("Dạ.",1.46)
+	reply_cooldown=1.36
+	save_memory()
+
 func back_out() -> void:
 	match mode:
 		"note":
+			if note_key=="wakeup" and input_delay>0.:return
 			set_mode(note_return)
+			if note_key=="register":close_register()
 			if note_return=="play":
 				match note_key:
 					"wakeup":
-						narrate("01/04 — Machine Learning ở A5-401! Kiểm tra giữa kỳ, không đi là rớt môn mất!",5.2)
+						if not phone_seen:
+							phone_seen=true
+							save_progress()
+							narrate("Chết rồi. Tối nay kiểm tra giữa kỳ mà.",3.4)
 						objective_time=7.4
 						marker_timer=0.
-					"register":narrate("Bốn mươi người có mặt… Sao chỉ có ba mươi chín bài?",4.727)
 					"plea":
 						audio.located("caster",Vector3(34.2,TOP+.37,-10.1),-3.18,.91,19.)
 						shadow_wait=4.1
-						narrate("Ai ở sau lưng mình vậy?",2.681)
-					"broken":narrate("Sao trông quen thế… Cũng hai giờ sáng?",3.93)
+						narration_time=0.
+					"broken":say("broken")
 		"play":set_mode("pause")
 		"pause":set_mode("play")
-		"switch":set_mode("play")
+		"switch":
+			set_mode("play")
+			marker_timer=0.
+			objective_time=6.
 		"credits":set_mode("help")
 		"help","settings":
 			persist_preferences()
@@ -769,6 +858,9 @@ func _input(event: InputEvent) -> void:
 						player.flashlight=not player.flashlight
 						audio.play("click",-8.,1.15 if player.flashlight else .81)
 				KEY_R:flash()
+			return
+		if mode=="switch" and key==KEY_E and not memory.diagram_read:
+			back_out()
 			return
 		if mode=="note" and key in [KEY_E,KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_TAB]:
 			back_out()
@@ -876,7 +968,8 @@ func ride_loop(dt: float) -> void:
 		player.reset_at(Vector3(22.443,TOP+.091,-1.201),.18,-.051)
 		set_mode("play")
 		progress(12)
-		narrate("Tầng bốn? Mình bấm xuống mà…" if loops==1 else "Lại là tầng bốn. Mình không đi thang máy nữa.",4.212)
+		if loops==1:say("lift")
+		elif loops==2:narrate("Vẫn tầng bốn…",2.35)
 
 func pursue(resume: bool) -> void:
 	var p:=player.position
@@ -899,7 +992,8 @@ func pursue(resume: bool) -> void:
 	audio.warning(start+Vector3.UP*1.331)
 	world.blackout=.314
 	blink=.23 if not settings.reduced else .0
-	narrate("Chạy!   Shift để chạy   ·   R chớp đèn khi nó tới gần",3.3)
+	narration_time=0.
+	notify("Shift   Chạy         R   Chớp đèn",2.7)
 
 func chase(dt: float) -> void:
 	# Follow the actual path the player took around furniture and corners.
@@ -963,34 +1057,47 @@ func glimpse_figure(at: Vector3, look_to: Vector3, drift: Vector3, duration: flo
 	early_ghost_dir=drift
 	enemy.apparate(at,look_to,duration)
 
+func story_once(key: String) -> bool:
+	if memory.seen.has(key):return false
+	memory.seen[key]=true
+	memory_dirty=true
+	return true
+
+func sighting(key: String,at: Vector3,drift: Vector3,span: float) -> bool:
+	if memory.seen.has(key) or enemy.visible:return false
+	var point:=at+Vector3.UP*1.46
+	var camera:=player.camera
+	if not camera.is_position_in_frustum(point):return false
+	if not world.clear_between(camera.global_position,point):return false
+	story_once(key)
+	glimpse_figure(at,at+drift,drift,span)
+	return true
+
 func cross_campus() -> void:
 	var p:=player.position
-	if p.z> -301.8 and once("dorm_hall"):
-		world.blackout=.24
-		glimpse_figure(Vector3(29.8,.05,-301.3),Vector3(42.,0.,-301.3),Vector3(3.1,0.,0.),1.65)
-		audio.located("whisper",Vector3(27.5,1.5,-301.4),-13.,.82,18.)
-		narrate("Ai đứng ở cuối hành lang KTX giờ này vậy… Cũng trễ giờ học à?",4.1)
-	elif p.z> -285. and once("room"):
-		audio.located("knock",Vector3(20.54,2.4,-302.47),-12.,.7)
-	if p.z> -255. and once("courtyard"):
-		world.weather.lightning=.54
-		glimpse_figure(Vector3(4.2,.05,-241.6),p,Vector3(-1.8,0.,0.),1.35)
-		audio.located("caster",Vector3(6.81,.271,-249.6),-9.5,.736,22.)
-		narrate("Vừa có bóng người đứng bên trong song cửa phòng thí nghiệm… hay mình hoa mắt?",4.3)
-	if p.z> -208. and once("vacant"):
-		narrate("Thư viện tối đen… Sao không thấy một ai ra về?",3.5)
+	if p.z> -301.8 and p.z< -298.9:
+		if sighting("dorm_hall",Vector3(15.9,.05,-300.32),Vector3(-2.6,0,0),1.36):
+			audio.located("whisper",Vector3(16.8,1.56,-300.46),-14.,.82,16.)
+	elif p.z> -285. and p.z< -276. and story_once("room"):
+		audio.located("knock",Vector3(20.54,2.4,-302.47),-12.,.7,27.)
+	# The open bay runs from x=10.46 to 15.31. Keep the silhouette on this side of the bars.
+	if p.z> -255. and p.z< -248.5 and absf(p.x-13.2)<6.:
+		if sighting("courtyard",Vector3(10.86,.05,-246.42),Vector3(2.79,0,0),1.38):
+			world.weather.lightning=.54
+			audio.located("caster",Vector3(11.3,.27,-246.64),-9.5,.736,22.)
+	if p.z> -208. and p.z< -194. and story_once("vacant"):
 		audio.play("three",-18.,.632)
-	if p.z> -158. and once("still"):
-		audio.located("slam",Vector3(14.5,5.2,-165.6),-7.5,.72,32.)
+	if p.z> -183. and p.z< -153. and story_once("library"):
+		pocket_time=1.25
+		audio.play("page",-15.,.69)
+	if p.z> -146. and p.z< -130. and story_once("still"):
+		audio.located("slam",Vector3(14.5,5.2,-155.6),-7.5,.72,32.)
 		audio.located("step1",p+player.camera.global_basis.z*2.684,-3.5,.63)
 		foot_echo=.68
-	if p.z> -82. and once("light"):
-		world.blackout=.52
-		audio.play("breaker",-11.,.604)
-		glimpse_figure(Vector3(41.5,.05,-27.4),Vector3(58.,0.,-25.5),Vector3(4.2,0.,.8),1.75)
-		narrate("Hình như vừa có người rẽ vào khu A5! May quá, chắc lớp vẫn chưa tan.",4.2)
-	if p.z> -29. and once("class"):
-		narrate("A5-401. Lên tầng bốn thôi.",3.1)
+	if p.z> -57. and p.z< -36.:
+		if sighting("light",Vector3(32.6,.05,-28.4),Vector3(3.46,0,.11),1.62):
+			audio.play("breaker",-11.,.604)
+			narrate("May quá, chắc lớp chưa tan.",2.75)
 	if p.x>17.6 and p.x<62.2 and p.z> -8.08 and p.z<5.75 and p.y<1.:
 		progress(3)
 		guide.reset(p)
@@ -1006,33 +1113,34 @@ func direct_events() -> void:
 	match stage:
 		2:cross_campus()
 		3:
-			if p.y<.6 and p.x<57.5 and once("atrium_bell"):
+			if p.y<.6 and p.x<57.5 and story_once("atrium_bell"):
 				audio.located("bell",Vector3(20.5,1.8,-1.2),-9.5,.74,52.)
 				world.blackout=.22
-			if p.y>5.8 and p.y<9.2 and once("stair_echo"):
+			if p.y>5.8 and p.y<9.2 and story_once("stair_echo"):
 				audio.located("step2",Vector3(57.8,10.7,-9.4),-4.5,.73,20.)
-				narrate("Có tiếng bước chân ở tầng trên…",2.8)
-			if p.y>10.4 and once("stair_top_glimpse"):
-				glimpse_figure(Vector3(52.2,TOP+.04,-6.65),Vector3(38.,TOP,-6.65),Vector3(-4.4,0.,0.),1.45)
+			if p.y>TOP-.23 and p.x>52. and p.z> -9.1:
+				sighting("stair_top_glimpse",Vector3(48.8,TOP+.04,-6.65),Vector3(-3.7,0.,0.),1.45)
 			if p.y>TOP-.32 and p.x>23.55 and p.x<36.382 and p.z< -8.41:
 				progress(4)
 				audio.located("slam",Vector3(61.76,1.54,-1.28),-4.,.511,74.)
 				audio.play("knock",-17.,.653,true)
-				narrate("Cô Trang ơi?… Có ai trong lớp không?",4.2)
+				say("class")
 		8:
 			if after_clock>0.:
 				after_clock-=get_physics_process_delta_time()
 				if after_clock<=0.:
-					narrate("Điện thoại đâu rồi?… Chắc để quên ở phòng. Xuống hỏi bác bảo vệ vậy.",5.591)
+					narrate("Xuống hỏi giờ bác bảo vệ thử coi.",3.4)
 					audio.play("page",-13.,.574)
-			if p.y<5. and once("phone"):
+			if p.y<5. and story_once("phone"):
 				audio.located("static",Vector3(56.909,2.23,-15.05),-12.1,.841)
 		12:
 			if resting>0:
 				resting-=get_physics_process_delta_time()
-				var sitting:=smoothstep(0.,1.,3.21-resting)
+				var elapsed:=REST_DURATION-resting
+				if elapsed>.46 and once("tired"):say("rest")
+				var sitting:=smoothstep(0.,1.,elapsed)
 				var rise:=1.-smoothstep(0.,.83,resting)
-				var shoulder:=smoothstep(.46,1.96,3.21-resting)
+				var shoulder:=smoothstep(.46,1.96,elapsed)
 				player.position=rest_from.lerp(Vector3(23.356,TOP,-6.255),sitting)-Vector3.BACK*rise*.384
 				player.rotation.y=lerp_angle(rest_yaw,PI*.5,shoulder)-PI*rise
 				player.pitch=lerpf(rest_pitch,-.071,shoulder)
@@ -1073,7 +1181,7 @@ func hammer(dt: float) -> void:
 		player.shake=.064
 		off_threat()
 		progress(15)
-		narrate("Tầng bốn… Liều một phen sao?",4.11)
+		narrate("Từ đây xuống…",2.6)
 		if not settings.reduced:blink=.437
 	if strike<=0.:
 		held_hammer.hide()
@@ -1091,15 +1199,22 @@ func _physics_process(dt: float) -> void:
 	if auto_walk and not simulation_active:return
 	game_clock+=dt
 	progress_clock+=dt
-	player.tick(dt,stress,resting<=0. and strike<=0.,auto_walk,qa_vector,qa_fast,qa_low)
+	player.tick(dt,stress,resting<=0. and strike<=0. and player.pocket_reach<.91,auto_walk,qa_vector,qa_fast,qa_low)
 	if not items.has("torch"):
 		player.hand.hide()
 		player.flashlight=false
 		player.torch.hide()
 		player.spill.hide()
+	answer_roll(dt)
 	audio.is_outside=stage in [2,3] and player.position.z< -21. and player.position.z> -301.
 	player.outdoor_rush=stage==2 and audio.is_outside
 	direct_events()
+	if pocket_time>0.:
+		var prev:=pocket_time
+		pocket_time=maxf(0.,pocket_time-dt)
+		if prev>.76 and pocket_time<=.76:say("library")
+		player.pocket_reach=sin(PI*pocket_time/1.25)
+	if memory_dirty:save_memory()
 	if mode!="play":return
 	if stage in [13,14]:chase(dt)
 	else:shadows(dt)
