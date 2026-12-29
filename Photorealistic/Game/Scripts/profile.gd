@@ -2,19 +2,15 @@ extends RefCounted
 
 const DEFAULTS = {"detail":1,"brightness":1.0,"volume":68,"sense":1.0,"fullscreen":false,
 	"reduced":false,"assist":true,"difficulty":1}
-const STORY = preload("res://Scripts/story.gd")
-var location := "user://night.cfg"
+var location := "user://tai-d104.cfg"
 var settings := DEFAULTS.duplicate()
-var endings := {}
 var checkpoint := {}
 var saved := false
 var recovered := false
 
 func load_data(test_mode: bool=false) -> void:
-	if test_mode:
-		location = "user://qa-night.cfg"
-		return
-	read_file()
+	location="user://qa-tai-d104.cfg" if test_mode else "user://tai-d104.cfg"
+	if not test_mode:read_file()
 
 func read_file() -> void:
 	saved=false
@@ -45,31 +41,26 @@ func read_file() -> void:
 	settings.sense = clampf(settings.sense,.2,3.)
 	settings.volume = clampi(settings.volume,0,100)
 	settings.brightness = clampf(settings.brightness,.65,1.75)
-	var found = cfg.get_value("story","endings",{})
-	endings.clear()
-	if found is Dictionary:
-		for key in STORY.ENDINGS:
-			if found.get(key,false)==true:endings[key]=true
 
 func valid(data) -> bool:
-	if not data is Dictionary:return false
-	var stage = data.get("stage",-1)
-	if not stage is int or stage<0 or stage>8:return false
-	if not data.get("code") is String or not data.get("docs") is Dictionary or not data.get("tapes") is Dictionary:return false
-	if data.code.length()!=3:return false
-	var digits := {}
-	for c in data.code:
-		if c not in "123456789" or digits.has(c):return false
-		digits[c]=true
-	for k in data.tapes:
-		if not k in STORY.ORDER or not data.tapes[k] is String or data.tapes[k]!=data.code[STORY.ORDER.find(k)]:return false
-	for k in data.docs:
-		if not k in STORY.DOCS or not data.docs[k] is bool or not data.docs[k]:return false
-	if stage<2 and not data.docs.is_empty():return false
-	if stage<4 and not data.tapes.is_empty():return false
-	if (stage>=5)!=(data.tapes.size()==3):return false
-	if not data.get("restored",false) is bool:return false
-	if data.get("restored",false) and (stage<7 or data.docs.size()!=3):return false
+	if not data is Dictionary or data.get("schema",0)!=1:return false
+	var step=data.get("stage",-1)
+	if not step is int or step<0 or step>15:return false
+	var items=data.get("items")
+	if not items is Dictionary:return false
+	for id in items:
+		if id not in ["torch","coat","pen","broken","hammer"] or items[id]!=true:return false
+	if (step>=1)!=(items.has("torch") and items.has("coat")):return false
+	if (step>=6)!=items.has("pen") or (step>=9)!=items.has("broken") or (step>=14)!=items.has("hammer"):return false
+	var count=data.get("loops",-1)
+	if not count is int or count<0 or (count>0)!=(step>=12):return false
+	var at=data.get("at")
+	if not at is Array or at.size()!=5:return false
+	for n in at:
+		if not n is int or absi(n)>100000:return false
+	if at[1]<-25 or at[1]>1450 or absi(at[4])>1390:return false
+	if step<=1 and (at[0]<1740 or at[0]>2360 or at[2]>=-30240 or at[2]<-30950):return false
+	if step>=4 and (at[0]<1730 or at[0]>6250 or at[2]<-1910 or at[2]>1710):return false
 	return true
 
 func matches(file: String) -> bool:
@@ -81,14 +72,13 @@ func matches(file: String) -> bool:
 		if settings[key] is float:
 			if not is_equal_approx(settings[key],actual):return false
 		elif actual!=settings[key]:return false
-	return cfg.get_value("story","endings",null)==endings and cfg.get_value("story","checkpoint",null)==checkpoint
+	return cfg.get_value("story","checkpoint",null)==checkpoint
 
 func flush() -> bool:
 	if not checkpoint.is_empty() and not valid(checkpoint):return false
 	var cfg := ConfigFile.new()
 	for key in DEFAULTS:
 		cfg.set_value("settings",key,settings[key])
-	cfg.set_value("story","endings",endings)
 	cfg.set_value("story","checkpoint",checkpoint)
 	var tmp := location+".tmp"
 	if cfg.save(tmp)!=OK or not matches(tmp):return false

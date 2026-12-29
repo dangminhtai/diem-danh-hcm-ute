@@ -1,7 +1,7 @@
 extends Control
 # All layouts share a 1600 x 900 logical canvas. Drawing in one layer keeps text crisp above 3D scaling.
 const Type = preload("res://Scripts/finishes.gd")
-const Story = preload("res://Scripts/story.gd")
+const Case = preload("res://Scripts/case.gd")
 const WHITE = Color("f2eee3")
 const FOG = Color("a8b4af")
 const ASH = Color("81908b")
@@ -12,6 +12,8 @@ const PAPER = Color("d5c9ac")
 const INK = Color("251f1c")
 const DUST = Color("635543")
 const STAMP = Color("8d2c24")
+const NIGHT = Color("091213")
+const STEEL = Color("172629")
 const FONT = Type.MEDIUM
 const BOLD = Type.BOLD
 const BOOK = Type.SERIF
@@ -25,13 +27,10 @@ var pulse := .0
 var off := Vector2.ZERO
 var ratio := 1.
 var mouse := Vector2(-1,-1)
-var tint := Color.WHITE
 var page_texture: Texture2D
 var source_texture: Texture2D
 var film: ShaderMaterial
-var menu_scroll := 0.
 var anim := 0.
-var note_in_book := false
 
 func setup(controller) -> void:
 	game = controller
@@ -49,13 +48,13 @@ func update_fx(dt: float) -> void:
 	time += dt
 	anim += dt
 	pulse = .5+.5*sin(time*3.72)
-	var m: String = game.library.mode if game.library else game.mode
+	var m: String = game.mode
 	if film:
 		film.set_shader_parameter("fear",game.stress)
 		film.set_shader_parameter("shock",game.shock)
 		film.set_shader_parameter("menu",1. if m in ["title","pause","death"] else 0.)
-		film.set_shader_parameter("quiet",1. if m in ["note","settings","help","credits","journal","keypad","switch","choice","confirm","map","paper","sign","audit"] else 0.)
-		film.set_shader_parameter("hidden",1. if game.player.hidden and m=="play" else 0.)
+		film.set_shader_parameter("quiet",1. if m in ["note","settings","help","credits","journal","switch","confirm","atlas"] else 0.)
+		film.set_shader_parameter("hidden",0.)
 		film.set_shader_parameter("fade",game.fade)
 		film.set_shader_parameter("muted",1. if game.settings.reduced else 0.)
 		film.set_shader_parameter("blink",game.blink)
@@ -160,116 +159,92 @@ func tally(x,y,k=1.,col=RED) -> void:
 		line(x+i*9*k+1,y+4*k,x+(i*9-1)*k,y+25*k,col,1.*k)
 	line(x-8*k,y+29*k,x+35*k,y+2*k,col,3.2*k)
 
+func panel(frame: Rect2,color: Color,radius: int,border:=Color.TRANSPARENT,thickness:=0) -> void:
+	var paint:=StyleBoxFlat.new()
+	paint.bg_color=color
+	paint.set_corner_radius_all(radius)
+	paint.border_color=border
+	paint.set_border_width_all(thickness)
+	draw_style_box(paint,frame)
+
 func splash():
 	rect(-600,-600,3000,2400,Color("060a0b"))
 	tally(779,365,1.42)
 	center("ĐIỂM DANH",800,481,44,WHITE,title_font)
 	center("Đang mở hồ sơ…",800,552,19,FOG,FONT)
 
-func logo(x,y):
-	tally(x+7,y-20,.81)
-	tag("HCM-UTE   /   CA TRỰC ĐÊM",x+60,y,WHITE)
-	txt("ĐIỂM",x-5,y+170,135,WHITE,title_font)
-	txt("DANH",x-4,y+310,145,WHITE,title_font)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 202617
-	for i in range(10):
-		var v = rng.randf_range(-4.5,5.5)
-		line(x-14+rng.randf_range(-15,90),y+284+v,x+403+rng.randf_range(-60,20),y+239+v*.68,Color(RED,.64),rng.randf_range(.5,2.9))
-	for i in range(147):
-		var u := rng.randf_range(-12,397)
-		var v := rng.randfn(0.,7.6)
-		draw_circle(Vector2(x+u,y+284+v-u*.107),rng.randf_range(.4,1.77),Color(RED,.79))
-
 func title_screen():
-	logo(125,134)
-	var y := 552
+	tally(123,94,1.,RED)
+	tag("HCM-UTE    /    D1-104",186,128,TEAL)
+	txt("ĐIỂM",117,291,136,WHITE,title_font)
+	txt("DANH",117,428,147,WHITE,title_font)
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=104
+	for j in 6:
+		line(116,403+j,531,349+j*.37,Color(RED,.657),rng.randf_range(.76,2.76))
+	for i in 136:
+		var x:=rng.randf_range(-6.,411.)
+		draw_circle(Vector2(118+x,405-.132*x+rng.randfn(0.,7.)),rng.randf_range(.29,1.91),Color(RED,.807))
+	var y:=514
 	if game.can_continue:
-		choice("continue","Tiếp tục",126,y)
-		y+=52
-	choice("new","Ca trực mới",126,y)
-	choice("help","Cách chơi",126,y+52)
-	choice("settings","Thiết lập",126,y+104)
-	choice("quit","Thoát",126,y+156)
-	right("02 : 17",1491,794,40,Color(WHITE,.72),title_font)
-	right("01  VÕ VĂN NGÂN",1493,829,14,FOG,wide)
-	txt("Có tiếng động đột ngột và ánh sáng nhấp nháy.",128,844,17,Color(FOG,.91))
-	if game.endings.size()>0:
-		right("%d / 3  HỒ SƠ A11"%game.endings.size(),1493,87,14,FOG,wide)
-
-static func pause_heading(ui,area,goal):
-	ui.txt("CA TRỰC   /   "+area,121,167,17,RED,BOLD)
-	ui.txt("Tạm dừng",112,291,85,WHITE,BOOK)
-	ui.txt(goal,122,352,25,FOG)
-
-func paused():
-	var room = game.library
-	if room:pause_heading(self,room.AREAS[room.region].to_upper(),room.rules.goal())
-	else:pause_heading(self,location_name(),game.goal_text())
-	choice("resume","Chơi tiếp",125,458)
-	choice("journal","Sổ tay",125,517)
-	choice("help","Cách chơi",125,576)
-	choice("settings","Thiết lập",125,635)
-	choice("checkpoint","Tải mốc đã lưu",125,694)
-	choice("title","Về màn hình chính",125,753)
-	if room:choice("map","Bản đồ",125,812)
-	right("Tự lưu khi hoàn thành mục tiêu",1479,828,18,FOG)
+		choice("continue","Tiếp tục cùng Tài",126,y,516)
+		y+=48
+	choice("new","Chơi từ đầu" if game.can_continue else "Bắt đầu cùng Tài",126,y,501)
+	choice("settings","Thiết lập",126,y+48)
+	choice("help","Cách chơi",126,y+96)
+	choice("quit","Thoát",126,y+144)
+	right("22 : 00",1485,780,53,Color(WHITE,.87),title_font)
+	right("KÝ TÚC XÁ    /    KHU D",1484,821,14,TEAL,wide)
+	txt("Bản đang phát triển   •   Có máu, tiếng động đột ngột và chớp sáng.",125,842,17,FOG)
 
 func message_card():
-	rect(344,284,912,341,Color("0b1111"))
-	rect(344,284,5,341,RED)
-	tag("GHI ĐÈ TIẾN ĐỘ",403,352,RED)
-	txt("Bắt đầu một ca mới?",401,427,45,WHITE,BOOK)
-	txt("Mốc hiện tại sẽ bị thay thế. Các hồ sơ A11 đã mở vẫn được giữ.",403,483,22,FOG)
-	choice("back","Quay lại",408,572,288,true)
-	choice("start","Bắt đầu",894,572,268,true)
+	rect(339,278,929,345,NIGHT)
+	rect(339,278,4,345,RED)
+	tag("MỐC LƯU    /    D1-104",399,335,RED)
+	txt("Chơi lại từ phòng Tài?",395,422,48,WHITE,BOOK)
+	txt("Mốc hiện tại của Tài sẽ bị thay thế.",399,489,21,FOG)
+	choice("back","Quay lại",398,573,302,true)
+	choice("start","Bắt đầu",872,573,279,true)
+
+func paused():
+	tag(game.location_title(),120,139,RED)
+	txt("Tạm dừng",111,256,83,WHITE,BOOK)
+	paragraph(game.goal_text(),123,326,953,24,FOG)
+	choice("resume","Chơi tiếp",123,416)
+	choice("journal","Sổ tay và túi đồ",123,470)
+	choice("campus","Bản đồ",123,524)
+	choice("help","Cách chơi",123,578)
+	choice("settings","Thiết lập",123,632)
+	choice("checkpoint","Tải mốc đã lưu",123,686)
+	choice("title","Về màn hình chính",123,740,520)
+	right("Tự lưu khi hoàn thành mục tiêu",1481,834,17,FOG)
 
 func controls():
-	tag("HƯỚNG DẪN    /    HCM-UTE",108,103,RED)
-	txt("Cách chơi",101,202,71,WHITE,BOOK)
-	var rows = [["W A S D","Di chuyển"],["CHUỘT","Nhìn xung quanh"],["SHIFT","Giữ để chạy"],["CTRL / C","Giữ để cúi, giảm tiếng bước chân"],["E","Tương tác, vào và ra khỏi tủ"],["F","Bật hoặc tắt đèn pin"],["R","Chớp đèn vào mặt thực thể"],["TAB / J","Sổ tay và sơ đồ phòng"],["M","Bản đồ và chỉ đường ngoài trời"],["ESC","Tạm dừng hoặc quay lại"]]
-	if game.library:
-		for row in rows:
-			if row[0] in ["M","BẢN ĐỒ"]:row[1]="Đường đi và hỗ trợ giữ chốt"
-			if row[0] in ["E","DÙNG"]:row[1]="Dùng đồ vật hoặc mở cửa"
-			if row[0] in ["TAB / J","SỔ TAY"]:row[1]="Phiếu trả phòng, gợi ý và lời đã nghe"
-	for i in range(rows.size()):
-		var y := 273+i*50
-		keycap(rows[i][0],110,y,121)
-		txt(rows[i][1],264,y,22,WHITE)
-	line(786,243,786,738,Color(FOG,.37))
-	if game.library:
-		tag("THƯ VIỆN    /    KHU A",855,280,GOLD)
-		var tip := "Chọn Gợi ý trong Sổ tay. Khi xếp ghế, chạm Hoàn tác để lùi một bước." if game.library.mobile else "Nhấn H để xin gợi ý, Q để hoàn tác khi xếp ghế. Mở sổ tay để đọc lại lời đã nghe."
-		var end_y = paragraph(tip,855,341,615,24)
-		end_y = paragraph("Trong phòng cách âm, nhìn bàn tay bên kia kính. Bản đồ có tùy chọn giữ chốt nếu em cần thêm thời gian.",855,end_y+30,615,24)
-		paragraph("Khi nghe ba tiếng gõ, chạy về khe trả chìa cạnh cửa ra. Chớp đèn để giữ khoảng cách.",855,end_y+30,615,23,FOG)
-		footer()
-		return
-	tag("KHI LOA GỌI TÊN",855,280,GOLD)
-	var y = paragraph("Nó lần theo tiếng chạy và ánh đèn. Muốn cắt đuôi, hãy vòng qua cửa còn lại của lớp học, tắt đèn rồi núp vào tủ sắt.",855,341,619,24)
-	y = paragraph("Nếu bị dồn, nhìn thẳng vào nó và bấm R. Đèn chớp cần 15 giây để nạp lại. Khi chuông cuối vang lên, tủ không còn an toàn.",855,y+31,605,24)
-	paragraph("Nhấn H để xem gợi ý. Sổ tay lưu các nhãn băng. Khi đọc hoặc giải đố, thời gian trong game tạm dừng.",855,y+31,605,23,FOG)
+	tag("HCM-UTE   /   D1-104",119,112,RED)
+	txt("Cách chơi",111,217,74,WHITE,BOOK)
+	var rows=[["W A S D","Đi bộ"],["CHUỘT","Nhìn xung quanh"],["SHIFT","Giữ để chạy"],["CTRL / C","Cúi người"],["E","Tương tác hoặc khép ghi chú"],["F","Bật và tắt đèn pin"],["R","Chớp đèn để cản thứ đang đuổi"],["H","Xem gợi ý"],["M","Bản đồ"],["TAB / J","Sổ tay và túi đồ"]]
+	for i in rows.size():
+		keycap(rows[i][0],119,295+i*49,126)
+		txt(rows[i][1],281,295+i*49,22,WHITE)
+	line(789,247,789,764,Color(FOG,.31))
+	tag("DỌC ĐƯỜNG",852,296,GOLD)
+	var y=paragraph("Nhìn vào đồ vật cho đến khi hiện phím E. Hình thoi đánh dấu lối đi. Dùng H để gọi lại hướng dẫn nếu đã ẩn chỉ dẫn.",852,357,576,23)
+	y=paragraph("Mỗi khi tìm được manh mối, trò chơi lưu lại đồ đang mang. Nếu chết, chọn thử lại để trở về mốc gần nhất.",852,y+39,572,23)
+	paragraph("Trong Thiết lập, bạn có thể giảm rung và chớp sáng hoặc chỉnh độ khó.",852,y+39,579,21,FOG)
 	footer()
-	var info := zone("credits",608,800,384,72)
-	center("Giới thiệu và nguồn",800,842,20,WHITE if info else FOG,BOLD)
-	if info:line(690,854,910,854,RED,2.)
-	right("F11    Toàn màn hình",1488,843,19,FOG)
+	if zone("credits",913,799,523,73):line(982,854,1336,854,RED,2.)
+	center("Giới thiệu và nguồn",1153,842,20,WHITE,BOLD)
 
 func credits():
-	tag("HCM-UTE    /    CA TRỰC ĐÊM",108,110,RED)
-	txt("Điểm Danh",101,218,76,WHITE,BOOK)
-	right("PHOTOREALISTIC     /     " + str(ProjectSettings.get_setting("application/config/version")),1481,202,17,FOG,wide)
-	line(108,261,1486,261,Color(FOG,.41))
-	tag("CÂU CHUYỆN",110,333,GOLD)
-	paragraph("Một ca trực tại trường vào lúc 02:17. Một cái tên lạ xuất hiện ở cuối sổ điểm danh. Mỗi lần loa gọi, hành lang lại có thêm một người.",110,397,620,25,WHITE,BOOK,1.52)
-	paragraph("Nhân vật, sự kiện và cách bố trí phòng trong game đều là hư cấu. Công trình được dựng lại từ bộ mô hình HCM-UTE của dự án.",110,594,609,22,FOG)
-	line(785,316,785,739,Color(FOG,.37))
-	tag("HÌNH ẢNH VÀ ÂM THANH",855,333,GOLD)
-	paragraph("Godot Engine 4.8 · giấy phép MIT. Các vật liệu và đạo cụ bổ sung từ Poly Haven được phát hành theo CC0.",855,393,608,22,WHITE)
-	paragraph("Phông chữ Be Vietnam Pro, Literata và Oswald. Nhạc nền, tiếng mưa và hiệu ứng gốc được tạo bằng Sound, phối cùng âm thanh tổng hợp.",855,541,609,22,FOG)
-	txt("godotengine.org/license",855,727,19,TEAL,BOLD)
-	footer("Cách chơi")
+	tag("ĐIỂM DANH   /   D1-104",116,123,RED)
+	txt("Một đêm ở khu A",109,263,68,WHITE,BOOK)
+	var y=paragraph("Tài tỉnh dậy trong căn phòng mất điện. Buổi học Machine Learning của cô Trang chỉ còn một giờ nữa là hết. Ngoài trời vẫn mưa.",120,382,624,25,WHITE,BOOK)
+	paragraph("Tác phẩm hư cấu đang phát triển. Cảnh vật tham khảo khuôn viên trường. Tên phòng, nhân vật và các sự kiện trong truyện không mô tả một vụ việc có thật.",120,y+67,629,22,FOG)
+	line(797,304,797,752,Color(FOG,.31))
+	paragraph("Godot 4.8 · MIT   /   Blender   /   Poly Haven · CC0\nDữ liệu bản đồ © OpenStreetMap contributors · ODbL 1.0",865,368,581,22,WHITE)
+	paragraph("Tham khảo hình học từ mô hình HCM-UTE, phim tư liệu, ảnh UTELens và tour 360° của trường. Nội thất từng phòng được diễn giải cho trò chơi.",865,536,577,22,FOG)
+	paragraph("Chữ Be Vietnam Pro, Literata và Oswald. Âm thanh từ dự án Điểm Danh và hiệu ứng tổng hợp.",865,701,587,20,FOG)
+	footer("Quay lại")
 
 func options():
 	tag("THIẾT LẬP   /   LƯU TỰ ĐỘNG",190,120,RED)
@@ -284,9 +259,8 @@ func options():
 		["reduced","Giảm rung và chớp sáng","Bật" if s.reduced else "Tắt"],
 		["guidance","Chỉ dẫn mục tiêu","Bật" if s.assist else "Tắt"],
 		["difficulty","Mức độ",["Cốt truyện","Sinh tồn","Ác mộng"][int(s.difficulty)]]]
-	if game.library:rows.insert(3,["voice","Âm lượng thoại","%d %%"%game.library.record.volume])
 	for i in range(rows.size()):
-		var y := 300+i*(55 if rows.size()>8 else 58)
+		var y := 300+i*58
 		var active := zone(rows[i][0],185,y-38,1218,56)
 		if active:
 			rect(178,y-38,1228,54,Color(WHITE,.075))
@@ -298,34 +272,100 @@ func options():
 	right("Dùng ←  → hoặc bấm vào hai bên giá trị để đổi.",1401,799,18,FOG)
 	footer()
 
+func phone():
+	tag("KÝ TÚC XÁ   /   KHU D   /   01/04",119,215,TEAL)
+	txt("D1-104",108,335,90,WHITE,BOOK)
+	paragraph("Cúp điện rồi… Đã 22:00 rồi sao?!",122,438,642,29,WHITE,BOOK)
+	paragraph("Tờ thời khóa biểu trên tường ghi rõ ngày 01/04 — Machine Learning, phòng A5-401. Tối nay có bài kiểm tra giữa kỳ đêm muộn (tan lúc 23 giờ), không đi sẽ mất điểm rớt môn!",123,512,624,22,FOG)
+	panel(Rect2(887,57,548,782),Color("040608"),48,Color("50616a"),3)
+	panel(Rect2(900,70,522,756),Color("132327"),39)
+	panel(Rect2(1102,83,125,23),Color("050809"),16)
+	center("22:00",1161,224,94,WHITE,FONT)
+	line(966,265,1357,265,Color(FOG,.29))
+	panel(Rect2(922,303,478,96),Color("21353a"),21)
+	draw_circle(Vector2(962,352),19,RED)
+	center("!",962,361,25,WHITE,BOLD)
+	txt("Điện thoại",1002,340,17,TEAL,BOLD)
+	txt("14 cuộc gọi nhỡ",1001,376,24,WHITE,BOLD)
+	panel(Rect2(922,415,478,349),Color("21353a"),21)
+	draw_circle(Vector2(960,465),19,Color("4e9ded"))
+	center("M",960,472,16,WHITE,BOLD)
+	txt("Messenger",1000,459,16,TEAL,BOLD)
+	txt("Kẻ phiền phức",1000,489,22,WHITE,BOLD)
+	var y=540.
+	for msg in Case.MESSAGES:
+		y=paragraph(msg,952,y,423,18,WHITE,FONT,1.37)+10
+	panel(Rect2(1084,802,154,5),WHITE,3)
+	keycap("E",123,721,47,TEAL)
+	txt("Đặt điện thoại xuống",193,722,23,WHITE,BOLD)
+
+func timetable():
+	rect(334,158,944,562,Color("15120f"))
+	rect(346,146,908,560,PAPER)
+	draw_texture_rect(page_texture,Rect2(346,146,908,560),false,Color(.57,.46,.372,.18))
+	tag("D1-104    /    THỜI KHÓA BIỂU TREO TƯỜNG",422,232,DUST)
+	txt("Lịch học tối  ·  01/04",416,326,56,INK,BOOK)
+	line(420,362,1176,362,DUST,2.)
+	var rows=[["Môn học","Machine Learning (Cô Trang)"],["Phòng học","A5-401"],["Thời gian","20:00 – 23:00"],["Ghi chú","Kiểm tra giữa kỳ — vắng mất điểm, rớt môn"]]
+	for i in rows.size():
+		var y=424+i*64
+		txt(rows[i][0],424,y,23,INK,FONT)
+		right(rows[i][1],1170,y,24,STAMP if i in [1,3] else INK,BOLD)
+		line(422,y+16,1174,y+16,Color(DUST,.49))
+	center("E    /    Đóng lại",800,820,20,FOG,BOLD)
+
+func cracked_phone():
+	panel(Rect2(604,93,392,672),Color("090e10"),34,Color("516062"),4)
+	panel(Rect2(618,108,364,639),Color("030606"),25)
+	center("02:15",799,428,63,Color("58877e"))
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=215
+	for seed_point in [Vector2(694,286),Vector2(937,601),Vector2(875,213),Vector2(719,689)]:
+		for i in 38:
+			var theta:=rng.randf_range(-PI,PI)
+			var a: Vector2=seed_point
+			for k in rng.randi_range(5,22):
+				var next:=a+Vector2.RIGHT.rotated(theta+rng.randf_range(-.42,.42))*rng.randf_range(6.,24.)
+				if not Rect2(626,119,348,603).has_point(next):break
+				draw_line(a,next,Color(FOG,rng.randf_range(.163,.513)),rng.randf_range(.4,1.56),true)
+				a=next
+			if i<14:
+				var pts:=PackedVector2Array([seed_point,seed_point+Vector2.RIGHT.rotated(theta)*rng.randf_range(24.,42.),seed_point+Vector2.RIGHT.rotated(theta+.481)*rng.randf_range(19.,48.)])
+				draw_colored_polygon(pts,Color("21282b"))
+	for i in 7:
+		var x:=rng.randf_range(642.,971.)
+		line(x,152,x,715,Color(TEAL,.101),rng.randf_range(.3,2.))
+
 func draw_note():
-	var key: String = game.note_key
-	var page: Array = Story.page(key,str(game.tapes.get(key,"")))
-	if page.size()<5:return
-	var yoff = 13.*maxf(0.,1.-anim*6.)
-	var x = 366
-	var y = 93+yoff
-	rect(x+14,y+17,871,681,Color(.0,.0,.0,.47))
-	rect(x,y,868,674,PAPER)
-	draw_texture_rect(page_texture,Rect2(x,y,868,674),false,Color(1,1,1,.22))
-	rect(x+14,y+14,840,646,Color(DUST,.42),false,1.)
-	line(x+73,y+68,x+792,y+68,Color(DUST,.72),1.35)
-	txt(page[0],x+73,y+53,16,STAMP,BOLD)
-	right("A11",x+790,y+53,16,DUST,wide)
-	txt(page[1],x+70,y+157,44,INK,BOOK)
-	var y1=paragraph(page[2],x+73,y+229,718,24,INK,FONT,1.54)
-	paragraph(page[3],x+73,y1+37,714,24,INK,FONT,1.54)
-	line(x+73,y+523,x+790,y+523,Color(DUST,.58))
-	paragraph(page[4],x+73,y+575,701,24,STAMP,BOLD)
-	tally(x+756,y+606,.82,STAMP)
-	if Story.TAPES.has(key):
-		var played:=minf(1.,anim/6.123)
-		rect(x+73,y+481,711,3,Color(DUST,.41))
-		rect(x+73,y+481,711*played,3,STAMP)
-		txt("ĐANG PHÁT" if played<1. else "HẾT BĂNG",x+73,y+463,14,STAMP,wide)
-		right("0:0"+str(floori(played*6.))+"   /   0:06",x+786,y+463,15,INK,BOLD)
-	zone("read",x-70,y-61,1008,839)
-	center("E   /   ENTER      Khép lại",800,833,20,WHITE,BOLD)
+	if game.note_key=="wakeup":
+		phone()
+	elif game.note_key=="schedule":
+		timetable()
+	elif game.note_key=="broken":
+		cracked_phone()
+		center("E    /    Cất vào túi",800,835,20,FOG,BOLD)
+	elif game.note_key=="register":
+		rect(287,146,1038,591,Color("15120f"))
+		rect(299,133,1001,588,PAPER)
+		draw_texture_rect(page_texture,Rect2(299,133,1001,588),false,Color(.57,.46,.372,.18))
+		tag("A5-401    /    MACHINE LEARNING",384,226,DUST)
+		txt("Sổ điểm danh",377,334,64,INK,BOOK)
+		line(381,371,1211,371,DUST,2.)
+		var rows=[["Sĩ số","41"],["Có mặt","40 / 41"],["Vắng","1"],["Bài kiểm tra giữa kỳ đã nộp","39 / 41"]]
+		for i in rows.size():
+			var y=435+i*68
+			txt(rows[i][0],385,y,25,INK,FONT)
+			right(rows[i][1],1200,y,31,STAMP if i==3 else INK,BOLD)
+			line(382,y+17,1213,y+17,Color(DUST,.49))
+		center("E    /    Khép sổ",800,827,20,FOG,BOLD)
+	else:
+		tag("A5-401   /   MẶT BÀN",230,271,GOLD)
+		txt("“"+Case.PLEA+"”",220,426,54,Color("f18b76"),BOOK)
+		line(230,489,1329,489,Color(RED,.676),2.)
+		paragraph("Nét chữ đã khô. Trong ngăn bàn có một cây bút bi, đầu bút vẫn còn dính máu.",231,556,901,25,WHITE)
+		keycap("E",232,719,49,TEAL)
+		txt("Cất bút vào túi",303,718,22,WHITE,BOLD)
+	zone("read",0,0,1600,900)
 
 func campus_plan(area: Rect2,large: bool) -> void:
 	var campus = game.world.campus
@@ -361,13 +401,6 @@ func campus_plan(area: Rect2,large: bool) -> void:
 		draw_polyline(points,Color("081112"),5.,true)
 		draw_polyline(points,accent,2.5,true)
 		draw_circle(points[-1],7.,accent,false,2.,true)
-	if large:
-		for name_pos in [["A2",-41,13],["A3",-41,-11],["A4",40,13],["A5",40,-11],
-				["B",5,-239],["E0",-234,80],["E3",-174,60],["Vòm",49,-55],
-				["Việt Đức",110,-66],["Maker",172,-79],["In",-231,-8],["Hàn",-266,12],
-				["Siêu thị",-104,15],["L",-247,147],["Tennis",-279,77]]:
-			var c: Vector2=project*Vector2(name_pos[1],name_pos[2])
-			center(name_pos[0],c.x,c.y+5,14,FOG,BOLD)
 	for i in campus.PLACES.size():
 		if not large and i in [0,3,5,9,10,13,16,17,18]:continue
 		var place: Array=campus.PLACES[i]
@@ -382,202 +415,119 @@ func campus_plan(area: Rect2,large: bool) -> void:
 	draw_colored_polygon(PackedVector2Array([dot+front*20,dot+front.orthogonal()*8,dot-front.orthogonal()*8]),WHITE)
 	draw_circle(dot,9,Color("101a1b"))
 	draw_circle(dot,6,RED)
-	if large:
-		txt("01   /   VÕ VĂN NGÂN",area.position.x+32,area.position.y+54,15,FOG,wide)
-		txt("Cơ sở chính",area.position.x+29,area.position.y+108,38,WHITE,BOOK)
-		var x := area.position.x+32
-		var y := area.position.y+145
-		line(x,y,x+k*50,y,TEAL,2.)
-		line(x,y-4,x,y+4,TEAL,2.)
-		line(x+k*50,y-4,x+k*50,y+4,TEAL,2.)
-		txt("50 m",x+k*50+10,y+5,14,TEAL)
-		txt("© OpenStreetMap contributors · ODbL",x,y+32,13,FOG)
-
-func atlas() -> void:
-	var places = game.world.campus.PLACES
-	rect(0,0,1600,900,Color("0b1213"))
-	txt("TRƯỜNG ĐẠI HỌC CÔNG NGHỆ KỸ THUẬT TP. HỒ CHÍ MINH",78,69,19,TEAL,BOLD)
-	right("CA TRỰC    /    02 : 18" if game.follow!="" else "CA TRỰC    /    02 : 17",1515,68,16,RED,wide)
-	campus_plan(Rect2(78,101,869,692),true)
-	var locked: bool = game.stage==8
-	tag("LỐI THOÁT" if locked else "CHỌN ĐIỂM ĐẾN",995,123,GOLD)
-	for i in range(-1,places.size()):
-		var y := 157+(i+1)*31
-		var hover_row := zone("place_"+str(i),986,y-22,533,31) if not locked or i<0 else false
-		var chosen: bool=game.guide.pin==i
-		if hover_row:rect(986,y-22,533,31,Color(TEAL,.13))
-		var tone := GOLD if i<0 else (TEAL if chosen or hover_row else FOG)
-		if chosen:rect(986,y-19,3,25,tone)
-		var name_text: String=game.goal_text() if i<0 else places[i][0]
-		txt(name_text,1002,y,18,tone,BOLD if hover_row or chosen else FONT)
-		if i<0:right("MỤC TIÊU",1508,y,13,GOLD,BOLD)
-		else:
-			var p: Vector3=game.player.position
-			var metres := Vector2(p.x,p.z).distance_to(places[i][2])
-			right("%d m"%roundi(metres),1508,y,16,tone)
-	draw_circle(Vector2(87,838),6,RED)
-	txt("Bạn đang ở đây",106,845,17,WHITE)
-	line(290,838,324,838,GOLD if game.guide.pin<0 else TEAL,3.)
-	txt("Đường đi",338,845,17,WHITE)
-	right("M    Đóng bản đồ" if locked else "↑ ↓    Chọn     /     Enter    Dẫn đường     /     M    Đóng",1516,845,17,FOG,BOLD)
-
-func location_name() -> String:
-	if not game.world.outdoor:return "DÃY A11" if game.echo.step!="" else Story.LOCATIONS[game.stage]
-	var p: Vector3=game.player.position
-	if absf(p.x)<22. and p.z>20. and p.z<99.:return "SÂN TRƯỚC"
-	if p.x< -210. and p.z<89.:return "KHU E  /  XƯỞNG THỰC HÀNH"
-	if absf(p.x)<68. and absf(p.z)<32. and absf(p.x)>20.:
-		if p.x<0.:return "GIẢNG ĐƯỜNG A2 – A3"
-		return "GIẢNG ĐƯỜNG A4 – A5"
-	if p.x>78. and p.z< -125. and p.z> -254.:return "KHU F  /  XƯỞNG THỰC HÀNH"
-	if absf(p.x)<30. and p.z< -198. and p.z> -273.:return "KHU B  /  GIẢNG ĐƯỜNG"
-	var campus = game.world.campus
-	return campus.PLACES[campus.nearest(Vector2(p.x,p.z))][0].to_upper()
 
 func journal():
-	tag("CA TRỰC    /    02 : 18" if game.follow!="" else "CA TRỰC    /    02 : 17",116,96,RED)
-	txt("Sổ tay",109,173,62,WHITE,BOOK)
-	var here: Vector3 = game.player.position
-	var outside: bool = game.world.outdoor
-	var active_rooms = [game.echo.target()] if game.echo.step!="" else Story.targets(game.stage,game.tapes)
-	rect(116,221,594,506,Color("142020"))
-	rect(116,221,594,506,Color(ASH,.73),false)
-	if not outside:
-		for i in range(4):
-			for side in range(2):
-				var no := 107-i*2+side
-				var x := 138+side*322
-				var y := 240+i*108
-				var inside := absf(here.z-(-15.+10.*i))<=5. and (here.x>2.23 if side else here.x< -2.23)
-				var wanted := false
-				for target in active_rooms:
-					if target.ends_with(str(no)) or {"register":101,"panel":104,"keypad":107,"deck":107}.get(target)==no:
-						wanted=true
-				rect(x,y,229,92,Color(GOLD,.136) if wanted else Color(WHITE,.037))
-				rect(x,y,229,92,GOLD if wanted else Color(ASH,.38),false,1.45)
-				txt(str(no),x+15,y+36,24,GOLD if wanted else WHITE,BOLD)
-				txt(Story.ROOMS[no],x+15,y+69,18,WHITE)
-				if inside:draw_circle(Vector2(x+191,y+34),7,RED)
-		line(413,244,413,674,Color(ASH,.47),2.)
-		if absf(here.x)<=2.23:
-			draw_circle(Vector2(413,clampf(464.+here.z*10.2,238.,665.)),7,RED)
-		for i in range(4):
-			var x = 437 if i%2==0 else 376
-			rect(x,278+i*108,11,27,TEAL)
-		center("THANG MÁY",413,706,15,GOLD if game.stage==7 or game.echo.step=="lift" else FOG,wide)
+	rect(0,0,1600,900,Color("0b1213ef"))
+	tag(game.location_title(),114,109,TEAL)
+	txt("Sổ tay",105,220,76,WHITE,BOOK)
+	tag("VIỆC CẦN LÀM" if game.stage<15 else "ĐIỂM DỪNG BẢN THẢO",119,311,GOLD)
+	var y=paragraph(game.goal_text(),119,369,601,28,WHITE,BOLD)
+	y=paragraph(game.goal_tip(),119,y+22,595,21,FOG)
+	if game.stage>=5:choice("register","Sổ điểm danh  ·  A5-401",119,604,588,true)
+	if game.stage>=6:choice("plea","Dòng chữ trên bàn",119,661,588,true)
+	if game.stage>=9:choice("broken","Xem điện thoại vỡ",119,718,588,true)
+	line(785,141,785,755,Color(FOG,.31))
+	tag("TÚI ĐỒ",865,193,TEAL)
+	y=269
+	if game.items.is_empty():txt("Chưa mang gì theo.",866,y,25,FOG,BOOK)
+	for id in Case.ITEMS:
+		if not game.items.has(id):continue
+		var info=Case.ITEMS[id]
+		txt(info[0],868,y,26,WHITE,BOOK)
+		paragraph(info[1],868,y+39,606,19,FOG)
+		y+=103
+	footer()
+	choice("campus","Bản đồ",1208,843,284,true)
+
+func locator(dot: Vector2,destination: Vector2):
+	if game.stage!=15:
+		draw_circle(destination,12,GOLD,false,2.,true)
+		draw_circle(destination,5,GOLD)
+	var front:=Vector2.UP.rotated(-game.player.rotation.y)
+	draw_colored_polygon(PackedVector2Array([dot+front*24,dot+front.orthogonal()*11,dot-front.orthogonal()*11]),WHITE)
+	draw_circle(dot,11,NIGHT)
+	draw_circle(dot,8,RED)
+
+func hall_plan(area: Rect2):
+	var dorm: bool=game.stage<=1
+	var p: Vector3=game.player.position
+	var k:=76. if dorm else 15.
+	var mid:=Vector2(20.73,-306.21) if dorm else Vector2(39.95,-1.19)
+	var proj:=Transform2D(Vector2(k,0),Vector2(0,k),area.get_center()-mid*k)
+	draw_rect(area,STEEL)
+	var regions: Array
+	if dorm:
+		regions=[[17.66,-309.41,5.81,6.33,""],[17.79,-309.27,1.08,1.176,"Bàn"],[21.8,-309.211,1.52,3.05,"Giường"],[17.79,-306.31,1.147,3.17,"Giường"],[20.651,-303.29,1.224,.416,"Cửa"]]
 	else:
-		campus_plan(Rect2(116,221,594,506),false)
-		var selected := zone("campus",116,221,594,566)
-		right("M   /   Mở bản đồ lớn",710,772,17,TEAL if selected else WHITE,BOLD)
-	draw_circle(Vector2(129,765),6,RED)
-	txt("Vị trí của bạn",148,772,17,WHITE)
-	if not outside:
-		rect(341,757,9,17,TEAL)
-		txt("Tủ sắt",364,772,17,WHITE)
-	tag("MỤC TIÊU",785,152,GOLD)
-	paragraph(game.goal_text(),784,205,678,31,WHITE,BOLD)
-	paragraph(game.goal_tip(),785,285,689,21,FOG)
-	line(785,384,1454,384,Color(FOG,.35))
-	tag("NHÃN BĂNG  /  PHÒNG TĂNG DẦN",785,425,WHITE)
-	if not game.tapes.is_empty():right("Chọn để nghe lại",1452,425,17,TEAL)
-	for i in range(3):
-		var key: String = Story.ORDER[i]
-		var x := 786+220*i
-		var owned = game.tapes.has(key)
-		var active = zone("doc_"+key,x-5,438,209,73) if owned else false
-		if active:rect(x-6,441,211,69,Color(WHITE,.08))
-		if owned:
-			var tri:=PackedVector2Array([Vector2(x+171,464),Vector2(x+185,473),Vector2(x+171,482)])
-			draw_colored_polygon(tri,RED if active else TEAL)
-		txt(key.right(3),x,487,21,WHITE if owned else FOG,FONT)
-		txt("—",x+68,486,19,ASH)
-		txt(game.tapes.get(key,"?"),x+116,490,34,GOLD if owned else ASH,BOLD)
-	line(785,525,1454,525,Color(FOG,.35))
-	tag("HỒ SƠ   %d / 3"%game.docs.size(),785,572,WHITE)
-	for i in range(3):
-		var key: String = Story.DOCS[i]
-		var owned = game.docs.has(key)
-		var y := 623+i*44
-		var active = zone("doc_"+key,783,y-29,651,41) if owned else false
-		txt(key.right(3),785,y,19,TEAL if owned else ASH,BOLD)
-		txt(Story.NOTES[key][1] if owned else "Chưa tìm thấy",855,y,21,WHITE if owned else ASH)
-		if owned:right("Đọc lại  →",1448,y,18,RED if active else FOG)
-	footer("Khép sổ")
-	right("TAB    /    J",1491,844,16,FOG,wide)
+		regions=[[17.58,-19.,44.82,13.8,""],[17.58,2.83,44.82,13.87,"A4"],[23.421,-18.896,13.11,10.69,"A5-401" if p.y>11.5 else "A5"],[53.72,-18.872,6.511,10.713,"Thang bộ"],[17.658,-2.63,2.918,2.81,"A1"],[36.623,-18.88,10.41,10.682,""]]
+		for row in [[17.59,-5.2,6.142,8.04],[51.51,-5.2,3.07,8.04]]:
+			draw_rect(Rect2(proj*Vector2(row[0],row[1]),Vector2(row[2],row[3])*k),Color("314647"))
+		if p.y<1.:
+			for x in [22,29.53,37.55,45.26,53.47]:draw_circle(proj*Vector2(x,-1.2),9,Color("4d6e64"))
+			center("SẢNH",area.get_center().x,area.get_center().y+46,13,FOG,wide)
+	for i in regions.size():
+		var row=regions[i]
+		var room:=Rect2(proj*Vector2(row[0],row[1]),Vector2(row[2],row[3])*k)
+		draw_rect(room,Color("304848") if i==0 else Color("223637"))
+		draw_rect(room,Color(FOG,.61),false,1.1)
+		var c:=room.get_center()
+		center(row[4],c.x,c.y+6,16,WHITE,BOLD)
+	if not dorm:tag("A5",area.position.x+64,area.position.y+71,TEAL)
+	var pos: Vector3=game.next_mark
+	if game.stage<2:pos=game.world.interact[game.target_key()].p
+	locator(proj*Vector2(p.x,p.z),proj*Vector2(pos.x,pos.z))
+
+func atlas() -> void:
+	rect(0,0,1600,900,NIGHT)
+	tag("HCM-UTE   /   SƠ ĐỒ",109,97,TEAL)
+	var area:=Rect2(107,144,782,618)
+	if game.stage==2:
+		campus_plan(area,false)
+		txt("© OpenStreetMap contributors · ODbL",110,793,14,FOG)
+	else:hall_plan(area)
+	tag(game.location_title(),952,218,TEAL)
+	var y=paragraph(game.goal_text(),947,324,552,39,WHITE,BOOK,1.39)
+	paragraph(game.goal_tip(),952,y+24,509,22,FOG)
+	draw_circle(Vector2(967,667),7,RED)
+	txt("Vị trí của Tài",996,674,20,WHITE)
+	if game.stage<15:
+		draw_circle(Vector2(967,716),8,GOLD,false,2.,true)
+		txt("Điểm tiếp theo",996,723,20,WHITE)
+	footer()
 
 func switchboard():
-	tag("PHÒNG 104      /      ĐIỆN TỔNG",366,156,GOLD)
-	txt("Cầu dao dãy A11",359,242,58,WHITE,BOOK)
+	tag("A5    /    TẦNG 4",361,158,GOLD)
+	txt("Tủ điện tổng",356,245,59,WHITE,BOOK)
 	rect(359,287,882,363,Color("151e1c"))
 	draw_texture_rect(source_texture,Rect2(359,287,882,363),false,Color(.48,.56,.49,.34))
 	rect(359,287,882,363,Color(FOG,.55),false,1.4)
 	for i in range(4):
-		var x := 500+i*200
-		var live = game.toggles[i]
-		var active := zone("toggle"+str(i),x-88,302,175,332)
-		center(["I","II","III","IV"][i],x,361,29,WHITE if active else FOG,BOLD)
-		rect(x-46,390,92,143,Color("080c0b"))
-		rect(x-46,390,92,143,GOLD if active else Color(FOG,.5),false,1.6)
-		var yy = 406 if live else 473
+		var x:=500+i*200
+		var live=game.toggles[i]
+		var active:=zone("toggle"+str(i),x-88,302,175,332)
+		center(["I","II","III","IV"][i],x,355,27,WHITE if active else FOG,BOLD)
+		rect(x-46,380,92,143,Color("080c0b"))
+		rect(x-46,380,92,143,GOLD if active else Color(FOG,.5),false,1.6)
+		var yy=396 if live else 463
 		rect(x-57,yy+8,114,40,Color("060b0a"))
 		rect(x-57,yy,114,40,TEAL if live else Color("8d4237"))
-		for j in range(4):
-			line(x-36,yy+11+j*6,x+36,yy+11+j*6,Color(INK,.77),1.3)
-		center("BẬT" if live else "TẮT",x,593,17,TEAL if live else FOG,wide)
-	center("Ghi chú ở bìa sổ    /    Lẻ bật, chẵn tắt",800,703,23,WHITE,FONT)
+		for j in range(4):line(x-36,yy+11+j*6,x+36,yy+11+j*6,Color(INK,.77),1.3)
+		center("BẬT" if live else "TẮT",x,565,16,TEAL if live else FOG,wide)
+		center(["Đèn lớp","Chập","Đèn hành lang","Chập"][i],x,611,19,RED if i%2 else WHITE,BOLD)
+	center("Chỉ nối hai nhánh đèn. Đóng nhầm mạch chập sẽ chết.",800,704,22,GOLD)
 	center("1 – 4    Gạt từng cần           ENTER    Cấp điện",800,755,19,FOG)
-	var selected := zone("power",1057,798,269,67)
-	rect(1057,798,269,67,RED if selected else Color("9d3b31"))
+	var active:=zone("power",1057,798,269,67)
+	rect(1057,798,269,67,RED if active else Color("9d3b31"))
 	center("CẤP ĐIỆN",1191,838,18,WHITE,wide)
 	footer()
 
-func keypad():
-	tag("KHÓA ĐIỆN TỬ      /      107",304,219,RED)
-	txt("Phòng phát thanh",300,298,50,WHITE,BOOK)
-	paragraph("Nhập chữ số trên ba cuộn băng theo thứ tự phòng từ nhỏ đến lớn.",305,371,479,23,FOG)
-	for i in range(3):
-		var key: String = Story.ORDER[i]
-		txt("PHÒNG  "+key.right(3),307,492+58*i,19,FOG,wide)
-		line(526,484+58*i,633,484+58*i,Color(ASH,.51))
-		right(game.tapes.get(key,"?"),711,494+58*i,30,GOLD,BOLD)
-	rect(882,131,420,627,Color("141d1c"))
-	rect(914,161,356,103,Color("040b09"))
-	for i in range(3):
-		center(game.pin[i] if game.pin.length()>i else "–",1002+85*i,234,56,TEAL,title_font)
-	var keys = ["1","2","3","4","5","6","7","8","9","XÓA","0","MỞ"]
-	for i in range(keys.size()):
-		var x := 916+(i%3)*122
-		var y := 291+int(i/3.)*111
-		var active := zone("pad"+keys[i],x,y,109,94)
-		rect(x,y,109,94,Color("354442") if not active else Color("71513c"))
-		rect(x,y,109,94,GOLD if active else Color(FOG,.26),false,1.22)
-		center(keys[i],x+54,y+58,30 if keys[i].length()==1 else 20,WHITE if i!=11 else TEAL,BOLD)
-	footer()
-	right("0 – 9    Nhập mã      /      ENTER    Mở khóa",1472,843,18,FOG)
-
-func deck():
-	tag("PHÒNG 107   /   ĐANG PHÁT",303,171,RED)
-	txt("Đến tên bạn.",295,284,75,WHITE,BOOK)
-	paragraph("Hai cuộn băng dừng lại. Trong khoảng lặng giữa hai tiếng thở, tôi nghe thấy giọng mình gọi tên mình.",304,372,933,26,WHITE,BOOK)
-	line(304,455,1279,455,Color(ASH,.44))
-	choice("answer","Trả lời “Có mặt”",305,537,853)
-	choice("erase","Xóa bản ghi và bỏ chạy",305,611,853)
-	if game.docs.size()==3:
-		choice("restore","Viết lại tên Linh rồi xóa bản ghi",305,685,953)
-	else:
-		txt("Nhãn trắng còn bỏ trống.    Hồ sơ  %d / 3"%game.docs.size(),306,683,23,ASH)
-	footer("Chưa quyết định")
-
 func final_page():
-	var area := "THƯ VIỆN" if game.library else ("SÂN TRƯỚC" if game.stage==8 else "A11")
-	tag(area+"    /    MẤT TÍN HIỆU",119,224,RED)
-	txt("Đã bị gọi tên",111,354,76,WHITE,BOOK)
-	var tip:="Hãy dùng R khi nó ở ngay trước mặt. Cắt tầm nhìn rồi trốn vào tủ trước khi nó đến sát."
-	if game.stage>=7:tip="Giữ Shift để chạy. Khi nó áp sát, quay lại và chớp đèn bằng R. "+("Rẽ phải cuối sân để ra cổng." if game.stage==8 else "Tủ đã khóa. Chạy về thang máy.")
-	if game.library:tip="Vòng qua kệ sách bên phải, trả chìa cạnh cửa chính và chạy ra sân. Chớp đèn khi nó đến gần."
-	paragraph(tip,121,440,641,24,FOG)
-	choice("checkpoint","Thử lại từ mốc đã lưu",123,626,643)
-	choice("title","Về màn hình chính",123,694,580)
+	var electric: bool=game.death_reason=="Tủ điện"
+	tag(game.death_reason.to_upper()+"    /    A5",119,211,RED)
+	txt("Đoản mạch" if electric else "Nó bắt được tôi",109,343,74,WHITE,BOOK)
+	paragraph("Giữ hai nhánh bị chập ở vị trí TẮT. Chỉ cấp điện cho đèn lớp và đèn hành lang." if electric else game.goal_tip(),121,445,651,24,FOG)
+	choice("checkpoint","Thử lại từ mốc đã lưu",123,626,650)
+	choice("title","Về màn hình chính",123,695,610)
 
 func reticle(focus_key,label_text):
 	if focus_key!="":
@@ -596,54 +546,23 @@ func shortcuts():
 	if game.player.energy<.982:
 		rect(58,765,187,4,Color(WHITE,.19))
 		rect(58,765,187*game.player.energy,4,WHITE if game.player.energy>.3 else RED)
-	if game.library or (game.stage>=3 and game.echo.step!="silence"):
+	if game.stage in [13,14]:
 		var f=game.player.charge
 		var col=TEAL if f>=1. else FOG
 		keycap("R",58,825,37,col)
 		txt("CHỚP ĐÈN" if f>=1. else "NẠP   %d s"%ceili((1.-f)*15.),109,823,14,col,wide)
 		rect(109,839,134,2,Color(WHITE,.19))
 		rect(109,839,134*f,2,col)
-	else:
+	elif game.items.has("torch"):
 		keycap("F",58,825,37,FOG)
 		txt("ĐÈN PIN",110,823,14,FOG,wide)
-	if not game.player.standing:
-		txt("ĐANG CÚI",58,743,14,TEAL,wide)
-	if game.library or game.world.outdoor:
-		keycap("M",1186,825,37,TEAL)
-		txt("BẢN ĐỒ",1238,823,14,TEAL,wide)
+	if not game.player.standing:txt("ĐANG CÚI",58,743,14,TEAL,wide)
 	keycap("H",1023,825,37,FOG)
 	txt("GỢI Ý",1075,823,14,FOG,wide)
+	keycap("M",1186,825,37,TEAL)
+	txt("BẢN ĐỒ",1238,823,14,TEAL,wide)
 	keycap("TAB",1383,825,63,FOG)
 	txt("SỔ TAY",1460,823,14,FOG,wide)
-
-func hud():
-	if game.player.hidden:
-		center("ĐANG ẨN NẤP",800,83,16,TEAL,wide)
-		center("E     Rời khỏi tủ",800,805,22,WHITE,BOLD)
-		return
-	if game.objective_time>0. or game.settings.assist or game.guide.pin>=0 or game.echo.step=="silence" or game.stage>=7:
-		var text: String = game.goal_text()
-		if game.guide.pin>=0:text="Đến "+game.world.campus.PLACES[game.guide.pin][0]
-		if game.stage==4:text+="   %d / 3"%game.tapes.size()
-		goal_banner(location_name(),text,game.stage>=7)
-		if game.guide.pin<0 and (game.hint_time>0 or (game.settings.assist and game.progress_clock>38. and game.stage<7)):
-			paragraph(game.goal_tip(),78,154,624,19,GOLD,BOLD)
-	if game.save_clock>0:
-		right("ĐÃ LƯU",1538,76,14,Color(TEAL,minf(1.,game.save_clock*1.4)),wide)
-	reticle(game.nearest,game.prompt())
-	if (game.settings.assist or game.hint_time>0 or game.guide.pin>=0) and not game.player.hidden:
-		waypoint(game.marker(),TEAL if game.guide.pin>=0 else (GOLD if game.stage<7 else RED),game.stage>=7)
-	shortcuts()
-	if game.enemy and game.enemy.hunting and game.enemy.hurt<=0.:
-		center("CHẠY",800,84,17,RED,wide)
-	var radio=game.relay
-	var speaking: bool=radio!=null and radio.sub_left>0
-	if game.narration_time>0.:subtitle(game.narration,627 if speaking else 727)
-	if speaking:spatial_subtitle(radio)
-
-func spatial_subtitle(room):
-	var direction: String=room.direction(room.source)
-	subtitle((direction+"   /   " if direction!="" else "")+room.subtitle)
 
 func subtitle(text: String,y:=727,col:=WHITE):
 	var limit := 880 if OS.has_feature("mobile") else 1190
@@ -655,11 +574,6 @@ func subtitle(text: String,y:=727,col:=WHITE):
 		var block := FONT.get_multiline_string_size(text,HORIZONTAL_ALIGNMENT_CENTER,limit,22)
 		rect(775-limit*.5,y-block.y-7,limit+50,block.y+20,Color(.01,.016,.016,.88))
 		draw_multiline_string(FONT,Vector2(800-limit*.5,y-block.y+23),text,HORIZONTAL_ALIGNMENT_CENTER,limit,22,-1,col)
-
-func goal_banner(area: String,text: String,danger: bool):
-	rect(56,57,3,56,RED if danger else Color(GOLD,.77))
-	txt(area+("    /    02:18" if game.follow!="" else "    /    02:17"),79,72,14,FOG,wide)
-	objective(self,text)
 
 func waypoint(goal: Array,clr: Color,danger: bool):
 	if goal.size()>0:
@@ -676,22 +590,24 @@ func waypoint(goal: Array,clr: Color,danger: bool):
 				draw_polyline(PackedVector2Array([pin+Vector2(0,-7),pin+Vector2(5.5,0),pin+Vector2(0,7),pin+Vector2(-5.5,0),pin+Vector2(0,-7)]),Color(clr,alpha),2.,true)
 			center(str(roundi(d))+" m",pin.x,pin.y+29,15,Color(WHITE,.88),BOLD)
 
-func library_hud(room):
-	if room.ending>=0:
-		if room.sub_left<=0:subtitle("Một ô cửa còn sáng.")
-	else:
-		var danger: bool=room.pursuit>=0
-		if game.settings.assist or room.rules.forced>0 or room.rules.idle<7.6 or danger:
-			goal_banner(room.AREAS[room.region].to_upper(),room.rules.goal(),danger)
-		if game.settings.assist or room.rules.forced>0:
-			var hint: String=room.rules.hint()
-			if hint!="":paragraph(hint,78,154,624,19,GOLD,BOLD)
-			if room.focus_id=="" or room.focus_id!=room.rules.target():
-				waypoint(game.project_marker(room.breadcrumb,true),RED if danger else GOLD,danger)
-		if danger:center("CHẠY" if room.pursuit==0 else "BA TIẾNG GÕ",800,84,17,RED,wide)
-		if room.seconds>0:subtitle(room.message,627 if room.sub_left>0 else 727)
-	if room.sub_left>0:spatial_subtitle(room)
-	if room.record.error:center("Không ghi được tiến độ.",875,20,RED,BOLD)
+func hud():
+	var chase: bool=game.stage in [13,14]
+	var hint: bool=game.hint_time>0.
+	if game.stage<15 and (game.objective_time>0. or game.settings.assist or hint or chase):
+		rect(56,57,3,56,RED if chase else GOLD)
+		txt(game.location_title(),79,72,14,FOG,wide)
+		objective(self,game.goal_text())
+		if hint or game.settings.assist and game.progress_clock>38. and not chase:
+			paragraph(game.goal_tip(),78,154,606,19,GOLD,BOLD)
+	if game.stage==15 and (hint or game.progress_clock>5.1 and game.progress_clock<13.6):
+		subtitle("Còn tiếp   ·   Bản đang phát triển",730,TEAL)
+	if game.save_clock>0:
+		right("ĐÃ LƯU",1538,76,14,Color(TEAL,minf(1.,game.save_clock*1.4)),wide)
+	if game.resting<=0. and game.strike<=0.:
+		reticle(game.nearest,game.prompt())
+		if game.settings.assist or hint:waypoint(game.marker(),RED if chase else GOLD,chase)
+		shortcuts()
+	if game.narration_time>0.:subtitle(game.narration)
 
 func _draw():
 	if not game:return
@@ -699,19 +615,6 @@ func _draw():
 	off = (size-Vector2(1600,900)*ratio)*.5
 	draw_set_transform(off,0.,Vector2.ONE*ratio)
 	targets.clear()
-	if game.library:
-		var room=game.library
-		match room.mode:
-			"pause":paused()
-			"settings":options()
-			"help":controls()
-			"death":final_page()
-			"play":
-				library_hud(room)
-				if room.ending<0 and room.site:
-					reticle(room.focus_id,room.prompt())
-					shortcuts()
-		return
 	match game.mode:
 		"boot": splash()
 		"title": title_screen()
@@ -724,17 +627,16 @@ func _draw():
 		"atlas": atlas()
 		"note": draw_note()
 		"switch": switchboard()
-		"keypad": keypad()
-		"choice": deck()
 		"death": final_page()
 		"play": hud()
-		"transition":
-			if game.ride.time>.7 and not game.ride.skip:
-				if game.ride.entering:
-					tag("THANG MÁY    /    A1",88,807,FOG)
-					txt("02 : 18" if game.follow!="" else "02 : 17",88,844,19,WHITE,BOLD)
-				right("E     Bỏ qua",1517,839,17,FOG,BOLD)
-	if game.toast_time>0. and game.mode not in ["transition","boot"]:
+		"wake":
+			if game.narration_time>0.:subtitle(game.narration)
+	if game.mode=="lift" and game.lift_time>2.61 and game.lift_time<5.42:
+		var labels:=["01","02","03","04"] if game.lift_floor==0 else ["03","02","01","04"]
+		center("A1   /   THANG MÁY",800,357,17,FOG,wide)
+		center(labels[clampi(game.last_lift,0,3)],800,500,101,RED,title_font)
+		center("↓     01",800,571,24,FOG,BOLD)
+	if game.toast_time>0. and game.mode!="boot":
 		var wd=FONT.get_string_size(game.toast,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x+54
 		rect(800-wd*.5,59,wd,55,Color(.024,.033,.035,.96))
 		center(game.toast,800,95,21,GOLD,BOLD)

@@ -2,7 +2,6 @@ extends Node
 
 var streams := {}
 var rain: AudioStreamPlayer
-var cassette: AudioStreamPlayer
 var motor: AudioStreamPlayer
 var drone: AudioStreamPlayer
 var danger: AudioStreamPlayer
@@ -18,7 +17,7 @@ var silent := false
 var soft := false
 
 func init() -> void:
-	for key in ["drip","tape102","tape103","tape106","caster","lift_motor","sliding_door","bell","beat","breaker","breath","click","flash","key","knock","loop_buzz","loop_danger","loop_drone","loop_rain","page","scream","slam","static","three","thunder","whisper","wrong"]:
+	for key in ["drip","glass_break","caster","lift_motor","sliding_door","bell","beat","breaker","breath","click","flash","key","knock","loop_buzz","loop_danger","loop_drone","loop_rain","page","scream","slam","static","three","thunder","whisper","wrong"]:
 		streams[key] = load("res://Audio/"+key+".ogg")
 	for i in range(6):
 		for prefix in ["step","wet"]:
@@ -40,20 +39,11 @@ func init() -> void:
 	rain = layer("loop_rain",-24.)
 	drone = layer("loop_drone",-23.)
 	danger = layer("loop_danger",-70.)
-	cassette=AudioStreamPlayer.new()
-	add_child(cassette)
 	motor=AudioStreamPlayer.new()
 	motor.stream=streams["lift_motor"]
 	motor.bus="Wing"
 	motor.volume_db=-16.
 	add_child(motor)
-
-func reel(key: String) -> void:
-	cassette.stop()
-	if not streams.has(key) or silent:return
-	cassette.stream=streams[key]
-	cassette.volume_db=-12.4 if soft else -8.4
-	cassette.play()
 
 func wind_lift() -> void:
 	if not silent:motor.play()
@@ -139,9 +129,8 @@ func tick(dt: float,stress: float,hidden: bool,quiet: bool,eye: Vector3,active: 
 		return
 	var bg := -13. if is_outside else -22.
 	var muffled := (-8. if quiet else (-4.5 if hidden else 0.))
-	var duck := 5.4 if cassette.playing else .0
-	rain.volume_db = move_toward(rain.volume_db,bg+muffled-duck,dt*12.)
-	drone.volume_db = move_toward(drone.volume_db,(-17. if quiet else -14.3) -stress*4.-duck,dt*7.)
+	rain.volume_db = move_toward(rain.volume_db,bg+muffled,dt*12.)
+	drone.volume_db = move_toward(drone.volume_db,(-17. if quiet else -14.3) -stress*4.,dt*7.)
 	danger.volume_db = move_toward(danger.volume_db,lerpf(-56.,-11.,sqrt(stress))+muffled,dt*37.)
 	if quiet or not active:
 		return

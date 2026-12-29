@@ -1,0 +1,312 @@
+extends Node
+
+# Local QA always uses its own user://qa-tai-d104.cfg. No scripted
+# repositioning during the route test, including between rooms and floors.
+var g
+var h
+var failed:=false
+var folder: String
+var steps:=0
+var distance:=0.
+var test_name: String
+var last_step:=""
+
+func run(game,qa_mode: String,output: String) -> void:
+	g=game
+	h=g.player
+	folder=output
+	test_name=qa_mode
+	g.auto_walk=true
+	g.simulation_active=true
+	await frames(10)
+	if not require(g.mode=="title" and g.profile.location=="user://qa-tai-d104.cfg","boot/profile"):return
+	if test_name.begins_with("tai-frames"):
+		await screenshots()
+		return
+	await route()
+
+func require(value: bool, label: String) -> bool:
+	if value and not failed:
+		steps+=1
+		return true
+	if not failed:
+		failed=true
+		print("D104 FAILED ",label," stage ",g.stage," ",g.mode," position=",h.position," next=",g.next_mark," stair=",g.guide.next_step," street=",g.guide.street_stop," target=",g.find_target())
+		for i in h.get_slide_collision_count():
+			var c=h.get_slide_collision(i)
+			print("contact ",c.get_position()," normal ",c.get_normal()," shape ",c.get_collider_shape_index())
+		g.shutdown(1)
+	return false
+
+func frames(n: int):
+	for i in n:await get_tree().physics_frame
+
+func press(key: int):
+	if failed:return
+	await frames(6)
+	var ev:=InputEventKey.new()
+	ev.physical_keycode=key
+	ev.pressed=true
+	g._input(ev)
+	await frames(1)
+
+func look(p: Vector3):
+	var d: Vector3=p-h.camera.global_position
+	h.rotation.y=atan2(-d.x,-d.z)
+	h.pitch=clampf(asin(d.normalized().y),-1.38,1.37)
+	h.view.rotation.x=h.pitch
+
+func step_toward(dest: Vector3, fast: bool=false):
+	var a: Vector3=h.position
+	var v:=Vector3(dest.x-a.x,0,dest.z-a.z)
+	look(dest)
+	var motion: Vector3=h.basis.inverse()*v.normalized()
+	g.qa_fast=fast
+	g.qa_vector=Vector2(motion.x,motion.z)
+	await get_tree().physics_frame
+	distance+=a.distance_to(h.position)
+
+func halt():
+	g.qa_vector=Vector2.ZERO
+	g.qa_fast=false
+
+func walk(x: float,z: float,fast:=false,tolerance:=.23):
+	if failed:return
+	var start: Vector3=h.position
+	for i in 4200:
+		if Vector2(h.position.x-x,h.position.z-z).length()<=tolerance:
+			halt()
+			return
+		if g.mode!="play":break
+		if i%80==79:
+			if start.distance_to(h.position)<.11:break
+			start=h.position
+		await step_toward(Vector3(x,h.position.y+1.22,z),fast)
+	halt()
+	require(false,"walk to "+str(Vector2(x,z)))
+
+func follow(until: int,key: String="",fast:=false):
+	if failed:return
+	var start: Vector3=h.position
+	var stop:=-1
+	var corner:=-1
+	for i in 12600:
+		if g.stage==until and key=="":halt(); return
+		if key!="":
+			var p: Vector3=g.world.interact[key].p
+			if h.camera.global_position.distance_to(p)<g.world.interact[key].radius-.092:
+				look(p)
+				if g.find_target()==key:halt(); return
+		if g.mode!="play":break
+		if i%120==119:
+			if start.distance_to(h.position)<.41:break
+			start=h.position
+		if stop!=g.guide.street_stop or corner!=g.guide.next_step:
+			stop=g.guide.street_stop
+			corner=g.guide.next_step
+			print("  turn ",g.stage,"/",stop,"/",corner," ",h.position)
+		if g.marker_timer<=0.:g.next_mark=g.guide.aim(g)
+		await step_toward(g.next_mark,fast)
+	halt()
+	require(false,"follow "+str(until)+" "+key)
+
+func act(key: String,stage: int,mode: String="play"):
+	if failed:return
+	halt()
+	var pos: Vector3=g.world.interact[key].p
+	look(pos)
+	if not require(g.find_target()==key,"focus "+key):return
+	await press(KEY_E)
+	require(g.stage==stage and g.mode==mode,"action "+key)
+	print("interaction ",key," → ",g.stage," ",g.mode," ",h.position)
+	if mode=="note":await press(KEY_E)
+
+func check_disk() -> bool:
+	var other=g.Profile.new()
+	other.load_data(true)
+	other.read_file()
+	return require(other.saved and other.checkpoint==g.profile.checkpoint and other.checkpoint.items==g.items and other.checkpoint.stage==g.stage,"saved checkpoint "+str(g.stage))
+
+func route():
+	g.command("new")
+	if not require(g.mode=="wake" and g.alarm_on,"wake"):return
+	await frames(175)
+	if not require(g.mode=="play" and g.alarm_on,"down from bed"):return
+	await act("alarm",0)
+	if not require(not g.alarm_on,"alarm off"):return
+	await act("phone",0,"note")
+	if not require(g.phone_seen,"phone seen"):return
+	await frames(22)
+	await act("bag",0)
+	if not check_disk():return
+	await follow(-1,"coat")
+	await act("coat",1)
+	await act("exit",2)
+	await frames(45)
+	if not check_disk():return
+	await follow(3)
+	if not require(g.stage==3,"arrive at A"):return
+	await follow(4)
+	if not require(g.stage==4,"reach class"):return
+	await follow(-1,"register")
+	await act("register",5,"note")
+	await follow(-1,"pen")
+	await act("pen",6,"note")
+	if not check_disk():return
+	await follow(-1,"switch")
+	await act("switch",6,"switch")
+	await press(KEY_2)
+	await press(KEY_ENTER)
+	if not require(g.mode=="death","shock"):return
+	g.command("checkpoint")
+	if not require(g.mode=="play" and g.items.has("pen") and g.stage==6,"shock/retry"):return
+	await follow(-1,"switch")
+	await act("switch",6,"switch")
+	await press(KEY_1)
+	await press(KEY_3)
+	await press(KEY_ENTER)
+	if not require(g.mode=="play" and g.stage==7 and g.world.powered and g.world.numbers.visible,"power"):return
+	await follow(-1,"clock")
+	await act("clock",8)
+	await frames(346)
+	if not require(g.narration.contains("Điện thoại"),"forgot phone"):return
+	await follow(-1,"broken")
+	await act("broken",9,"note")
+	if not check_disk():return
+	await follow(-1,"guard")
+	await act("guard",10)
+	await follow(-1,"blocked")
+	await act("blocked",11)
+	await follow(-1,"lift")
+	await act("lift",11,"lift")
+	await frames(482)
+	if not require(g.stage==12 and g.loops==1 and h.is_on_floor() and h.position.y>12.6,"lift→4"):return
+	await act("repeat",12,"lift")
+	await frames(482)
+	if not require(g.stage==12 and g.loops==2 and h.is_on_floor() and h.position.y>12.6,"repeat→4"):return
+	await follow(-1,"stop")
+	await act("stop",12)
+	await frames(211)
+	if not require(g.stage==13 and g.enemy.visible and g.enemy.hunting,"chase"):return
+	if not check_disk():return
+	await frames(371)
+	if not require(g.mode=="death","caught"):return
+	g.command("checkpoint")
+	if not require(g.mode=="play" and g.stage==13 and g.enemy.visible,"chase retry"):return
+	await follow(-1,"hammer",true)
+	await act("hammer",14)
+	if not check_disk():return
+	await follow(-1,"window",true)
+	await act("window",14)
+	await frames(90)
+	if not require(g.stage==15 and g.items.size()==5 and g.world.broken_glass and not g.enemy.awake and g.mode=="play","glass/end of draft"):return
+	if not check_disk():return
+	await press(KEY_TAB)
+	if not require(g.mode=="journal","journal"):return
+	g.command("broken")
+	if not require(g.mode=="note" and g.note_key=="broken","recheck broken"):return
+	await press(KEY_E)
+	await press(KEY_M)
+	if not require(g.mode=="atlas","map"):return
+	await press(KEY_M)
+	await press(KEY_TAB)
+	await press(KEY_ESCAPE)
+	if not require(g.mode=="pause","pause"):return
+	g.command("settings")
+	g.change_option("reduced",1)
+	g.back_out()
+	if not require(g.settings.reduced and g.mode=="pause","options"):return
+	g.command("title")
+	g.command("continue")
+	await frames(25)
+	if not require(g.mode=="play" and g.stage==15 and g.world.broken_glass and g.loops==2 and g.items.size()==5,"resume draft"):return
+	print("D104 PASS ",steps," checks / walked ",snappedf(distance,.1)," m / ",g.items.keys())
+	g.shutdown()
+
+func photo(label: String):
+	for i in 7:await RenderingServer.frame_post_draw
+	var img:=get_viewport().get_texture().get_image()
+	if not require(img.save_png(folder.path_join(label+".png"))==OK,"write "+label):return
+	print("FRAME ",label," ",img.get_size())
+
+func view(label: String,stage: int,at: Vector3,toward: Vector3,torch:=true):
+	g.set_mode("play")
+	g.stage=stage
+	g.items={}
+	if stage>0:g.items={"torch":true,"coat":true}
+	if stage>=6:g.items.pen=true
+	if stage>=9:g.items.broken=true
+	if stage>=14:g.items.hammer=true
+	g.world.set_progress(stage,g.items)
+	g.world.door_amount=1. if stage>=2 else 0.
+	g.world.dark=1. if stage!=2 else 0.
+	h.reset_at(at,0.)
+	h.flashlight=torch
+	h.visual(0.,0.,stage!=0)
+	look(toward)
+	g.nearest=g.find_target()
+	g.guide.reset(at)
+	g.next_mark=g.guide.aim(g)
+	g.save_clock=0.
+	g.narration_time=0.
+	g.fade=0.
+	g.world.blackout=0.
+	g.world.tick(.028,h.camera.global_position)
+	g.hammer(0.)
+	await photo(label)
+
+func screenshots():
+	if not require(DisplayServer.get_name()!="headless","display"):return
+	g.simulation_active=false
+	await photo("00-title")
+	g.command("new")
+	await photo("01-wakeup")
+	await view("02-dorm",0,g.START,Vector3(18.666,.928,-307.551),false)
+	await view("03-coat",0,Vector3(20.16,.03,-307.44),Vector3(21.2,1.46,-303.14),false)
+	await view("04-KTX",2,Vector3(13.67,0,-281.445),Vector3(19.19,4.23,-301.4))
+	await view("05-B",2,Vector3(13.11,0,-266.167),Vector3(10.7,2.66,-243.8))
+	await view("06-Bcourt",2,Vector3(13.12,0,-246.9),Vector3(4.61,2.231,-237.21))
+	await view("07-library",2,Vector3(29.744,0,-169.7),Vector3(8.321,4.66,-146.81))
+	g.command("campus")
+	await photo("08-map")
+	await view("09-A5-back",2,Vector3(26.393,0,-32.7),Vector3(47.01,5.997,-16.0))
+	await view("10-A5",2,Vector3(70.229,.01,-1.56),Vector3(35.,4.01,-1.79))
+	await view("11-atrium",3,Vector3(58.16,.02,-2.721),Vector3(25.54,2.42,-2.264))
+	await view("12-stair",3,Vector3(56.02,.01,-5.92),Vector3(56.46,2.196,-12.366))
+	await view("13-upstairs",3,Vector3(58.03,12.78,-6.53),Vector3(29.72,13.991,-6.61))
+	await view("14-class",4,Vector3(35.58,12.78,-10.04),Vector3(25.414,14.18,-14.19))
+	await view("15-board",4,Vector3(28.81,12.78,-12.012),Vector3(23.615,14.392,-13.901))
+	g.read("register")
+	await photo("16-register")
+	await view("17-pen",5,Vector3(30.761,12.78,-12.23),Vector3(31.123,13.584,-13.591))
+	g.read("plea")
+	await photo("18-plea")
+	await view("19-power",6,Vector3(23.253,12.78,-6.45),Vector3(21.106,14.192,-7.469))
+	g.set_mode("switch")
+	await photo("20-circuit")
+	await view("21-clock",7,Vector3(26.311,12.78,-11.921),Vector3(23.79,15.184,-13.43))
+	await view("22-phone",8,Vector3(57.985,2.21,-13.67),Vector3(56.94,2.17,-15.08))
+	g.read("broken")
+	await photo("23-glass")
+	await view("24-guard",9,Vector3(24.12,.01,-2.21),Vector3(23.38,1.216,-4.17))
+	await view("25-shut",10,Vector3(54.89,.01,-1.31),Vector3(61.31,1.646,-1.21))
+	await view("26-lift",11,Vector3(23.313,.01,-2.26),Vector3(20.41,1.46,-1.39))
+	await view("27-rest",12,Vector3(21.431,12.78,-6.06),Vector3(24.27,13.917,-6.144))
+	g.command("campus")
+	await photo("28-floor")
+	await view("29-case",13,Vector3(36.071,12.78,-6.176),Vector3(40.29,14.18,-7.525))
+	g.pursue(false)
+	g.world.blackout=0.
+	look(g.enemy.position+Vector3.UP*1.683)
+	await photo("30-ghost")
+	g.off_threat()
+	await view("31-window",14,Vector3(50.35,12.79,-15.096),Vector3(50.367,14.41,-18.873))
+	await view("32-out",15,Vector3(50.318,12.78,-18.352),Vector3(50.38,8.304,-30.122))
+	g.command("journal")
+	await photo("33-items")
+	g.set_mode("pause")
+	await photo("34-pause")
+	g.command("settings")
+	await photo("35-options")
+	print("D104 FRAMES PASS ",steps)
+	g.shutdown()

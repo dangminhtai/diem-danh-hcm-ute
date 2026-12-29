@@ -3,10 +3,13 @@ extends Node3D
 const Finishes = preload("res://Scripts/finishes.gd")
 const Halo = preload("res://Shaders/halo.gdshader")
 const Ripple = preload("res://Shaders/drip.gdshader")
+const Trace = preload("res://Shaders/blood.gdshader")
 const Weather = preload("res://Scripts/atmosphere.gd")
+const TOP := 12.75
+
 var paint = Finishes.new()
 var weather := Weather.new()
-var outdoor := false
+var outdoor := true
 var campus
 var outside_grid: AStarGrid2D
 var detail := 1
@@ -15,23 +18,15 @@ var props: Dictionary = {}
 var fixtures: Array = []
 var fans: Array = []
 var solids: Array = []
-var timings: Array = []
 var room_sources: Array = []
 var drips: Array = []
 signal water_hit(p: Vector3)
 var static_world: StaticBody3D
-var door_body: StaticBody3D
-var door_visual: Node3D
-var door_open := false
 var powered := false
 var soft := false
 var time := 0.0
 var blackout := 0.0
 var alarm := false
-var switch_handles: Array = []
-var lamps: Array = []
-var roll_time := -1.
-var wheelchair: Node3D
 var fern_material: ShaderMaterial
 var prop_cache := {}
 # Widths here correspond to furniture, in metres, in the authored scene.
@@ -48,39 +43,67 @@ const DRESSING = {
 	"fern":["fern_02",1.23,32.],
 	"flashlight":["vintage_flashlight",.93,13.]
 }
-var terminals := []
-var cabin_panels := []
-var readout: Label3D
-var in_elevator := false
-var elevator_open := 0.
-var cabin_alarm := false
-var door_lift := 0.0
 var model: Node3D
 var data: Dictionary
+var detail_scene: Node3D
+var chapter: Dictionary
+var dorm_door: StaticBody3D
+var shutter_body: StaticBody3D
+var dorm_leaf: Node3D
+var lift_panels: Array = []
+var numbers: Label3D
+var tubes := []
+var shards := []
+var fall := -1.
+var door_amount := 0.
+var door_unlocked := false
+var dark := 0.
+var broken_glass := false
 
-func build(outside: bool, preference: int, brightness: float, gentle: bool) -> void:
-	outdoor = outside
-	paint.night_out = outdoor
+# Discard only Field primitives for which this episode supplies walkable geometry.
+func replaced(x: float,z: float) -> bool:
+	return (x>=15.9 and x<63.2 and z>=-19.4 and z<=19.5) or (x>=2.1 and x<66 and z>=-312 and z<=-300.8) or (x>=-6.55 and x<16.945 and z>=-245.8 and z<=-230.19)
+
+func fit_wings(scene: Node3D, field: Dictionary) -> void:
+	chapter=JSON.parse_string(FileAccess.get_file_as_string("res://Models/NightCampus.json"))
+	for key in chapter.replace:
+		var old := scene.get_node(NodePath(key))
+		old.free()
+	field.solid=field.solid.filter(func(s):return not replaced(s[0],s[2]))
+	field.light=field.light.filter(func(s):return not replaced(s[0],s[2]))
+	field.sign=field.sign.filter(func(s):return not replaced(s[1],s[3]))
+	for k in ["solid","light","sign","prop"]:
+		field[k].append_array(chapter[k])
+	data.use=chapter.use
+	field.cover.append([[17.6,-19.1],[62.4,17.1]])
+	detail_scene=load("res://Models/NightCampus.glb").instantiate()
+	add_child(detail_scene)
+	var interior=Finishes.new()
+	interior.coat(detail_scene)
+	for piece in detail_scene.get_children():
+		piece.visibility_range_end=155. if piece.name.begins_with("A") or piece.name=="D1_facade" else 94.
+		piece.visibility_range_end_margin=9.
+
+func prepare(preference: int, brightness: float, gentle: bool) -> void:
+	outdoor = true
+	paint.night_out = true
 	detail = preference
 	soft = gentle
-	var level := "Campus" if outdoor else "A11"
-	var path := "res://Models/"+level
+	var path := "res://Models/Campus"
 	data = JSON.parse_string(FileAccess.get_file_as_string(path+".json"))
 	model = load(path+".glb").instantiate()
 	paint.coat(model)
 	add_child(model)
 	add_child(weather)
-	weather.build(outside)
+	weather.build(true)
 	static_world = StaticBody3D.new()
 	add_child(static_world)
 	solids = data.solid
-	if outdoor:
-		campus = preload("res://Scripts/campus.gd").new()
-		campus.build(self)
+	campus = preload("res://Scripts/campus.gd").new()
+	campus.build(self)
 	for desc in solids:
 		box_collider(static_world,desc)
-	if outdoor:
-		box_collider(static_world,[0,.645,27.148,15.212,.243,3.93,0],deg_to_rad(23.05))
+	box_collider(static_world,[0,.645,27.148,15.212,.243,3.93,0],deg_to_rad(23.05))
 	for desc in data.sign:
 		paint.sign(self,desc)
 	for desc in data.light:
@@ -94,23 +117,39 @@ func build(outside: bool, preference: int, brightness: float, gentle: bool) -> v
 		room_sources.append([desc[0],point])
 		if desc[0]=="drip":add_drip(point)
 	set_quality(preference,brightness,gentle)
-	if not outdoor:
-		# Limit light spilling past room partitions.
-		for x in [-7.1,7.1]:
-			for z in [-10,0,10]:
-				occluder(Vector3(x,1.78,z),Vector3(9.63,3.48,.102))
-		for x in [-2.24,2.24]:
-			for z in [-15,-5,5,15]:
-				occluder(Vector3(x,1.74,z),Vector3(.109,3.46,3.11))
-	print("Loaded ",level," — ",solids.size()," colliders, ",interact.size()," interactions, ",paint.cache.size()," materials")
-
-func occluder(p: Vector3, size: Vector3) -> void:
-	var occ := OccluderInstance3D.new()
-	var box := BoxOccluder3D.new()
-	box.size = size
-	occ.occluder = box
-	occ.position = p
-	add_child(occ)
+	for ramp in chapter.ramp:box_collider(static_world,ramp,ramp[7])
+	for stamp in chapter.bloody:trace(stamp)
+	dorm_door=StaticBody3D.new()
+	add_child(dorm_door)
+	box_collider(dorm_door,[21.24,1.26,-303.06,1.32,2.52,.135,0])
+	dorm_leaf=Node3D.new()
+	add_child(dorm_leaf)
+	dorm_leaf.position=Vector3(20.598,.05,-303.056)
+	box(dorm_leaf,Vector3(.642,1.24,0),Vector3(1.291,2.467,.084),"iron")
+	box(dorm_leaf,Vector3(.641,1.612,0),Vector3(1.075,1.417,.099),"glass")
+	box(dorm_leaf,Vector3(1.066,1.053,-.094),Vector3(.232,.041,.098),"chrome")
+	shutter_body=StaticBody3D.new()
+	add_child(shutter_body)
+	box_collider(shutter_body,[61.769,1.951,-1.15,.197,3.934,14.01,0])
+	for i in range(4):
+		for signum_ in [-1.,1.]:
+			var part=box(self,Vector3(20.512,1.391+i*4.25,-1.19+signum_*.501),Vector3(.079,2.686,1.002),"lift")
+			lift_panels.append([part,signum_,i])
+		if i in [0,3]:
+			box_collider(static_world,[20.52,1.4+i*4.25,-1.19,.13,2.8,2.1,0])
+	numbers=paint.sign(self,["02:14",23.757,TOP+3.307,-13.43,.394,"signal",PI/2,0,"bold",true])
+	for p in [Vector3(26.36,TOP+3.349,-13.634),Vector3(34.23,TOP+3.349,-9.878),Vector3(39.734,TOP+3.785,-6.78)]:
+		tubes.append(box(self,p-Vector3.UP*.031,Vector3(1.484,.041,.143),"lampcold"))
+	for row in fixtures:
+		var pt: Vector3=row[0].position
+		if pt.z< -298 and absf(pt.x-34.)<.01:row[1]=.14
+	# Symmetric floor-to-floor body barriers prevent walking out above empty space.
+	for j in [1,2,3]:
+		box_collider(static_world,[62.307,4.25*j+1.619,-1.13,.182,3.38,14.147,0])
+	set_progress(0,{})
+	weather.env.adjustment_contrast=1.05
+	weather.env.adjustment_saturation=.83
+	print("Loaded D1-104 — ",solids.size()," colliders, ",interact.size()," interactions, ",paint.cache.size()," materials")
 
 func box_collider(parent: StaticBody3D, desc: Array, slope: float = 0.) -> void:
 	var c := CollisionShape3D.new()
@@ -152,13 +191,13 @@ func water(dt: float,eye: Vector3) -> void:
 			pack[5]=false
 		pack[4]=t
 		var p:Vector3=pack[0]
-		var fall:=sqrt(2.*p.y/9.81)
+		var fall_t:=sqrt(2.*p.y/9.81)
 		var close:=eye.distance_squared_to(p)<144.
-		pack[1].visible=close and t<fall
+		pack[1].visible=close and t<fall_t
 		if pack[1].visible:pack[1].position=p-Vector3.UP*(4.905*t*t)
-		pack[2].visible=close and t>=fall and t<fall+.724
+		pack[2].visible=close and t>=fall_t and t<fall_t+.724
 		if pack[2].visible:
-			pack[3].set_shader_parameter("hit",(t-fall)/.724)
+			pack[3].set_shader_parameter("hit",(t-fall_t)/.724)
 			if not pack[5]:
 				pack[5]=true
 				water_hit.emit(pack[2].position)
@@ -202,16 +241,14 @@ func create_light(desc: Array) -> void:
 	lamp.shadow_bias = .042
 	lamp.shadow_normal_bias = 1.23
 	lamp.distance_fade_enabled = true
-	lamp.distance_fade_begin = 48 if outdoor else 24
-	lamp.distance_fade_length = 11 if outdoor else 6
+	lamp.distance_fade_begin = 48
+	lamp.distance_fade_length = 11
 	lamp.distance_fade_shadow = 12
 	add_child(lamp)
-	if outdoor and is_equal_approx(desc[1],5.12):
+	if is_equal_approx(desc[1],5.12):
 		add_halo(lamp.position,lamp.light_color,Vector2(3.12,3.12),.162)
-	elif outdoor and is_equal_approx(desc[1],.89):
+	elif is_equal_approx(desc[1],.89):
 		add_halo(lamp.position-Vector3.UP*.061,lamp.light_color,Vector2(1.45,1.19),.115)
-	elif not outdoor and absf(desc[0])<.05 and is_equal_approx(desc[1],3.041):
-		add_halo(lamp.position+Vector3.UP*.291,lamp.light_color,Vector2(1.553,1.245),.068)
 	fixtures.append([lamp,desc[4],desc[6],desc[7],desc[3],float(fixtures.size())*3.127])
 
 func box(parent: Node3D, pos: Vector3, dim: Vector3, mat: String) -> MeshInstance3D:
@@ -239,7 +276,6 @@ func set_dressing(pivot: Node3D, key: String) -> void:
 			fern_material.set_shader_parameter("leaves_tex",load("res://Props/fern_02/textures/fern_02_diff_1k.jpg"))
 			fern_material.set_shader_parameter("normals",load("res://Props/fern_02/textures/fern_02_nor_gl_1k.jpg"))
 			fern_material.set_shader_parameter("cutout",paint.scan("fern","alpha"))
-	if key=="wheelchair" and not outdoor:wheelchair=pivot
 	for mesh in unit.find_children("*","MeshInstance3D",true,false):
 		mesh.visibility_range_end=config[2]
 		mesh.visibility_range_end_margin=2.
@@ -259,31 +295,6 @@ func create_prop(desc: Array) -> void:
 		set_dressing(pivot,key)
 		return
 	match key:
-		"crt":
-			var screen := paint.sign(pivot,["> 02:17",-.023,0,.006,.041,"mint",0,0,"bold",true])
-			terminals.append(screen)
-			for row in range(7):
-				box(pivot,Vector3(.0,.12-row*.04,.001),Vector3(.394,.0015,.002),"file")
-		"lift_left","lift_right":
-			var dir:=signf(pivot.position.x)
-			cabin_panels.append([pivot,dir])
-			box(pivot,Vector3.ZERO,Vector3(1.054,2.534,.11),"lift")
-			box(pivot,Vector3(dir*.511,0,0),Vector3(.023,2.534,.119),"iron")
-			box(pivot,Vector3(0,-1.097,0),Vector3(1.05,.179,.12),"iron")
-			box(pivot,Vector3(-dir*.443,0,0),Vector3(.012,2.467,.118),"chrome")
-		"lift_display":
-			readout=paint.sign(pivot,["↑   01",0,0,0,.19,"signal",0,0,"bold",true])
-		"handle":
-			var bar := box(pivot,Vector3.ZERO,Vector3(.23,.089,.121),"redink")
-			switch_handles.append(bar)
-			var led := box(pivot,Vector3(0,-.388,-.074),Vector3(.047,.047,.032),"lit_red")
-			lamps.append(led)
-		"card":
-			props["card"]=pivot
-			box(pivot,Vector3.ZERO,Vector3(.185,.012,.117),"sheet")
-			box(pivot,Vector3(.041,.009,-.002),Vector3(.062,.006,.071),"file")
-			box(pivot,Vector3(-.041,.008,-.025),Vector3(.07,.004,.014),"redink")
-			for j in range(3):box(pivot,Vector3(-.041,.008,.001+j*.013),Vector3(.071,.004,.005),"ink")
 		"tree":
 			var t: Node3D = load("res://Models/RainTree.glb").instantiate()
 			paint.coat(t)
@@ -294,16 +305,6 @@ func create_prop(desc: Array) -> void:
 				if part is MeshInstance3D:
 					part.visibility_range_end = 68
 					part.visibility_range_end_margin = 9
-		"door107":
-			door_body = StaticBody3D.new()
-			pivot.add_child(door_body)
-			box_collider(door_body,[0,1.23,0,1.51,2.47,.15,0])
-			door_visual = Node3D.new()
-			pivot.add_child(door_visual)
-			box(door_visual,Vector3(0,1.238,0),Vector3(1.532,2.477,.113),"door")
-			box(door_visual,Vector3(0,1.727,.057),Vector3(1,.362,.027),"black")
-			box(door_visual,Vector3(.51,1.166,.112),Vector3(.18,.041,.128),"chrome")
-			paint.sign(door_visual,["PHÒNG THU",0,1.718,.085,.115,"ivory",0,0,"bold",false])
 		"fan":
 			box(pivot,Vector3(0,-.167,0),Vector3(.039,.335,.039),"iron")
 			box(pivot,Vector3(0,-.347,0),Vector3(.231,.137,.231),"enamel")
@@ -313,25 +314,6 @@ func create_prop(desc: Array) -> void:
 				pivot.add_child(wing)
 				box(wing,Vector3(.409,-.364,.012),Vector3(.697,.02,.127),"enamel").rotation.x = .141
 			fans.append(pivot)
-		_:
-			if key.begins_with("tape"):
-				props[key] = pivot
-				pivot.rotation.x = -.24
-				pivot.position.y += .031
-				box(pivot,Vector3.ZERO,Vector3(.31,.069,.195),"rubber")
-				box(pivot,Vector3(0,.037,0),Vector3(.277,.005,.164),"oldpaper")
-				box(pivot,Vector3(0,.041,-.066),Vector3(.272,.006,.027),"redink")
-				for side in [-1,1]:
-					var spool := MeshInstance3D.new()
-					var disc := CylinderMesh.new()
-					disc.top_radius = .032
-					disc.bottom_radius = .032
-					disc.height = .009
-					disc.material = paint.material("black")
-					spool.mesh = disc
-					spool.position = Vector3(side*.067,.042,.008)
-					pivot.add_child(spool)
-					box(pivot,Vector3(side*.067,.048,.008),Vector3(.018,.004,.022),"chrome")
 
 func set_quality(preset: int, brightness: float, gentle: bool) -> void:
 	detail = preset
@@ -340,76 +322,89 @@ func set_quality(preset: int, brightness: float, gentle: bool) -> void:
 	weather.set_quality(preset,brightness)
 	for row in fixtures:
 		row[0].shadow_enabled = row[3] and detail>0
-		if not outdoor:
-			row[0].distance_fade_shadow = 12. if detail==2 else 5.65
-			row[0].distance_fade_length = 5.2 if detail==2 else 3.4
-			row[0].distance_fade_begin = 25. if detail==2 else 20.
 
-func slide_lift(amount: float) -> void:
-	elevator_open=clampf(amount,.0,1.)
-	for panel in cabin_panels:
-		panel[0].position.x=panel[1]*(.526+elevator_open*1.061)
+func trace(desc: Array) -> void:
+	var obj := MeshInstance3D.new()
+	var plane := QuadMesh.new()
+	var shader := ShaderMaterial.new()
+	shader.shader=Trace
+	shader.set_shader_parameter("offset",float(desc[0])*3.741)
+	shader.set_shader_parameter("pattern",["pool","trail","palm","drip","prints"].find(desc[5]))
+	plane.material=shader
+	plane.size=Vector2(desc[3],desc[4])
+	obj.mesh=plane
+	obj.rotation=Vector3(-PI/2 if desc[6]==0 else 0.,desc[7],0)
+	obj.position=Vector3(desc[0],desc[1],desc[2])
+	obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	obj.visibility_range_end=47.
+	add_child(obj)
 
-func sync(stage: int,tapes: Dictionary,immediate: bool=false) -> void:
-	if immediate:
-		in_elevator=false
-		cabin_alarm=false
-		slide_lift(0.)
-	powered = stage>=4
-	alarm = stage>=7
-	if door_body:
-		door_open = stage>=6
-		door_body.collision_layer = 0 if door_open else 1
-		if immediate:
-			door_lift = 1.0 if door_open else 0.0
-	for key in props:
-		props[key].visible = (stage==0) if key=="card" else not tapes.has(key)
-	sync_breakers([true,false,true,false] if powered else [false,true,false,true])
-	for screen in terminals:
-		screen.text="> CÓ MẶT" if tapes.has("tape103") else ("> DÒNG 42" if powered else "> 02:17")
-		screen.modulate=paint.color("signal" if tapes.has("tape103") else "mint")
-	if immediate and wheelchair and not outdoor:
-		roll_time=-1.
-		wheelchair.position=Vector3(1.38,.001,-18.53) if stage>=5 else Vector3(4.326,.001,-17.4)
-		wheelchair.rotation.y=-1.95 if stage>=5 else -PI*.5
+func set_progress(step: int, items: Dictionary) -> void:
+	powered=step>=7
+	alarm=step in [13,14]
+	numbers.visible=powered
+	door_unlocked=step>=2
+	dorm_door.collision_layer=0 if door_unlocked else 1
+	shutter_body.collision_layer=1 if step>=4 else 0
+	detail_scene.get_node("Shutter").visible=step>=4
+	detail_scene.get_node("IntactPane").visible=step<15
+	detail_scene.get_node("PickupTorch").visible=not items.has("torch")
+	detail_scene.get_node("PickupCoat").visible=not items.has("coat")
+	detail_scene.get_node("PickupPen").visible=not items.has("pen")
+	detail_scene.get_node("BrokenPhone").visible=not items.has("broken")
+	detail_scene.get_node("PickupHammer").visible=not items.has("hammer")
+	broken_glass=step==15
+	for tube in tubes:tube.visible=powered
 	for row in fixtures:
-		if row[2]=="power":
-			row[0].light_color = paint.color("teal" if powered else "red")
+		if row.size()==6:row.append(row[1])
+		match row[2]:
+			"circuit":row[1]=row[6] if powered else 0.
+			"sealed":row[1]=row[6] if step>=4 else 0.
+			"broken":row[1]=row[6] if not items.has("broken") else 0.
+			"phone":row[1]=row[6] if step==0 else .08
+	if not broken_glass:clear_shards()
 
-func sync_breakers(state: Array) -> void:
-	for i in range(switch_handles.size()):
-		switch_handles[i].position.y=.122 if state[i] else -.122
-		switch_handles[i].rotation.x=-.23 if state[i] else .23
-		lamps[i].material_override=paint.material("terminal" if state[i] else "lit_red")
+func move_lift(floor_index: int,amount: float) -> void:
+	for item in lift_panels:
+		item[0].position.z=-1.19+item[1]*(.502+(.968*amount if item[2]==floor_index else 0.))
 
-func roll() -> void:
-	if wheelchair and roll_time<0. and wheelchair.position.x>4.:
-		roll_time=0.
+func clear_shards() -> void:
+	for shard in shards:shard[0].queue_free()
+	shards.clear()
+	fall=-1.
+
+func shatter() -> void:
+	clear_shards()
+	fall=0.
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=241015
+	for i in 68:
+		var mesh:=ImmediateMesh.new()
+		mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES,paint.material("chrome"))
+		mesh.surface_set_normal(Vector3.BACK)
+		mesh.surface_add_vertex(Vector3(-rng.randf_range(.02,.146),-.027,0))
+		mesh.surface_add_vertex(Vector3(rng.randf_range(.023,.128),.007,.008))
+		mesh.surface_add_vertex(Vector3(.03,rng.randf_range(.041,.295),0))
+		mesh.surface_end()
+		var obj:=MeshInstance3D.new()
+		obj.mesh=mesh
+		add_child(obj)
+		obj.position=Vector3(50.33+rng.randf_range(-1.041,1.041),TOP+rng.randf_range(1.137,2.958),-18.905)
+		shards.append([obj,obj.position,Vector3(rng.randf_range(-.76,.76),rng.randf_range(-1.676,1.83),rng.randf_range(-3.166,.891))])
 
 func tick(dt: float,eye: Vector3) -> void:
 	weather.tick(dt,eye)
 	if not drips.is_empty():water(dt,eye)
-	if wheelchair and roll_time>=0. and roll_time<2.42:
-		roll_time+=dt
-		var q := smoothstep(0.,2.4,roll_time)
-		wheelchair.position=Vector3(4.326-2.946*q,.001,-17.4-1.13*smoothstep(.69,1.,q))
-		wheelchair.rotation.y=-PI*.5-.38*smoothstep(.52,1.,q)
-	if not in_elevator and elevator_open>0.:slide_lift(move_toward(elevator_open,0.,dt*1.17))
 	time += dt
 	blackout = maxf(0,blackout-dt)
 	var pulse := .632+.368*sin(time*3.8)
 	for row in fixtures:
 		var bulb: Light3D = row[0]
-		if outdoor:
-			bulb.visible=bulb.position.distance_squared_to(eye)<4900.
-			if not bulb.visible:continue
+		bulb.visible=bulb.position.distance_squared_to(eye)<4900.
+		if not bulb.visible:continue
 		var amount: float = row[1]
 		var phase: float = row[5]
-		if row[2]=="cabin":
-			amount*=.22 if cabin_alarm else .96
-		elif row[2]=="emergency":
-			amount*=pulse if cabin_alarm else .0
-		elif row[2]=="pulse" or row[2]=="power" and not powered:
+		if row[2]=="pulse" or row[2]=="power" and not powered:
 			amount *= pulse
 		elif row[2]=="blink":
 			var cycle := fmod(time+phase,6.7)
@@ -423,11 +418,26 @@ func tick(dt: float,eye: Vector3) -> void:
 		elif alarm:
 			amount *= 1.44
 		bulb.light_energy = amount
-	if door_visual:
-		door_lift = move_toward(door_lift,1. if door_open else 0.,dt*1.37)
-		door_visual.position.x = smoothstep(0.,1.,door_lift)*1.611
 	for fan in fans:
 		fan.rotation.y += dt*(1.224 if powered else .152)
+	var inside: bool=eye.z< -301.28 and eye.z> -311.4 and eye.x>2.4 and eye.x<65.6 or eye.x>17.58 and eye.x<62.39 and eye.z> -19. and eye.z<17.1
+	dark=move_toward(dark,1. if inside else 0.,dt*1.86)
+	weather.env.ambient_light_energy=lerpf(.187,.069,dark)
+	weather.env.fog_density=lerpf(.0176,.0076,dark)
+	weather.env.volumetric_fog_density=lerpf(.026,.012,dark)
+	weather.moon.light_energy*=lerpf(.82,.109,dark)
+	door_amount=move_toward(door_amount,1. if door_unlocked else 0.,dt*1.62)
+	dorm_leaf.rotation.y=-smoothstep(0.,1.,door_amount)*1.57
+	if fall>=0.:
+		fall+=dt
+		for item in shards:
+			var part: MeshInstance3D=item[0]
+			part.position=item[1]+item[2]*fall-Vector3.UP*(4.905*fall*fall)
+			if part.position.z> -18.93 and part.position.y<=TOP+.025:
+				part.position.y=TOP+.025
+				part.rotation.x=-PI*.5
+			else:part.rotation+=Vector3(6.,3.,2.)*dt
+		if fall>2.73:clear_shards()
 
 func clear_between(a: Vector3,b: Vector3) -> bool:
 	var hit := PhysicsRayQueryParameters3D.create(a,b,1)

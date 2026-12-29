@@ -25,7 +25,6 @@ const PLACES = [
 	["Cổng Kỹ Xưởng · Lê Văn Chí","Kỹ Xưởng",Vector2(110,-271),Vector2(135,-275)],
 	["Ký túc xá D","KTX D",Vector2(34,-297),Vector2(30,-311)],
 ]
-var haunting = preload("res://Scripts/haunting.gd").new()
 var shapes: Array = []
 var solids: Array = []
 
@@ -52,6 +51,8 @@ func build(level) -> void:
 	level.add_child(scene)
 	level.paint.coat(scene)
 	var model: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://Models/Grounds.json"))
+	if level.has_method("fit_wings"):
+		level.fit_wings(scene,model)
 	OUTLINE=poly(model.border)
 	for entry in model.shapes:shapes.append([poly(entry[0]),entry[1]])
 	level.weather.install_roofs(model.cover)
@@ -59,7 +60,6 @@ func build(level) -> void:
 	solids=model.solid
 	for kind in ["sign","light","prop"]:level.data[kind].append_array(model[kind])
 	wayfinding(level)
-	haunting.install(level,scene)
 	level.solids.append_array(solids)
 
 func wayfinding(level) -> void:
