@@ -1,52 +1,44 @@
-ĐIỂM DANH    /    CA TRỰC ĐÊM                                  v1.2.3
+ĐIỂM DANH    /    D1-104 → A5-401                               v1.0.0
 HCM-UTE    •    Windows 64-bit    •    Một người chơi    •    Tiếng Việt
 
-02:18 · THƯ VIỆN KHU A
-Tới cổng A, nghe bộ đàm rồi theo dấu vàng trên sân tới cửa thư viện.
-Ở quầy, tiến đến máy in rồi lùi lại. H gợi ý, M bản đồ, Q hoàn tác ghế.
-Sau khi trả chìa, nhìn lên ô cửa sáng. Cuộn băng còn một mặt nữa.
-Chọn Tiếp tục trên màn hình chính để quay lại mốc đã lưu.
+22:00 · NGÀY 01/04 · KÝ TÚC XÁ KHU D
+Tài ngủ quên trên giường tầng phòng D1-104 cho đến khi đồng hồ báo thức
+chạy pin reo vang trong căn phòng cúp điện. Điện thoại hiện 14 cuộc gọi
+nhỡ và tin nhắn từ "Kẻ phiền phức". Tờ thời khóa biểu trên tường nhắc
+bài kiểm tra giữa kỳ môn Machine Learning tại A5-401. Vội vã sợ rớt môn,
+Tài vơ đèn pin và áo mưa lao ra mưa — bỏ quên điện thoại trên bàn.
 
-02:17. Lớp có 41 sinh viên. Trong sổ vừa xuất hiện dòng thứ 42.
-
-GIỜ TRỰC
+BẮT ĐẦU CHƠI
 
 Giải nén thư mục rồi mở DiemDanh.exe. Trò chơi chạy ngoại tuyến.
-Chọn Ca trực mới. Qua cổng, rẽ phải về phía chiếc đài trên bàn có đèn
-vàng. Nhìn vào chiếc thẻ và nhấn E. Nếu quên đường, hãy mở Tab.
+Chọn Bắt đầu cùng Tài. Tắt báo thức trên bàn, xem điện thoại và tờ thời
+khóa biểu treo tường, sau đó lấy đèn pin cùng áo mưa bên cửa để tới A5.
 
-Có tiếng động bất ngờ, truy đuổi và đèn chớp. Trước khi chơi có thể
-giảm âm lượng, bật Giảm rung và chớp sáng trong Thiết lập. Một số
-thay đổi ánh sáng vẫn còn.
+Có máu, tiếng động bất ngờ, truy đuổi và đèn chớp. Trước khi chơi có thể
+chỉnh âm lượng hoặc bật Giảm rung và chớp sáng trong Thiết lập.
 
 ĐIỀU KHIỂN
 
-  W A S D        Đi lại                 Chuột         Nhìn quanh
-  Shift          Chạy                   Ctrl hoặc C   Cúi và đi nhẹ
-  E              Tương tác, vào/ra tủ   F             Đèn pin
-  R              Chớp đèn tự vệ         Tab           Sơ đồ và băng đã nhặt
-  M              Bản đồ khuôn viên     Chọn điểm     Dẫn đường ngoài trời
-  1–4            Gạt cầu dao            Enter         Xác nhận
-  0–9            Mã cửa                 Backspace     Xóa số
-  Esc            Tạm dừng, quay lại     F11           Toàn màn hình
-
-Chớp đèn vào mặt thứ đang đuổi theo để có thời gian cắt tầm nhìn.
-Đèn cần 15 giây để hồi. Nếu nó đã sát bên, đừng vội mở tủ.
+  W A S D        Đi bộ                  Chuột         Nhìn quanh
+  Shift          Giữ để chạy            Ctrl hoặc C   Cúi người
+  E              Tương tác / đóng chữ   F             Bật, tắt đèn pin
+  R              Chớp đèn cản thực thể  H             Xem gợi ý
+  M              Bản đồ                 Tab / J       Sổ tay và túi đồ
+  1–4            Gạt cần tủ điện        Enter         Cấp điện
+  Esc            Tạm dừng, quay lại     F11 / F3      Toàn màn hình / FPS
 
 DỮ LIỆU VÀ HỖ TRỢ
 
-Trò chơi tự lưu ở %APPDATA%\HCM-UTE\DiemDanh. Để chơi tiếp, chọn
-Tiếp tục. Ca trực mới sẽ thay mốc cũ sau khi bạn xác nhận.
-
-Ưu tiên Vulkan. Nếu gặp lỗi hiển thị, mở PowerShell trong thư mục game
-và thử lệnh sau. Chế độ này có thể làm thay đổi ánh sáng và sương.
+Trò chơi tự lưu tại %APPDATA%\HCM-UTE\DiemDanh\tai-d104.cfg.
+Game ưu tiên Vulkan và GPU rời. Nếu gặp lỗi hiển thị, mở PowerShell tại
+thư mục game và thử:
 
 .\DiemDanh.exe --rendering-method gl_compatibility
 
-Bản phát hành chưa ký số. Đối chiếu SHA-256 với SHA256SUMS.txt ở trang
-phát hành. Xem thư mục Credits và Typography để biết nguồn, giấy phép.
+Bản phát hành chưa ký số. Đối chiếu SHA-256 với SHA256SUMS.txt trên trang
+phát hành. Xem thư mục Credits và Typography để biết nguồn và giấy phép.
 
-https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.2.3
+https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.0.0-d1-104
 https://github.com/dangminhtai/diem-danh-hcm-ute/issues
 
-Các nhân vật, biến cố và sơ đồ phòng đều hư cấu. Đây là dự án độc lập.
+Các nhân vật, sự kiện và nội thất từng phòng đều hư cấu. Đây là dự án độc lập.
