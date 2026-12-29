@@ -62,7 +62,7 @@ var broken_glass := false
 
 # Discard only Field primitives for which this episode supplies walkable geometry.
 func replaced(x: float,z: float) -> bool:
-	return (x>=15.9 and x<63.2 and z>=-19.4 and z<=19.5) or (x>=2.1 and x<66 and z>=-312 and z<=-300.8) or (x>=-6.55 and x<16.945 and z>=-245.8 and z<=-230.19)
+	return (x>=15.9 and x<63.2 and z>=-19.4 and z<=19.5) or (x>=2.1 and x<66 and z>=-312.5 and z<=-300.2) or (x>=-6.55 and x<16.945 and z>=-246.3 and z<=-229.6)
 
 func fit_wings(scene: Node3D, field: Dictionary) -> void:
 	chapter=JSON.parse_string(FileAccess.get_file_as_string("res://Models/NightCampus.json"))
