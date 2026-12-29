@@ -2,7 +2,7 @@ extends RefCounted
 
 const StoryMemory=preload("res://Scripts/story_memory.gd")
 const DEFAULTS = {"detail":1,"brightness":1.0,"volume":68,"sense":1.0,"fullscreen":false,
-	"reduced":false,"assist":true,"difficulty":1}
+	"reduced":false,"assist":true,"difficulty":1,"subtitles":true,"voice":90}
 var location := "user://tai-d104.cfg"
 var settings := DEFAULTS.duplicate()
 var checkpoint := {}
@@ -41,6 +41,7 @@ func read_file() -> void:
 	settings.difficulty = clampi(settings.difficulty,0,2)
 	settings.sense = clampf(settings.sense,.2,3.)
 	settings.volume = clampi(settings.volume,0,100)
+	settings.voice = clampi(settings.voice,0,100)
 	settings.brightness = clampf(settings.brightness,.65,1.75)
 
 func valid(data) -> bool:

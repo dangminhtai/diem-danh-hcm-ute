@@ -18,6 +18,10 @@ Tới thư viện, Tài mới sực nhớ điện thoại vẫn còn trên bàn.
 
 Tài khép sổ. Từ cuối lớp, có người đáp.
 
+## Bản đang phát triển trên main
+
+Trong phòng D1-104, nhấn **E** để xem chiếc [điện thoại dựng bằng Blender](Source/tai/D104Phone.blend). **Thiết lập** có thêm mục **Âm thanh** để chỉnh giọng nói và phụ đề. Nhấn **F3** để xem GPU và chất lượng kết xuất. Xem [hướng dẫn](Photorealistic/README.md) và [kiểm tra trên Windows](docs/qa-dem-a5.md). Liên kết tải v1.0.1 ở trên vẫn là bản phát hành cũ.
+
 ## Bắt đầu chơi (Windows x64)
 
 1. Tải **DiemDanh.exe** (hoặc giải nén gói **DiemDanh-v1.0.1-d1-104-Windows-x64.zip**) rồi mở trực tiếp — không cần cài Godot hay Python.

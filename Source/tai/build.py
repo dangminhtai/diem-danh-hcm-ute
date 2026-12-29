@@ -13,7 +13,7 @@ ref=out/'TaiRef'
 g=geometry.build()
 bpy.ops.wm.open_mainfile(filepath=str(out/'HCM-UTE_Field.blend'),load_ui=False,use_scripts=False)
 scene=bpy.context.scene
-scene.name='Điểm Danh | D1-104 → A5-401'
+scene.name='Điểm Danh • D1-104 và A5-401'
 scene['limits']='Tuyến đang phát triển. A5 dựng theo video và tour 015, D1 theo tour 088. Nội thất từng phòng và mối đe dọa hư cấu.'
 scene['comparison']='Original HCM_UTE.blend snapshot • Rebuilt/TaiRef/original.json. Base HCM-UTE_Field, no survey measurements.'
 scene['video_frames']='L2ir0CDNb6o: f12 f88 f91 f96 f101 f114 • Pa_6CIIm5zE: 16,32,50s • PXlK5z4uuo8: 42,150,300s • 8W1IxRjnXXg: 42,78s'
@@ -59,6 +59,22 @@ for ob in list(bpy.data.objects):
         tile=bpy.data.materials.get(ident)
         if tile and tile!=m and ident in ['brick','tile','metal','table','wall','enamel','M_floor','wood','stucco','iron','M_pave']:
             ob.data.materials[list(ob.data.materials).index(m)]=tile
+after=col('16  |  A5-401 • Đồng hồ và dấu vết')
+pre=set(bpy.data.objects)
+bpy.ops.import_scene.gltf(filepath=str(game/'Models/AfterHours.glb'),merge_vertices=False)
+for ob in list(bpy.data.objects):
+    if ob in pre or ob.type!='MESH':continue
+    link(ob,after)
+    if ob.name in ('Examinee','Fingers'):
+        ob.hide_render=True
+        ob.hide_set(True)
+pre=set(bpy.data.objects)
+bpy.ops.import_scene.gltf(filepath=str(game/'Models/D104Phone.glb'),merge_vertices=False)
+for ob in list(bpy.data.objects):
+    if ob in pre or ob.type!='MESH':continue
+    link(ob,props)
+    ob.matrix_world = (Matrix.Translation((18.669,307.654,.851)) @
+                       Matrix.Rotation(1.45,4,'Z') @ Matrix.Rotation(-math.pi/2,4,'X') @ ob.matrix_world)
 font=bpy.data.fonts.load(str(game/'Typography/BeVietnamPro-Bold.ttf'),check_existing=True)
 def paint(k):
     name='D104 '+k
@@ -86,6 +102,7 @@ def camera(name,p,to,deg=86):
 hero=camera('D104 • A4 – A5',(22.9,1.2,1.69),(54,1.31,5.41),97)
 camera('D104 • D1-104',(21.26,303.87,1.72),(20.19,306.94,1.23),98)
 camera('D104 • Sân B',(9.83,264.74,1.56),(17.7,258.9,3.47))
+camera('D104 • Đồng hồ',(25.05,13.431,16.077),(23.66,13.431,16.077),70)
 camera('D104 • A5-401',(34.93,9.566,14.394),(26.742,14.04,14.258),96)
 camera('D104 • Hành lang',(22.565,6.617,14.398),(40.533,6.2,14.21))
 camera('D104 • Cửa sổ',(50.334,16.674,14.283),(50.321,24.,12.772))
@@ -106,6 +123,5 @@ kit.write_evidence(out/'D104_Evidence.md')
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'HCM-UTE_D1-104.blend'),compress=True)
 if '--review' in sys.argv:
-    for ob,key in [(hero,'atrium'),(cc.objects['D104 • A5-401'],'class'),(cc.objects['D104 • D1-104'],'dorm'),(cc.objects['L2 • 176 s'],'air'),(cc.objects['D104 • Sân B'],'B')]:
+    for ob,key in [(cc.objects['D104 • Đồng hồ'],'clock'),(hero,'atrium'),(cc.objects['D104 • A5-401'],'class'),(cc.objects['D104 • D1-104'],'dorm'),(cc.objects['L2 • 176 s'],'air'),(cc.objects['D104 • Sân B'],'B')]:
         scene.camera=ob;scene.render.filepath=str(out/'TaiQA'/('Blender-'+key+'.png'));bpy.ops.render.render(write_still=True)
-

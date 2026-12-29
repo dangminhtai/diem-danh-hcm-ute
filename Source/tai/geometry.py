@@ -222,8 +222,7 @@ def dorm():
         g.sign('20:00 – 23:00  ·  VẮNG RỚT MÔN',-2.868,.982,-1.52,.027,'signal',pi/2,0,'bold',False)
         g.use('schedule',-2.74,1.11,-1.52,pi/2,2.45)
         g.section='D1_room'
-        b('black',-1.831,.808,-1.454,.101,.021,.194,.35)
-        b('terminal',-1.831,.822,-1.454,.089,.01,.17,.35)
+        # D104Phone.glb on the desk is the same handset as in close-up.
         g.use('phone',-1.83,.86,-1.454,pi/2,2.28)
         g.light(-1.814,.926,-1.448,'moon',.97,2.23,'phone')
         g.light(.623,2.26,2.543,'moon',1.21,5.9)
@@ -269,7 +268,7 @@ def chemistry():
             g.sign('B',0,4.078,7.529,.776,'144888',lit=True)
             for x in [-10.41,-1.43,1.98,9.172]:tube(x,6.84,1.71,False,3.25)
             b('file',7,3.01,7.58,2.46,.462,.086)
-            g.sign('B   109 → 106',7,3.014,7.63,.249,'ivory',lit=True)
+            g.sign('B 106 – 109',7,3.014,7.63,.249,'ivory',lit=True)
     for z in [-243.4,-238.1,-232.6]:
         tube(12.855,z,1.799,z!=-238.1,3.21)
         g.light(12.861,2.988,z,'teal',1.977,7.12,'blink' if z==-238.1 else 'steady')
@@ -290,7 +289,7 @@ def chemistry():
         g.sign('KHOA HÓA HỌC VÀ KHOA HỌC SỰ SỐNG',0,4.134,.171,.161,'ivory',lit=True)
         g.sign('FACULTY OF CHEMISTRY AND LIFE SCIENCES',0,3.897,.171,.095,'ivory',lit=True)
         b('file',4.216,2.647,-1.702,.49,.509,.057)
-        g.sign('B\n109→106',4.216,2.65,-1.66,.102,'ivory')
+        g.sign('B\n106–109',4.216,2.65,-1.66,.102,'ivory')
         g.light(.136,4.72,1.482,'moon',3.36,8.1)
         # Two raised return beams and a flight with slender balusters.
         b('stucco',-3.66,3.431,4.91,2.226,.369,10.16)
@@ -416,7 +415,7 @@ def atrium():
                 rail(x1-.123,y,z,3.061,pi/2)
     b('stucco',17.713,8.46,-6.66,.265,17,3.03,solid=True)
     b('stucco',17.713,8.46,4.27,.265,17,3.02,solid=True)
-    g.sign('A5     /     A4',54.605,3.914,centre,.462,'ivory',pi/2,lit=True)
+    g.sign('A5      A4',54.605,3.914,centre,.462,'ivory',pi/2,lit=True)
     # Tall landmark lettering on the east return.
     b('file',54.55,3.89,centre,.114,.64,4.57)
     for x in [52.91,61.66]:
@@ -463,7 +462,7 @@ def stair():
         for x in [54.475,59.527]:
             b('stucco',x,y+1.991,-8.209,1.43,4,.187,solid=True)
         b('file',56.998,y+3.376,-8.331,3.91,.762,.168)
-        g.sign('CẦU THANG    /    '+str(j+1),56.998,y+3.371,-8.228,.263,'ivory',lit=True)
+        g.sign('CẦU THANG     TẦNG '+str(j+1),56.998,y+3.371,-8.228,.263,'ivory',lit=True)
         g.sign('TẦNG  '+str(j+1),56.998,y+3.371,-8.421,.276,'ivory',pi,lit=True)
         g.light(56.97,y+3.411,-7.159,'teal' if j in [0,3] else 'amber',2.871,7.218)
         if j==3:continue
@@ -472,7 +471,11 @@ def stair():
         rail(54.769,mid,-13.7,1.797)
         rail(59.204,mid,-13.7,1.823)
         b('file',57.02,mid+1.656,-18.735,2.409,.771,.026)
-        g.sign(str(j+1)+'  ↗  '+str(j+2),57,mid+1.659,-18.705,.442,'ivory',lit=True)
+        g.sign('LỐI LÊN TẦNG '+str(j+2),57,mid+1.659,-18.705,.218,'ivory',lit=True)
+        for sx in (-1,1):
+            for sy in (-1,1):
+                r('chrome',(57.02+sx*1.129,mid+1.656+sy*.316,-18.726),
+                          (57.02+sx*1.129,mid+1.656+sy*.316,-18.711),.014,n=8)
         tube(57.02,-15.949,1.591,True,mid+3.773)
         g.light(57,mid+3.537,-15.764,'red' if j==1 else 'sick',2.735,6.471,'blink')
         for side in [-1,1]:
@@ -683,9 +686,9 @@ def class401():
             x=31.429+U(-1.74,2.6)
             z=-13.021+U(-2.61,2.31)
             g.polygon('chrome',[(x,.014,z),(x+U(.013,.115),.01,z-.054),(x-.013,.009,z+U(.026,.091))])
-        # Clock is dark until the breaker; the time isn't on the HUD before Tài sees it.
-        b('ink',23.672,3.301,-13.431,.147,.58,1.499)
-        g.use('clock',23.791,3.226,-13.431,r=4.651)
+        # Physical analogue face in AfterHours.glb. The circuit powers the lamp above it.
+        g.use('clock',23.762,3.327,-13.431,r=4.651)
+        g.light(24.46,3.68,-13.431,'warm',.47,2.09,'circuit')
         stain(31.307,.012,-13.043,2.681,1.825)
         stain(32.799,.014,-11.87,1.793,2.621,'trail',angle=-.63)
         stain(34.855,.012,-9.64,.75,2.752,'prints',angle=-.201)
@@ -709,7 +712,7 @@ def class401():
             b('enamel',a,1.562,.237,.183,.584,.061)
             b('safety',a,1.44,.313,.147,.121,.099)
             g.sign(['I','II','III','IV'][j],a,1.985,.246,.084,'ivory')
-        g.sign('ĐIỆN TỔNG   /   A5',0,2.244,.226,.093,'ivory')
+        g.sign('ĐIỆN TỔNG A5',0,2.244,.226,.093,'ivory')
         g.sign('XEM PHIẾU BẢO TRÌ TRÊN CÁNH TỦ',0,1.038,.225,.052,'amber',lit=True)
         g.use('switch',0,1.485,.345,r=2.481)
         g.light(0,2.287,.652,'amber',1.36,4.525,'blink')
@@ -815,4 +818,3 @@ def build():
     g.write('NightCampus')
     return g
 if __name__=='__main__':build()
-

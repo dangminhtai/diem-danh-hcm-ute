@@ -12,6 +12,8 @@
 2. Chọn **Bắt đầu cùng Tài**. Lượt chạy đầu có thể cần vài giây để tạo bộ nhớ đệm shader.
 3. Sau khi bước xuống giường, nhìn vào đồng hồ báo thức trên bàn và nhấn **E** để tắt, xem điện thoại rồi nhấn **E** để đặt máy xuống. Lấy **đèn pin** trên bàn và **áo mưa** cạnh cửa.
 
+Trong bản mã nguồn hiện tại, mở **Thiết lập**, chọn **Âm thanh** để chỉnh riêng giọng nói và phụ đề. Phụ đề mặc định bật. Chữ viết trên bàn và màn hình điện thoại vẫn nhìn thấy khi tắt phụ đề.
+
 Game có máu, tiếng động đột ngột, cảnh truy đuổi và đèn chớp. Có thể chỉnh âm lượng hoặc bật **Giảm rung và chớp sáng** trong **Thiết lập**.
 
 Khi mở tủ điện, đối chiếu phiếu bảo trì với sơ đồ ngoài hành lang. Những gì Tài đã chép lại nằm trong **Sổ tay**.
@@ -36,7 +38,7 @@ Khi mở tủ điện, đối chiếu phiếu bảo trì với sơ đồ ngoài 
 
 ## Đồ họa và GPU
 
-Game chạy bằng **Godot 4.8 (Forward+ / Vulkan)** và tự ưu tiên GPU rời (NVIDIA Optimus / AMD) trên máy có hai card đồ họa. Cả ba mức **Hiệu năng**, **Cân bằng** và **Cao** đều giữ nguyên độ phân giải render 100% sắc nét, chỉ thay đổi hiệu ứng ánh sáng/bóng đổ và mật độ mưa.
+Nhấn **F3** để xem GPU, FPS, trình kết xuất và mức thu phóng. Bản hiện tại dùng Godot 4.8 và ưu tiên Vulkan. Trên Forward+, chế độ **Hiệu năng** dựng cảnh ở 72%, **Cân bằng** 86% rồi dùng FSR để phóng lên. Chế độ **Cao** dùng 100% và TAA. Chữ và giao diện giữ nguyên độ phân giải.
 
 Nếu máy không hỗ trợ Vulkan, mở PowerShell tại thư mục chứa `DiemDanh.exe` và chạy:
 
@@ -50,7 +52,7 @@ Game tự lưu khi tìm được manh mối hoặc sang chặng mới. Khi tải
 
 ## Nguồn và giấy phép
 
-Ảnh kỷ niệm trong phòng D1-104 được dựng và kết xuất bằng Blender Cycles. Hai giọng nhân vật hư cấu được tổng hợp bằng Sound và biên tập cho trò chơi.
+Ảnh kỷ niệm trong phòng D1-104 được dựng và kết xuất bằng Blender Cycles. Điện thoại và đồng hồ kim được dựng bằng Blender. Game phát ngoại tuyến 26 câu thoại tiếng Việt đã biên tập từ Sound và [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS). Tại bàn học và trong sổ tay, lời cầu cứu khớp với hai dòng chữ trên bàn. Tắt phụ đề vẫn giữ nguyên nét chữ và âm thanh.
 
 - Engine: [Godot Engine 4.8](Game/Credits/Godot-LICENSE.txt) (MIT)
 - Vật liệu & đạo cụ bổ sung: [Poly Haven CC0](Game/Credits/DiemDanh.txt)

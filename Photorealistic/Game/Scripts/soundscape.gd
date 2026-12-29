@@ -9,16 +9,19 @@ var sources: Node3D
 var last_step := 0
 var beat_clock := 1.
 var storm_clock := -1.
-var event_clock := 23.
 var spool := 0.
 var is_outside := true
 var room_level := 1.
 var silent := false
 var soft := false
+var hush := 0.
+var level_ref: Node3D
+var ambience := []
+const Case = preload("res://Scripts/case.gd")
 
 func init() -> void:
 	prepare_voices()
-	for key in ["drip","glass_break","caster","lift_motor","sliding_door","bell","beat","breaker","breath","click","flash","key","knock","loop_buzz","loop_danger","loop_drone","loop_rain","page","scream","slam","static","three","thunder","whisper","wrong"]:
+	for key in ["murmur","vibration","heel","clock_tick","overload","pen_drop","underfloor","drip","glass_break","caster","lift_motor","sliding_door","bell","beat","breaker","breath","click","flash","key","knock","loop_buzz","loop_danger","loop_drone","loop_rain","page","scream","slam","static","three","thunder","whisper","wrong"]:
 		streams[key] = load("res://Audio/"+key+".ogg")
 	for i in range(6):
 		for prefix in ["step","wet"]:
@@ -49,7 +52,10 @@ func init() -> void:
 func wind_lift() -> void:
 	if not silent:motor.play()
 
-func volume(amount: int, gentle: bool) -> void:
+func volume(amount: int, gentle: bool, voice_level: int) -> void:
+	var voice_bus := AudioServer.get_bus_index("Dialogue")
+	AudioServer.set_bus_mute(voice_bus,voice_level==0)
+	AudioServer.set_bus_volume_db(voice_bus,linear_to_db(maxf(.001,voice_level*.01)))
 	soft = gentle
 	AudioServer.set_bus_mute(0,amount==0 or silent)
 	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(.001,amount*.01)))
@@ -63,6 +69,8 @@ func layer(key: String, gain: float) -> AudioStreamPlayer:
 	return p
 
 func install(level) -> void:
+	level_ref = level
+	ambience.clear()
 	is_outside = level.outdoor
 	if is_instance_valid(sources):
 		sources.queue_free()
@@ -72,11 +80,10 @@ func install(level) -> void:
 	level.water_hit.connect(water)
 	for info in level.room_sources:
 		if info[0]=="buzz":
-			located("loop_buzz",info[1],-25.,.97,6.)
+			ambience.append([located("loop_buzz",info[1],-25.,.97,6.),-25.])
 		elif info[0]=="window" and info[1].x>0:
-			located("loop_rain",info[1],-22.,randf_range(.84,1.19),9.)
+			ambience.append([located("loop_rain",info[1],-22.,randf_range(.84,1.19),9.),-22.])
 	storm_clock = -1.
-	event_clock = 18.2
 
 func play(key: String, gain: float = -8., pitch: float = 1., hall: bool = false) -> void:
 	var p := AudioStreamPlayer.new()
@@ -101,6 +108,13 @@ func located(key: String, pos: Vector3, gain: float=-8., pitch: float=1., span: 
 	p.attenuation_filter_cutoff_hz = 9300
 	p.attenuation_filter_db = -12.
 	p.position = pos
+	if not key.begins_with("loop_") and not key.begins_with("vo_") and level_ref and not silent:
+		var camera := get_viewport().get_camera_3d()
+		if camera and camera.global_position.distance_to(pos)>1.2 and not level_ref.clear_between(camera.global_position,pos):
+			p.volume_db-=5.
+			p.max_db-=5.
+			p.attenuation_filter_cutoff_hz=1900
+			p.attenuation_filter_db=-22.
 	if not is_outside:
 		p.bus = "Wing"
 	sources.add_child(p)
@@ -130,15 +144,16 @@ func tick(dt: float,stress: float,hidden: bool,quiet: bool,eye: Vector3,active: 
 		return
 	var bg := -13. if is_outside else -22.
 	var muffled := (-8. if quiet else (-4.5 if hidden else 0.))
-	rain.volume_db = move_toward(rain.volume_db,bg+muffled,dt*12.)
-	drone.volume_db = move_toward(drone.volume_db,(-17. if quiet else -14.3) -stress*4.,dt*7.)
-	danger.volume_db = move_toward(danger.volume_db,lerpf(-56.,-11.,sqrt(stress))+muffled,dt*37.)
-	if speaker.playing or is_instance_valid(student):
-		rain.volume_db=minf(rain.volume_db,-24.)
-		drone.volume_db=minf(drone.volume_db,-24.)
-		danger.volume_db=minf(danger.volume_db,-27.)
+	var speech := speaker.playing or is_instance_valid(student)
+	var duck := -8. if speech else 0.
+	rain.volume_db = move_toward(rain.volume_db,bg+muffled+duck-hush*47.,dt*39.)
+	drone.volume_db = move_toward(drone.volume_db,-36.+stress*12.+duck-hush*35.,dt*22.)
+	danger.volume_db = move_toward(danger.volume_db,lerpf(-63.,-11.,stress)+muffled+duck-hush*32.,dt*37.)
+	for layer_data in ambience:
+		layer_data[0].volume_db=layer_data[1]+duck-hush*42.
 	if quiet or not active:
 		return
+	if hush>.35:return
 	if storm_clock>0:
 		storm_clock -= dt
 		if storm_clock<=0:
@@ -147,11 +162,6 @@ func tick(dt: float,stress: float,hidden: bool,quiet: bool,eye: Vector3,active: 
 	if stress>.19 and beat_clock<=0:
 		beat_clock = lerpf(1.09,.474,stress)
 		play("beat",lerpf(-18.,-6.,stress),.86+.31*stress)
-	event_clock -= dt
-	if event_clock<0. and stress<.35 and not hidden:
-		event_clock = randf_range(17.,37.)
-		var delta := Vector3(randf_range(-4,4),.04,randf_range(-6.,6.))
-		located(["knock","three","whisper","slam"].pick_random(),eye+delta,randf_range(-18.,-12.),randf_range(.71,1.11),17.)
 
 func stop_all() -> void:
 	silent = true
@@ -166,28 +176,61 @@ var speaker: AudioStreamPlayer
 var student: AudioStreamPlayer3D
 
 func prepare_voices() -> void:
-	for id in ["library","rest","class","broken","guard","lift","far","near"]:
+	for id in Case.LINES:
 		streams["vo_"+id]=load("res://Audio/Voice/"+id+".ogg")
+	for name_ in ["Dialogue","HallVoice"]:
+		if AudioServer.get_bus_index(name_)>=0:continue
+		AudioServer.add_bus()
+		var idx := AudioServer.bus_count-1
+		AudioServer.set_bus_name(idx,name_)
+		if name_=="HallVoice":
+			AudioServer.set_bus_send(idx,"Dialogue")
+			var reverb := AudioEffectReverb.new()
+			reverb.room_size=.77
+			reverb.damping=.69
+			reverb.wet=.29
+			reverb.dry=.94
+			AudioServer.add_bus_effect(idx,reverb)
 	speaker=AudioStreamPlayer.new()
+	speaker.bus="Dialogue"
 	add_child(speaker)
 
-func speak(id: String) -> void:
-	speaker.stop()
-	speaker.stream=streams["vo_"+id]
-	speaker.volume_db={"class":-7.,"broken":-3.,"library":1.}.get(id,-1.)
-	if not silent:speaker.play()
-
-func answer(place: Vector3, close: bool) -> void:
-	if is_instance_valid(student):student.queue_free()
-	student=located("vo_near" if close else "vo_far",place,-6. if close else -2.,1.,26.)
-	student.unit_size=4.7 if close else 6.5
-	student.bus="Wing"
+func speak(id: String, origin: Variant=null) -> float:
+	end_speech()
+	var stream: AudioStream = streams["vo_"+id]
+	if origin is Vector3:
+		var gain: float={"near":-5.,"far":-1.5,"teacher":-1.,"reply":-7.}.get(id,-3.)
+		student=located("vo_"+id,origin,gain,1.,30.)
+		student.unit_size=7.8 if id in ["teacher","far"] else 3.4
+		student.bus="HallVoice"
+	else:
+		speaker.stream=stream
+		speaker.volume_db=-1.5 if id!="plea" else -3.
+		if not silent:speaker.play()
+	return stream.get_length()
 
 func pause_speech(paused: bool) -> void:
 	if speaker:speaker.stream_paused=paused
 	if is_instance_valid(student):student.stream_paused=paused
+	if sources:
+		for p in sources.get_children():
+			if p is AudioStreamPlayer3D and p!=student and not p.stream.loop:p.stream_paused=paused
 
 func end_speech() -> void:
-	if speaker:speaker.stop()
-	if is_instance_valid(student):student.queue_free()
+	if speaker:
+		speaker.stop()
+		speaker.stream_paused=false
+	if is_instance_valid(student):
+		student.stop()
+		student.queue_free()
 	student=null
+
+func reset_scene() -> void:
+	end_speech()
+	hush=0.
+	storm_clock=-1.
+	if sources:
+		for p in sources.get_children():
+			if p is AudioStreamPlayer3D and not p.stream.loop:
+				p.stop()
+				p.queue_free()

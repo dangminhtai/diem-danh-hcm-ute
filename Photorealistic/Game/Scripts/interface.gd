@@ -55,11 +55,13 @@ func update_fx(dt: float) -> void:
 	anim += dt
 	pulse = .5+.5*sin(time*3.72)
 	var m: String = game.mode
+	if game.world:
+		game.world.handset.inspect(m=="note" and game.note_key=="wakeup",anim,game.settings.reduced)
 	if film:
 		film.set_shader_parameter("fear",game.stress)
 		film.set_shader_parameter("shock",game.shock)
 		film.set_shader_parameter("menu",1. if m in ["title","pause","death"] else 0.)
-		film.set_shader_parameter("quiet",1. if m in ["note","settings","help","credits","journal","switch","confirm","atlas"] else 0.)
+		film.set_shader_parameter("quiet",1. if m in ["note","settings","sound","help","credits","journal","switch","confirm","atlas"] else 0.)
 		film.set_shader_parameter("hidden",0.)
 		film.set_shader_parameter("fade",game.fade)
 		film.set_shader_parameter("muted",1. if game.settings.reduced else 0.)
@@ -94,7 +96,7 @@ func option_click(p: Vector2) -> void:
 	var point := (p-off)/ratio
 	if selection<targets.size() and targets[selection][0].has_point(point):
 		var id: String=targets[selection][1]
-		if id=="back":game.command(id)
+		if id in ["back","sound"]:game.command(id)
 		else:game.change_option(id,-1 if point.x<1179 else 1)
 
 func advance(dir: int) -> void:
@@ -142,9 +144,8 @@ func choice(id,title,x,y,w=381,small=false) -> void:
 
 static func menu_row(ui,title,x,y,active,size_px):
 	if active:
-		ui.draw_line(Vector2(x-5,y-10),Vector2(x+36,y-10),RED,3.4)
-		for dy in [-5,5]:ui.draw_line(Vector2(x+30,y-10+dy),Vector2(x+39,y-10),RED,2.)
-	ui.txt(title,x+(58 if active else 2),y,size_px,WHITE if active else FOG,BOLD if active else FONT)
+		ui.draw_line(Vector2(x-13,y-size_px*.86),Vector2(x-15,y+3),RED,3.2,true)
+	ui.txt(title,x+2,y,size_px,WHITE if active else FOG,BOLD if active else FONT)
 
 static func objective(ui,text):
 	ui.draw_string_outline(BOLD,Vector2(78,110),text,HORIZONTAL_ALIGNMENT_LEFT,-1,24,4,Color(0,0,0,.58))
@@ -181,7 +182,7 @@ func splash():
 
 func title_screen():
 	tally(123,94,1.,RED)
-	tag("HCM-UTE    /    D1-104",186,128,TEAL)
+	tag("HCM-UTE    D1-104",186,128,TEAL)
 	txt("ĐIỂM",117,291,136,WHITE,title_font)
 	txt("DANH",117,428,147,WHITE,title_font)
 	var rng:=RandomNumberGenerator.new()
@@ -200,13 +201,13 @@ func title_screen():
 	choice("help","Cách chơi",126,y+96)
 	choice("quit","Thoát",126,y+144)
 	right("22 : 00",1485,780,53,Color(WHITE,.87),title_font)
-	right("KÝ TÚC XÁ    /    KHU D",1484,821,14,TEAL,wide)
+	right("KÝ TÚC XÁ KHU D",1484,821,14,TEAL,wide)
 	txt("Có cảnh máu, tiếng động đột ngột và ánh sáng nhấp nháy.",125,842,17,FOG)
 
 func message_card():
 	rect(339,278,929,345,NIGHT)
 	rect(339,278,4,345,RED)
-	tag("MỐC LƯU    /    D1-104",399,335,RED)
+	tag("MỐC LƯU D1-104",399,335,RED)
 	txt("Chơi lại từ phòng Tài?",395,422,48,WHITE,BOOK)
 	txt("Mốc hiện tại của Tài sẽ bị thay thế.",399,489,21,FOG)
 	choice("back","Quay lại",398,573,302,true)
@@ -226,9 +227,9 @@ func paused():
 	right("Tự lưu khi hoàn thành mục tiêu",1481,834,17,FOG)
 
 func controls():
-	tag("HCM-UTE   /   D1-104",119,112,RED)
+	tag("ĐIỂM DANH",119,112,RED)
 	txt("Cách chơi",111,217,74,WHITE,BOOK)
-	var rows=[["W A S D","Đi bộ"],["CHUỘT","Nhìn xung quanh"],["SHIFT","Giữ để chạy"],["CTRL / C","Cúi người"],["E","Tương tác hoặc khép ghi chú"],["F","Bật và tắt đèn pin"],["R","Chớp đèn để cản thứ đang đuổi"],["H","Xem gợi ý"],["M","Bản đồ"],["TAB / J","Sổ tay và túi đồ"]]
+	var rows=[["W A S D","Đi bộ"],["CHUỘT","Nhìn xung quanh"],["SHIFT","Giữ để chạy"],["CTRL","Cúi người"],["E","Tương tác hoặc khép ghi chú"],["F","Bật và tắt đèn pin"],["R","Chớp đèn để cản thứ đang đuổi"],["H","Xem gợi ý"],["M","Bản đồ"],["TAB","Sổ tay và túi đồ"]]
 	for i in rows.size():
 		keycap(rows[i][0],119,295+i*49,126)
 		txt(rows[i][1],281,295+i*49,22,WHITE)
@@ -242,31 +243,37 @@ func controls():
 	center("Giới thiệu và nguồn",1153,842,20,WHITE,BOLD)
 
 func credits():
-	tag("ĐIỂM DANH   /   D1-104",116,123,RED)
+	tag("ĐIỂM DANH",116,123,RED)
 	txt("Một đêm ở khu A",109,263,68,WHITE,BOOK)
 	var y=paragraph("Tài tỉnh dậy trong căn phòng mất điện. Buổi học Machine Learning của cô Trang chỉ còn một giờ nữa là hết. Ngoài trời vẫn mưa.",120,382,624,25,WHITE,BOOK)
 	paragraph("Đây là tác phẩm hư cấu. Cảnh vật tham khảo khuôn viên trường. Tên phòng, nhân vật và các sự kiện trong truyện không mô tả một vụ việc có thật.",120,y+67,629,22,FOG)
 	line(797,304,797,752,Color(FOG,.31))
-	paragraph("Godot 4.8 · MIT   /   Blender   /   Poly Haven · CC0\nDữ liệu bản đồ © OpenStreetMap contributors · ODbL 1.0",865,368,581,22,WHITE)
+	paragraph("Godot 4.8 (MIT), Blender và Poly Haven (CC0). Dữ liệu bản đồ © OpenStreetMap contributors · ODbL 1.0",865,368,581,22,WHITE)
 	paragraph("Tham khảo hình học từ mô hình HCM-UTE, phim tư liệu, ảnh UTELens và tour 360° của trường. Nội thất từng phòng được diễn giải cho trò chơi.",865,536,577,22,FOG)
-	paragraph("Chữ Be Vietnam Pro, Literata và Oswald. Giọng nhân vật được tổng hợp cho Điểm Danh.",865,701,587,20,FOG)
+	paragraph("Chữ Be Vietnam Pro, Literata và Oswald. Thoại tiếng Việt được tổng hợp bằng VieNeu-TTS.",865,701,587,20,FOG)
 	footer("Quay lại")
 
 func options():
+	var sound: bool=game.mode=="sound"
 	tag("THIẾT LẬP   /   LƯU TỰ ĐỘNG",190,120,RED)
-	txt("Thiết lập",182,215,71,WHITE,BOOK)
+	txt("Âm thanh" if sound else "Thiết lập",182,215,71,WHITE,BOOK)
 	var s = game.settings
 	var rows = [
 		["quality","Đồ họa",["Hiệu năng","Cân bằng","Cao"][int(s.detail)]],
 		["brightness","Độ sáng","%d %%"%roundi(100.*s.brightness)],
 		["volume","Âm lượng","%d %%"%s.volume],
+		["sound","Âm thanh","Giọng nói và phụ đề"],
 		["sensitivity","Độ nhạy chuột","%.1f"%s.sense],
 		["fullscreen","Toàn màn hình","Bật" if s.fullscreen else "Tắt"],
 		["reduced","Giảm rung và chớp sáng","Bật" if s.reduced else "Tắt"],
 		["guidance","Chỉ dẫn mục tiêu","Bật" if s.assist else "Tắt"],
 		["difficulty","Mức độ",["Cốt truyện","Sinh tồn","Ác mộng"][int(s.difficulty)]]]
+	if sound:
+		rows=[
+			["voice","Giọng nói","%d %%"%s.voice],
+			["subtitles","Phụ đề","Bật" if s.subtitles else "Tắt"]]
 	for i in range(rows.size()):
-		var y := 300+i*58
+		var y := 288+i*58
 		var active := zone(rows[i][0],185,y-38,1218,56)
 		if active:
 			rect(178,y-38,1228,54,Color(WHITE,.075))
@@ -279,40 +286,28 @@ func options():
 	footer()
 
 func phone():
-	tag("D1-104    /    THỨC GIẤC",121,240,TEAL)
+	tag("PHÒNG D1-104",121,240,TEAL)
 	txt("Trễ rồi.",112,352,84,WHITE,BOOK)
 	line(122,398,683,398,Color(FOG,.36))
 	txt("Machine Learning",122,464,29,WHITE,BOLD)
 	txt("A5-401     ·     20:00 – 23:00",122,515,24,GOLD)
 	paragraph("Kiểm tra giữa kỳ cuối buổi. Giờ chạy qua còn kịp.",122,590,538,24,FOG,BOOK)
-	panel(Rect2(887,57,548,782),Color("040608"),48,Color("50616a"),3)
-	panel(Rect2(900,70,522,756),Color("132327"),39)
-	panel(Rect2(1102,83,125,23),Color("050809"),16)
-	center("22:00",1161,224,94,WHITE,FONT)
-	line(966,265,1357,265,Color(FOG,.29))
-	panel(Rect2(922,303,478,96),Color("21353a"),21)
-	draw_circle(Vector2(962,352),19,RED)
-	center("!",962,361,25,WHITE,BOLD)
-	txt("Điện thoại",1002,340,17,TEAL,BOLD)
-	txt("14 cuộc gọi nhỡ",1001,378,28,WHITE,BOLD)
-	panel(Rect2(922,415,478,349),Color("21353a"),21)
-	draw_circle(Vector2(960,465),19,Color("4e9ded"))
-	center("M",960,472,16,WHITE,BOLD)
-	txt("Messenger",1000,459,16,TEAL,BOLD)
-	txt("Kẻ phiền phức",1000,489,22,WHITE,BOLD)
-	var y=540.
-	for msg in Case.MESSAGES:
-		y=paragraph(msg,952,y,423,18,WHITE,FONT,1.37)+10
-	panel(Rect2(1084,802,154,5),WHITE,3)
+	var picture: Texture2D=game.world.handset.picture
+	if picture:draw_texture_rect(picture,Rect2(842,0,600,900),false)
 	if game.input_delay<=0.:
 		keycap("E",123,721,47,TEAL)
 		txt("Đặt điện thoại xuống",193,722,22,WHITE,BOLD)
+
+func close_note(label: String, y: float) -> void:
+	var x := 800.-(BOLD.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x+58.)*.5
+	keycap("E",x,y,41,TEAL)
+	txt(label,x+58,y,20,WHITE,BOLD)
 
 func timetable():
 	rect(334,158,944,562,Color("15120f"))
 	rect(346,146,908,560,PAPER)
 	draw_texture_rect(page_texture,Rect2(346,146,908,560),false,Color(.57,.46,.372,.18))
-	tag("D1-104    /    THỜI KHÓA BIỂU TREO TƯỜNG",422,232,DUST)
+	tag("THỜI KHÓA BIỂU",422,232,DUST)
 	txt("Lịch học tối  ·  01/04",416,326,56,INK,BOOK)
 	line(420,362,1176,362,DUST,2.)
 	var rows=[["Môn học","Machine Learning (Cô Trang)"],["Phòng học","A5-401"],["Thời gian","20:00 – 23:00"],["Ghi chú","Kiểm tra giữa kỳ cuối buổi"]]
@@ -321,7 +316,7 @@ func timetable():
 		txt(rows[i][0],424,y,23,INK,FONT)
 		right(rows[i][1],1170,y,24,STAMP if i in [1,3] else INK,BOLD)
 		line(422,y+16,1174,y+16,Color(DUST,.49))
-	center("E    /    Đóng lại",800,820,20,FOG,BOLD)
+	close_note("Đóng lại",820)
 
 func cracked_phone():
 	panel(Rect2(604,93,392,672),Color("090e10"),34,Color("516062"),4)
@@ -354,30 +349,31 @@ func draw_note():
 		wiring_note()
 	elif game.note_key=="broken":
 		cracked_phone()
-		center("E    /    Cất vào túi",800,835,20,FOG,BOLD)
+		close_note("Cất vào túi",835)
 	elif game.note_key=="register":
 		rect(287,146,1038,591,Color("15120f"))
 		rect(299,133,1001,588,PAPER)
 		draw_texture_rect(page_texture,Rect2(299,133,1001,588),false,Color(.57,.46,.372,.18))
-		tag("A5-401    /    MACHINE LEARNING",384,226,DUST)
+		tag("MACHINE LEARNING    A5-401",384,226,DUST)
 		txt("Sổ điểm danh",377,334,64,INK,BOOK)
 		line(381,371,1211,371,DUST,2.)
-		var rows=[["Sĩ số","41"],["Có mặt","40 / 41"],["Vắng","1"],["Bài kiểm tra giữa kỳ đã nộp","39 / 41"]]
+		var rows=[["Sĩ số","41"],["Có mặt","40"],["Vắng","1"],["Bài kiểm tra giữa kỳ đã nộp","39"]]
 		for i in rows.size():
 			var y=435+i*68
 			txt(rows[i][0],385,y,25,INK,FONT)
 			right(rows[i][1],1200,y,31,STAMP if i==3 else INK,BOLD)
 			line(382,y+17,1213,y+17,Color(DUST,.49))
-		center("E    /    Khép sổ",800,827,20,FOG,BOLD)
+		if game.spoken_id=="count" and game.narration_time>0.:subtitle(game.narration,776)
+		close_note("Khép sổ",851)
 	else:
 		# Same incomplete handwriting that is physically on the desk in room 401.
 		rect(195,193,1222,461,Color("070504"))
 		draw_texture_rect(DESK,Rect2(187,185,1222,461),false,Color("eedbb7"))
 		rect(187,185,1222,461,Color("eac89532"))
 		draw_texture_rect(LAST_LINE,Rect2(218,207,1134,378),false)
-		tag("A5-401    /    DÃY GIỮA",189,145,GOLD)
-		center("“"+Case.PLEA+"”",800,719,25,FOG,BOOK)
-		center("E    /    "+("Cất bút" if game.note_return=="play" else "Khép lại"),800,812,20,WHITE,BOLD)
+		tag("DÃY GIỮA PHÒNG A5-401",189,145,GOLD)
+		if game.narration_time>0.:subtitle(game.narration,722)
+		close_note("Cất bút" if game.note_return=="play" else "Khép lại",812)
 	zone("read",0,0,1600,900)
 
 func campus_plan(area: Rect2,large: bool) -> void:
@@ -454,13 +450,12 @@ func journal():
 				rect(100,yy-31,3,44,GOLD)
 			txt("%02d"%(i+1),120,yy,16,GOLD if active else ASH,BOLD)
 			txt(row[1],179,yy,22,WHITE if active else FOG,BOLD if active else FONT)
-			if active:right("›",675,yy,23,GOLD)
 	line(746,78,746,767,Color(FOG,.22))
 	var owned: Array=[]
 	for id in Case.ITEMS:
 		if game.items.has(id):owned.append(id)
 	tag("TÚI ĐỒ",806,96,TEAL)
-	right("%d  /  %d"%[owned.size(),Case.ITEMS.size()],1489,96,18,FOG,BOLD)
+	right("%d vật dụng"%owned.size(),1489,96,18,FOG,BOLD)
 	if owned.is_empty():
 		txt("Chưa có gì trong túi.",807,208,30,FOG,BOOK)
 	else:
@@ -532,7 +527,7 @@ func hall_plan(area: Rect2):
 
 func atlas() -> void:
 	rect(0,0,1600,900,NIGHT)
-	tag("HCM-UTE   /   SƠ ĐỒ",109,97,TEAL)
+	tag("SƠ ĐỒ TRƯỜNG",109,97,TEAL)
 	var area:=Rect2(107,144,782,618)
 	if game.stage==2:
 		campus_plan(area,false)
@@ -552,13 +547,13 @@ func wiring_note():
 	rect(286,124,1046,640,Color("080e0d"))
 	rect(276,114,1046,640,PAPER)
 	draw_texture_rect(page_texture,Rect2(276,114,1046,640),false,Color(.6,.5,.4,.15))
-	tag("A5    /    TẦNG 4",345,193,DUST)
+	tag("TẦNG 4 KHU A5",345,193,DUST)
 	txt("Sơ đồ dây hành lang",341,273,49,INK,BOOK)
 	line(345,311,1248,311,Color(DUST,.54),2)
 	draw_routes(358,364,1.76,INK)
 	line(345,592,1248,592,Color(DUST,.54),2)
 	paragraph("Mã thiết bị ghi trên phiếu bảo trì, bên trong tủ điện.",348,651,879,24,DUST,BOOK)
-	center("E    /    Khép lại",800,829,20,FOG,BOLD)
+	close_note("Khép lại",829)
 
 # The same crossed wires appear on the corridor plan and the copy in the cabinet.
 func draw_routes(x: float,y: float,k: float,c: Color):
@@ -575,12 +570,12 @@ func draw_routes(x: float,y: float,k: float,c: Color):
 	line(x+252*k,y+55.7*k,x+306*k,y+84*k,c,2.3*k)
 
 func switchboard():
-	tag("A5    /    TẦNG 4",115,116,GOLD)
+	tag("TẦNG 4 KHU A5",115,116,GOLD)
 	txt("Tủ điện hành lang",110,191,52,WHITE,BOOK)
 	rect(119,240,567,509,Color("070b0a"))
 	rect(110,231,567,509,PAPER)
 	draw_texture_rect(page_texture,Rect2(110,231,567,509),false,Color(.63,.49,.35,.17))
-	tag("PHIẾU BẢO TRÌ    /    CA TỐI",151,292,STAMP)
+	tag("PHIẾU BẢO TRÌ CA TỐI",151,292,STAMP)
 	txt("Chỉ cấp điện cho đèn",149,343,30,INK,BOOK)
 	line(151,369,631,369,DUST,1.4)
 	for i in 3:
@@ -622,7 +617,7 @@ func switchboard():
 
 func final_page():
 	var electric: bool=game.death_reason=="Tủ điện"
-	tag(game.death_reason.to_upper()+"    /    A5",119,211,RED)
+	tag(game.death_reason.to_upper(),119,211,RED)
 	txt("Chập điện" if electric else "Nó bắt được tôi",109,343,74,WHITE,BOOK)
 	paragraph("Lần này, thử dò dây Q4 trên sơ đồ. Quạt vẫn còn ngấm nước." if electric else game.goal_tip(),121,445,651,24,FOG)
 	choice("checkpoint","Thử lại từ mốc đã lưu",123,626,650)
@@ -633,10 +628,11 @@ func reticle(focus_key,label_text):
 		draw_arc(Vector2(800,450),10,0,TAU,32,Color(WHITE,.91),1.76,true)
 		draw_circle(Vector2(800,450),2.,WHITE)
 		var caption: String = label_text
+		var baseline:=624 if focus_key in ["pen","clock","register","broken","diagram"] else 549
 		var w: float = BOLD.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+104
-		rect(800-w*.5,511,w,58,Color(.018,.029,.029,.85))
-		keycap("E",816-w*.5,549,35,GOLD)
-		txt(caption,867-w*.5,548,22,WHITE,BOLD)
+		rect(800-w*.5,baseline-38,w,58,Color(.018,.029,.029,.85))
+		keycap("E",816-w*.5,baseline,35,GOLD)
+		txt(caption,867-w*.5,baseline-1,22,WHITE,BOLD)
 	else:
 		draw_circle(Vector2(800,450),3.2,Color(0,0,0,.57))
 		draw_circle(Vector2(800,450),1.95,Color(WHITE,.88))
@@ -652,11 +648,11 @@ func shortcuts():
 		txt("CHỚP ĐÈN" if f>=1. else "NẠP   %d s"%ceili((1.-f)*15.),109,823,14,col,wide)
 		rect(109,839,134,2,Color(WHITE,.19))
 		rect(109,839,134*f,2,col)
-	elif game.items.has("torch") and (game.stage<3 or game.hint_time>0.):
+	elif game.items.has("torch") and (game.stage<3 and game.objective_time>0. or game.hint_time>0.):
 		keycap("F",58,825,37,FOG)
 		txt("ĐÈN PIN",110,823,14,FOG,wide)
 	if not game.player.standing:txt("ĐANG CÚI",58,743,14,TEAL,wide)
-	if game.stage>=3 and game.hint_time<=0. and game.objective_time<=0.:return
+	if game.hint_time<=0. and (game.objective_time<=0. or game.stage>=3):return
 	keycap("H",1023,825,37,FOG)
 	txt("GỢI Ý",1075,823,14,FOG,wide)
 	keycap("M",1186,825,37,TEAL)
@@ -665,7 +661,22 @@ func shortcuts():
 	txt("SỔ TAY",1460,823,14,FOG,wide)
 
 func subtitle(text: String,y:=727,col:=WHITE):
-	var whisper := text=="Dạ."
+	if not game.settings.subtitles or text.is_empty():return
+	var whisper: bool = text in [Case.LINES.near,Case.LINES.plea,Case.LINES.reply]
+	# Let the player hear the breath before revealing the next phrase.
+	if game.spoken_id in ["plea","window","clock","broken","rest"]:
+		var elapsed: float=game.audio.streams["vo_"+game.spoken_id].get_length()+.26-game.narration_time
+		match game.spoken_id:
+			"plea":
+				if elapsed<1.92:text=text.get_slice("…",0)+"…"
+			"window":
+				if elapsed<2.26:return
+			"clock":
+				if elapsed<1.73:text=text.get_slice("?",0)+"?"
+			"broken":
+				if elapsed<1.82:text=text.get_slice("…",0)+"…"
+			"rest":
+				if elapsed<1.81:text=text.get_slice("…",0)+"…"
 	var face: Font=BOOK if whisper else FONT
 	var size_px := 26 if whisper else 23
 	var limit := 880 if OS.has_feature("mobile") else 1050
@@ -679,7 +690,7 @@ func subtitle(text: String,y:=727,col:=WHITE):
 		panel(Rect2(776-limit*.5,y-block.y-7,limit+48,block.y+20),tint,9)
 		draw_multiline_string(face,Vector2(800-limit*.5,y-block.y+23),text,HORIZONTAL_ALIGNMENT_CENTER,limit,size_px,-1,col)
 
-# Red cabin indicator. The arrow keeps pointing down even when the fourth floor returns.
+# Floor indicator in the lift.
 func lift_display():
 	var labels:=["01","02","03","04"] if game.lift_floor==0 else ["03","02","01","04"]
 	var stop:=clampi(game.last_lift,0,3)
@@ -693,36 +704,35 @@ func lift_display():
 	for i in 4:
 		var x:=749+i*34
 		rect(x,524,21,4,led if i==stop else Color("462921"))
-	var dy:=0. if game.settings.reduced else 4.*sin(game.lift_time*8.5)
-	for i in 2:
-		var y:=414.+dy+i*21
-		for side in [-1,1]:
-			line(733+side*22,y,733,y+21,led,6.)
-	center(labels[stop],850,474,89,led,title_font)
+	center(labels[stop],800,474,89,led,title_font)
+	if game.director.variant==1 and game.lift_time>3.1 and game.lift_time<4.9:
+		center("QUÁ TẢI",800,603,22,led,wide)
 
 func waypoint(goal: Array,clr: Color,danger: bool):
 	if goal.size()>0:
 		var m: Vector2 = (goal[0]-off)/ratio
 		var d: float = goal[1]
 		if d>1.19 or not goal[2]:
-			var u = (m-Vector2(800,450)).normalized()
 			var pin := Vector2(clampf(m.x,63,1537),clampf(m.y,157,721))
 			var alpha = .88 if danger else .72
-			if not pin.is_equal_approx(m):
-				draw_line(pin-u*13+u.orthogonal()*6,pin,Color(clr,alpha),2.,true)
-				draw_line(pin-u*13-u.orthogonal()*6,pin,Color(clr,alpha),2.,true)
-			else:
-				draw_polyline(PackedVector2Array([pin+Vector2(0,-7),pin+Vector2(5.5,0),pin+Vector2(0,7),pin+Vector2(-5.5,0),pin+Vector2(0,-7)]),Color(clr,alpha),2.,true)
+			draw_circle(pin,6.,Color(clr,alpha),false,2.,true)
+			draw_circle(pin,2.,Color(clr,alpha))
 			center(str(roundi(d))+" m",pin.x,pin.y+29,15,Color(WHITE,.88),BOLD)
 
 func hud():
+	if game.director.inspect_time>0.:
+		if game.narration_time>0.:subtitle(game.narration)
+		return
 	var chase: bool=game.stage in [13,14]
 	var hint: bool=game.hint_time>0.
-	if game.stage<15 and (game.objective_time>0. or game.settings.assist or hint or chase):
+	var automatic: bool = game.settings.assist and game.progress_clock>38. and fmod(game.progress_clock-38.,48.)<6.5 and not chase
+	var walking: bool = game.stage in [2,3,8] and game.settings.assist
+	var guided: bool = game.settings.assist and (game.objective_time>0. or chase or walking)
+	if game.stage<15 and (hint or automatic or game.objective_time>0. or chase) and game.resting<=0. and game.strike<=0.:
 		rect(56,57,3,56,RED if chase else GOLD)
 		txt(game.location_title(),79,72,14,FOG,wide)
 		objective(self,game.goal_text())
-		if hint or game.settings.assist and game.progress_clock>38. and not chase:
+		if hint or automatic:
 			paragraph(game.goal_tip(),78,154,606,19,GOLD,BOLD)
 	if game.stage==15:
 		if hint or (game.progress_clock>3.7 and game.progress_clock<10.):
@@ -737,7 +747,7 @@ func hud():
 		right("ĐÃ LƯU",1538,76,14,Color(TEAL,minf(1.,game.save_clock*1.4)),wide)
 	if game.resting<=0. and game.strike<=0.:
 		reticle(game.nearest,game.prompt())
-		if game.settings.assist or hint:waypoint(game.marker(),RED if chase else GOLD,chase)
+		if guided or hint or automatic:waypoint(game.marker(),RED if chase else GOLD,chase)
 		shortcuts()
 	if game.narration_time>0.:subtitle(game.narration)
 
@@ -754,7 +764,7 @@ func _draw():
 		"confirm": message_card()
 		"help": controls()
 		"credits": credits()
-		"settings": options()
+		"settings","sound": options()
 		"journal": journal()
 		"atlas": atlas()
 		"note": draw_note()
@@ -771,4 +781,4 @@ func _draw():
 		panel(Rect2(800-wd*.5,sy,wd,52),Color("0d1718ee"),8,Color(GOLD,.34),1)
 		center(game.toast,800,sy+34,20,GOLD,BOLD)
 	if game.show_fps:
-		right("%d FPS   ·   %s"%[Engine.get_frames_per_second(),RenderingServer.get_video_adapter_name()],1572,29,16,TEAL,BOLD)
+		right("%d FPS   ·   %s   ·   %s"%[Engine.get_frames_per_second(),game.gpu_name,game.render_info()],1572,29,16,TEAL,BOLD)

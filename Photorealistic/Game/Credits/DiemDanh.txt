@@ -12,7 +12,8 @@ Godot Engine 4.8. MIT License. https://godotengine.org/license/
 Thông báo bản quyền và giấy phép trong Credits/Godot-LICENSE.txt và Credits/Godot-COPYRIGHT.txt.
 Be Vietnam Pro, Literata và Oswald. Xem các tệp OFL trong Typography.
 Ảnh hai sinh viên trong phòng D1-104 được dựng và kết xuất bằng Blender Cycles.
-Hai giọng nhân vật hư cấu được tổng hợp bằng Sound, cắt câu và cân chỉnh âm lượng.
+26 câu thoại tiếng Việt được biên tập từ giọng hư cấu của Sound và các giọng có sẵn của VieNeu-TTS v3 Turbo.
+https://github.com/pnnbao97/VieNeu-TTS
 Các bản ghi, âm thanh môi trường và nhạc nền gốc tạo bằng Sound rồi biên tập cho game.
 Âm thanh cơ khí, cầu dao, cuộn băng và hiệu ứng bổ sung được tổng hợp riêng.
 

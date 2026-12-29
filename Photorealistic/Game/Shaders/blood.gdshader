@@ -50,6 +50,10 @@ void fragment(){
 		float stream=noise(vec2(x*96.+offset,2.9));
 		float y=.29+(noise(q*9.)-.5)*.18;
 		ink=max(.25-abs(p.y-y)*3.+(n-.77)*.83, min(p.y-y+.02, .165+pow(stream,6.)*.91-p.y)*5.);
+	}else if(pattern==5){
+		float side=step(.5,p.x);
+		vec2 k=vec2(p.x-.32-.36*side,p.y+.104*side);
+		ink=max(spot(k,vec2(0.,.36),vec2(.085,.152)),spot(k,vec2(.01,.661),vec2(.064,.108)))+(n-.87)*.68;
 	}else{
 		vec2 k=vec2(p.x-.5,p.y*4.);
 		float side=mod(floor(k.y),2.)*2.-1.;
@@ -65,6 +69,10 @@ void fragment(){
 	ALPHA=alpha*smoothstep(.0,.069,edge)*.93;
 	ALBEDO=mix(vec3(.045,.0013,.0022),vec3(.318,.009,.004),clamp(n*.88-ink*.45,0.,1.));
 	ROUGHNESS=.157+.214*n;
+	if(pattern==5){
+		ALBEDO=vec3(.045,.089,.088);
+		ROUGHNESS=.056;
+	}
 	SPECULAR=.71;
 	NORMAL_MAP=normalize(vec3(.09*(noise(q*127.)-.5),.12*(noise(q*63.)-.5),1.))*.5+.5;
 }

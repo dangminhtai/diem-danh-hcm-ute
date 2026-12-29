@@ -66,19 +66,19 @@ func wayfinding(level) -> void:
 	# Two-sided enamel markers at junctions. Each local +Z face looks down
 	# the avenue towards the main gate, so reverse the arrows on the back.
 	for entry in [
-		[-13,72,"←  E   /   Căn tin","Sân bóng   /   Nhà xe  →"],
-		[-66,21,"←  E1   /   Sân tròn","A2   /   A3  →"],
-		[66,21,"←  A4   /   A5","Sân bóng   /   Cổng F  →"],
+		[-13,72,"←  E  ·  Căn tin","Sân bóng  ·  Nhà xe  →"],
+		[-66,21,"←  E1  ·  Sân tròn","A2  ·  A3  →"],
+		[66,21,"←  A4  ·  A5","Sân bóng  ·  Cổng F  →"],
 		[-28,-32,"←  Căn tin","Hội trường  →"],
 		[66,-34,"←  Hội trường","Việt Đức  →"],
 		[4,-80,"←  Khu D","Nhà vòm  →"],
 		[30,-166,"←  Thư viện","Khu F  →"],
-		[-27,-192,"←  Khu C","Khu B   /   Y tế  →"],
+		[-27,-192,"←  Khu C","Khu B  ·  Y tế  →"],
 		[67,-266,"←  Y tế","Kỹ Xưởng  →"],
-		[-124,20,"←  E1   /   Xưởng","A1   /   Căn tin  →"],
-		[-186,20,"←  Khu E","E1   /   Căn tin  →"],
+		[-124,20,"←  E1  ·  Xưởng","A1  ·  Căn tin  →"],
+		[-186,20,"←  Khu E","E1  ·  Căn tin  →"],
 		[-211,129,"←  Khu L","Cổng E  →"],
-		[133,-21,"←  F1   /   Việt Đức","Cổng F  →"],
+		[133,-21,"←  F1  ·  Việt Đức","Cổng F  →"],
 		[79,-303,"←  KTX D","Cổng B  →"]]:
 		var x: float = entry[0]
 		var z: float = entry[1]

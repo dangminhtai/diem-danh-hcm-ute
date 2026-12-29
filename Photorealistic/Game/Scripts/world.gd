@@ -52,7 +52,19 @@ var dorm_door: StaticBody3D
 var shutter_body: StaticBody3D
 var dorm_leaf: Node3D
 var lift_panels: Array = []
-var numbers: Label3D
+var handset:=preload("res://Scripts/handset.gd").new()
+var after_hours: Node3D
+var wet_prints: MeshInstance3D
+var wall_clock: MeshInstance3D
+var second_hand: MeshInstance3D
+var hand_basis: Basis
+var examinees: Node3D
+var seat: MeshInstance3D
+var chair: MeshInstance3D
+var fingers: MeshInstance3D
+var chair_base: Transform3D
+var seat_base: Transform3D
+var dark_edge := -1.
 var tubes := []
 var shards := []
 var fall := -1.
@@ -140,7 +152,9 @@ func prepare(preference: int, brightness: float, gentle: bool) -> void:
 			lift_panels.append([part,signum_,i])
 		if i in [0,3]:
 			box_collider(static_world,[20.52,1.4+i*4.25,-1.19,.13,2.8,2.1,0])
-	numbers=paint.sign(self,["02:14",23.757,TOP+3.307,-13.43,.394,"signal",PI/2,0,"bold",true])
+	place_after_hours()
+	add_child(handset)
+	handset.install(self)
 	for p in [Vector3(26.36,TOP+3.349,-13.634),Vector3(34.23,TOP+3.349,-9.878),Vector3(39.734,TOP+3.785,-6.78)]:
 		tubes.append(box(self,p-Vector3.UP*.031,Vector3(1.484,.041,.143),"lampcold"))
 	for row in fixtures:
@@ -327,13 +341,13 @@ func set_quality(preset: int, brightness: float, gentle: bool) -> void:
 	for row in fixtures:
 		row[0].shadow_enabled = row[3] and detail>0
 
-func trace(desc: Array) -> void:
+func trace(desc: Array) -> MeshInstance3D:
 	var obj := MeshInstance3D.new()
 	var plane := QuadMesh.new()
 	var shader := ShaderMaterial.new()
 	shader.shader=Trace
 	shader.set_shader_parameter("offset",float(desc[0])*3.741)
-	shader.set_shader_parameter("pattern",["pool","trail","palm","drip","prints"].find(desc[5]))
+	shader.set_shader_parameter("pattern",["pool","trail","palm","drip","prints","wet"].find(desc[5]))
 	plane.material=shader
 	plane.size=Vector2(desc[3],desc[4])
 	obj.mesh=plane
@@ -342,11 +356,12 @@ func trace(desc: Array) -> void:
 	obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	obj.visibility_range_end=47.
 	add_child(obj)
+	return obj
 
 func set_progress(step: int, items: Dictionary) -> void:
+	handset.set_screen(step<2)
 	powered=step>=7
 	alarm=step in [13,14]
-	numbers.visible=powered
 	door_unlocked=step>=2
 	dorm_door.collision_layer=0 if door_unlocked else 1
 	shutter_body.collision_layer=1 if step>=4 else 0
@@ -401,6 +416,10 @@ func tick(dt: float,eye: Vector3) -> void:
 	if not drips.is_empty():water(dt,eye)
 	time += dt
 	blackout = maxf(0,blackout-dt)
+	if powered and eye.distance_squared_to(wall_clock.position)<144.:
+		# The seconds gear tries to advance, then springs back to the same second.
+		var phase_ := fmod(time,1.)
+		second_hand.basis = hand_basis*Basis(Vector3.FORWARD,.083*sin(phase_*PI/.15)*exp(-phase_*7.))
 	var pulse := .632+.368*sin(time*3.8)
 	for row in fixtures:
 		var bulb: Light3D = row[0]
@@ -421,6 +440,8 @@ func tick(dt: float,eye: Vector3) -> void:
 				amount *= .48
 		elif alarm:
 			amount *= 1.44
+		if dark_edge>=0. and bulb.position.y>TOP and bulb.position.z> -8.05 and bulb.position.z< -3.:
+			amount*=lerpf(.36 if soft else .025,1.,smoothstep(dark_edge-.75,dark_edge+.75,bulb.position.x))
 		bulb.light_energy = amount
 	for fan in fans:
 		fan.rotation.y += dt*(1.224 if powered else .152)
@@ -488,7 +509,7 @@ func decorate_story() -> void:
 	var x:=29.98
 	box(self,Vector3(x,TOP+1.54,-7.933),Vector3(.72,.55,.04),"file")
 	box(self,Vector3(x,TOP+1.54,-7.91),Vector3(.67,.49,.012),"oldpaper")
-	for row in [["SƠ ĐỒ DÂY",1.702,.064],["Q4       /       Đ4",1.568,.058],["A5    •    TẦNG 4",1.392,.036]]:
+	for row in [["SƠ ĐỒ DÂY",1.702,.064],["Q4          Đ4",1.568,.058],["A5    •    TẦNG 4",1.392,.036]]:
 		paint.sign(self,[row[0],x,TOP+row[1],-7.896,row[2],"ink",0,0,"bold",true])
 	interact["diagram"]={"p":Vector3(x,TOP+1.54,-7.882),"yaw":0.,"radius":2.38}
 
@@ -499,3 +520,40 @@ func looking_at_print(camera: Camera3D) -> bool:
 	if ray.z>=-.001 or eye.z<=0.:return false
 	var hit:=eye-ray*(eye.z/ray.z)
 	return absf(hit.x)<.164 and absf(hit.y)<.179
+
+func place_after_hours() -> void:
+	after_hours=preload("res://Models/AfterHours.glb").instantiate()
+	add_child(after_hours)
+	wall_clock=after_hours.get_node("WallClock")
+	second_hand=after_hours.get_node("SecondHand")
+	hand_basis=second_hand.basis
+	seat=after_hours.get_node("Scrape")
+	seat_base=seat.transform
+	chair=after_hours.get_node("EmptySeat")
+	chair_base=chair.transform
+	fingers=after_hours.get_node("Fingers")
+	for item in after_hours.get_children():
+		item.visibility_range_end=45.
+		item.visibility_range_end_margin=4.
+	examinees=Node3D.new()
+	add_child(examinees)
+	var student: MeshInstance3D=after_hours.get_node("Examinee")
+	student.reparent(examinees)
+	for row in [0,1,2,4,5,6]:
+		for z in [-10.674,-13.54,-16.573]:
+			var shadow := student.duplicate() as MeshInstance3D
+			examinees.add_child(shadow)
+			shadow.position=Vector3(27.52+row*1.322,TOP,z+(.392 if row%2 else -.392))
+			shadow.rotation.y+=.082*sin(row*43.+z)
+			shadow.scale.y=.98+.045*cos(row+z)
+	wet_prints=trace([10.86,.013,-246.42,.716,.485,"wet",0,.054])
+	reset_apparitions()
+
+func reset_apparitions() -> void:
+	wet_prints.hide()
+	seat.transform=seat_base
+	chair.transform=chair_base
+	examinees.hide()
+	fingers.hide()
+	dark_edge=-1.
+	second_hand.basis=hand_basis

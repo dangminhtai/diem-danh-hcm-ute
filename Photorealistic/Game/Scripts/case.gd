@@ -54,13 +54,31 @@ const MESSAGES = [
 	"Toàn mấy dự án tào lao không kiếm được tiền",
 	"Lo học để mà lấy bằng tốt nghiệp"
 ]
-const CLOCK = "Hai giờ mười bốn? Chắc đồng hồ hư rồi."
-const PLEA = "nếu là anh… cứu e…"
 const LINES = {
-	"library":"Ấy chết, mình quên điện thoại rồi… Thôi kệ, đi học vẫn quan trọng hơn.",
-	"rest":"Bữa nay mà rớt môn chắc bị chửi tới sáng…",
-	"class":"Cô Trang ơi… Có ai trong lớp không?",
-	"broken":"Cái này cũng hai giờ sáng…",
-	"guard":"Bác ơi… Bác có ở đây không?",
-	"lift":"Tầng bốn? Mình bấm xuống mà…"
+	"wake": "Ủa… cúp điện hả?",
+	"alarm": "Mười giờ rồi á?",
+	"exam": "Chết rồi… nay kiểm tra giữa kỳ!",
+	"exit": "Mười một giờ mới tan. Kịp, kịp.",
+	"library": "Điện thoại đâu rồi ta? Thôi chết.",
+	"still": "Còn người kìa… may quá.",
+	"teacher": "Còn ai chưa nộp bài không?",
+	"class": "Cô Trang ơi! Ủa, đâu hết rồi?",
+	"count": "Bốn chục đứa đi học… sao có ba mươi chín bài?",
+	"far": "Dạ.",
+	"near": "Dạ.",
+	"plea": "Nếu là anh… cứu em.",
+	"room": "Có ai trong đó không?",
+	"locked": "Khóa ngoài rồi.",
+	"power": "Sáng được có mấy bóng…",
+	"clock": "Hai giờ mười bốn? Mới mười giờ mà. Chắc đồng hồ hư rồi.",
+	"ask": "Xuống hỏi bác bảo vệ thử coi.",
+	"broken": "Hai giờ mười lăm… Sao cái này cũng…",
+	"guard": "Bác ơi! Bác ơi, có ai không?",
+	"blocked": "Ủa, hồi nãy còn mở mà!",
+	"lift": "Tầng bốn? Bấm xuống mà?",
+	"again": "Vẫn tầng bốn…",
+	"rest": "Giờ mà có em ở đây… chắc em chửi anh dữ lắm ha?",
+	"reply": "Ừ.",
+	"run": "Tránh ra!",
+	"window": "Cao quá…"
 }
