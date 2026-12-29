@@ -83,6 +83,7 @@ var alarm_ring := 0.
 var alarm_on := false
 var phone_seen := false
 var wake_time := 0.
+var early_ghost_dir := Vector3.ZERO
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
@@ -150,20 +151,28 @@ func launch() -> void:
 	held_hammer=Node3D.new()
 	player.camera.add_child(held_hammer)
 	held_hammer.visible=false
-	world.box(held_hammer,Vector3(0,-.073,0),Vector3(.032,.304,.036),"redink")
-	for i in 7:world.box(held_hammer,Vector3(0,-.217+i*.016,0),Vector3(.038,.009,.041),"rubber")
-	world.box(held_hammer,Vector3(0,.085,0),Vector3(.041,.069,.181),"redink")
+	var add_part := func(r_top: float, r_bot: float, h_len: float, pos: Vector3, rot: Vector3, mat_name: String):
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = r_top
+		cyl.bottom_radius = r_bot
+		cyl.height = h_len
+		cyl.radial_segments = 24
+		cyl.rings = 1
+		cyl.material = world.paint.material(mat_name)
+		var mi := MeshInstance3D.new()
+		mi.mesh = cyl
+		mi.position = pos
+		mi.rotation = rot
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		held_hammer.add_child(mi)
+	add_part.call(.016,.019,.308,Vector3(0,-.074,0),Vector3.ZERO,"redink")
+	for i in 7:
+		add_part.call(.0215,.0215,.012,Vector3(0,-.216+i*.019,0),Vector3.ZERO,"rubber")
+	add_part.call(.022,.022,.014,Vector3(0,-.234,0),Vector3.ZERO,"chrome")
+	add_part.call(.023,.019,.034,Vector3(0,.068,0),Vector3.ZERO,"chrome")
+	add_part.call(.026,.026,.168,Vector3(0,.092,0),Vector3(PI*.5,0,0),"redink")
 	for k in [-1,1]:
-		var tip:=CylinderMesh.new()
-		tip.top_radius=.001
-		tip.bottom_radius=.029
-		tip.height=.054
-		tip.material=world.paint.material("chrome")
-		var piece:=MeshInstance3D.new()
-		piece.mesh=tip
-		piece.position=Vector3(0,.085,k*.111)
-		piece.rotation.x=k*PI*.5
-		held_hammer.add_child(piece)
+		add_part.call(.0015,.024,.058,Vector3(0,.092,k*.112),Vector3(k*PI*.5,0,0),"chrome")
 	to_menu()
 	if profile.recovered:notify("Đã khôi phục mốc từ bản dự phòng.",4.)
 	if qa_mode.begins_with("tai"):
@@ -290,6 +299,7 @@ func offstage() -> void:
 	resting=0.
 	shadow_wait=-1.
 	was_shadow=false
+	early_ghost_dir=Vector3.ZERO
 	after_clock=0.
 	foot_echo=0.
 	strike=0.
@@ -477,10 +487,11 @@ func location_title() -> String:
 	var p:=player.position
 	if stage<2:return "KTX D    /    D1-104    /    22:00"
 	if p.z< -28. or p.x>62.49 or p.x<17.5 or p.z>17.:
-		if p.z< -207. and p.z> -276. and p.x> -8. and p.x<24.:return "KHU B    /    SÂN TRONG"
-		if p.z< -108. and p.z> -201. and p.x>16. and p.x<36.:return "LỐI ĐI    /    THƯ VIỆN"
-		if p.z< -27. and p.z> -85. and p.x>24. and p.x<63.:return "LỐI ĐI    /    KHU A5"
-		if p.z> -28. and p.x<79. and p.z<4.:return "KHU A    /    LỐI VÀO"
+		if p.z<= -276.:return "KÝ TÚC XÁ    /    KHU D"
+		if p.z< -207. and p.z> -276. and p.x> -12. and p.x<32.:return "KHU B    /    SÂN TRONG"
+		if p.z< -105. and p.z>= -207. and p.x>8. and p.x<42.:return "LỐI ĐI    /    THƯ VIỆN"
+		if p.z< -27. and p.z>= -105. and p.x>18. and p.x<68.:return "NHÀ VÒM    /    LỐI VÀO A5"
+		if p.z>= -28. and p.x>14. and p.x<86. and p.z<24.:return "SẢNH A4 – A5    /    LỐI VÀO"
 		return world.campus.PLACES[world.campus.nearest(Vector2(p.x,p.z))][0].to_upper()
 	if stage>=4 and p.y>12. and p.z< -8.1 and p.x<36.6:return "A5-401    /    MACHINE LEARNING"
 	if p.z< -8.21 and p.x>53.67:return "KHU A5    /    CẦU THANG BỘ"
@@ -507,6 +518,8 @@ func marker() -> Array:
 
 func usable(key: String) -> bool:
 	if key=="class":return false
+	if key=="locked_402":return stage in [4,5,6,7,8,12]
+	if key=="locked_tech":return stage in [3,9,10,11]
 	if key=="schedule":return stage in [0,1] and not alarm_on
 	if key=="alarm":return stage==0 and alarm_on
 	if key=="phone":return stage in [0,1] and not alarm_on
@@ -564,6 +577,13 @@ func interact() -> void:
 			read("wakeup")
 		"schedule":
 			read("schedule")
+		"locked_402":
+			audio.play("click",-7.,.62,true)
+			audio.play("knock",-14.,1.35,true)
+			narrate("Phòng A5-402 khóa cứng từ bên trong. Dãy bàn ghế bên trong tối om.",3.4)
+		"locked_tech":
+			audio.play("click",-7.,.58,true)
+			narrate("Phòng kỹ thuật đã bấm ổ khóa sắt ngoài cửa.",2.9)
 		"bag","coat":
 			items["torch" if key=="bag" else "coat"]=true
 			audio.play("key",-12.,1.19 if key=="bag" else .667)
@@ -661,7 +681,7 @@ func command(id: String) -> void:
 			set_mode("atlas")
 		"read":back_out()
 		"power":power()
-		"register","plea","broken":read(id,"journal")
+		"register","plea","broken","schedule":read(id,"journal")
 		"retry_chase":
 			if stage==15:
 				player.reset_at(Vector3(23.63,TOP+.064,-6.559),-PI/2)
@@ -674,6 +694,9 @@ func command(id: String) -> void:
 				var i:=int(id.trim_prefix("toggle"))
 				toggles[i]=not toggles[i]
 				audio.play("click",-10.,1.31 if toggles[i] else .847)
+			elif id.begins_with("item_"):
+				interface.selected_item=id.trim_prefix("item_")
+				ui_sound()
 			elif mode=="settings":change_option(id,1)
 
 func back_out() -> void:
@@ -921,34 +944,53 @@ func shadows(dt: float) -> void:
 		if (-player.camera.global_basis.z).dot(to_door.normalized())>.503 or shadow_wait<=.11:
 			shadow_wait=-1.
 			was_shadow=true
+			early_ghost_dir=Vector3(-4.637,0,0)
 			enemy.apparate(Vector3(35.47,TOP+.076,-9.449),player.position,.698)
 			audio.located("whisper",player.camera.global_position+player.camera.global_basis.x*1.53,-4.5,.761)
 			audio.play("slam",-11.,.66,true)
 			world.blackout=.213
 			player.shake=.012
-	if enemy.visible and was_shadow:enemy.position.x-=dt*4.637
+	if enemy.visible and (was_shadow or early_ghost_dir!=Vector3.ZERO):
+		enemy.position+=early_ghost_dir*dt
 	enemy.tick(dt,player,0,0)
-	if not enemy.visible:was_shadow=false
-	stress=move_toward(stress,.17 if stage>=5 and stage<15 else .012,dt*.372)
+	if not enemy.visible:
+		was_shadow=false
+		early_ghost_dir=Vector3.ZERO
+	var target_stress := .17 if stage>=5 and stage<15 else (.09 if enemy.visible else .02)
+	stress=move_toward(stress,target_stress,dt*.42)
+
+func glimpse_figure(at: Vector3, look_to: Vector3, drift: Vector3, duration: float) -> void:
+	early_ghost_dir=drift
+	enemy.apparate(at,look_to,duration)
 
 func cross_campus() -> void:
 	var p:=player.position
-	if p.z> -291. and once("room"):
-		audio.located("knock",Vector3(20.54,2.4,-302.47),-13.,.7)
-		narrate("Mình có chạy nhanh mấy cũng bị cô hỏi vì sao đi trễ.",4.)
-	if p.z> -259. and once("courtyard"):
-		audio.located("caster",Vector3(6.81,.271,-249.6),-12.,.736)
-	if p.z> -211. and once("vacant"):
-		narrate("Sao không thấy ai về từ thư viện?",3.2)
-		audio.play("three",-21.,.632)
-	if p.z> -137. and once("still"):
-		audio.located("step1",p+player.camera.global_basis.z*2.684,-4.,.63)
-		foot_echo=.721
-	if p.z> -78. and once("light"):
-		world.blackout=.511
-		audio.play("breaker",-13.,.604)
+	if p.z> -301.8 and once("dorm_hall"):
+		world.blackout=.24
+		glimpse_figure(Vector3(29.8,.05,-301.3),Vector3(42.,0.,-301.3),Vector3(3.1,0.,0.),1.65)
+		audio.located("whisper",Vector3(27.5,1.5,-301.4),-13.,.82,18.)
+		narrate("Ai đứng ở cuối hành lang KTX giờ này vậy… Cũng trễ giờ học à?",4.1)
+	elif p.z> -285. and once("room"):
+		audio.located("knock",Vector3(20.54,2.4,-302.47),-12.,.7)
+	if p.z> -255. and once("courtyard"):
+		world.weather.lightning=.54
+		glimpse_figure(Vector3(4.2,.05,-241.6),p,Vector3(-1.8,0.,0.),1.35)
+		audio.located("caster",Vector3(6.81,.271,-249.6),-9.5,.736,22.)
+		narrate("Vừa có bóng người đứng bên trong song cửa phòng thí nghiệm… hay mình hoa mắt?",4.3)
+	if p.z> -208. and once("vacant"):
+		narrate("Thư viện tối đen… Sao không thấy một ai ra về?",3.5)
+		audio.play("three",-18.,.632)
+	if p.z> -158. and once("still"):
+		audio.located("slam",Vector3(14.5,5.2,-165.6),-7.5,.72,32.)
+		audio.located("step1",p+player.camera.global_basis.z*2.684,-3.5,.63)
+		foot_echo=.68
+	if p.z> -82. and once("light"):
+		world.blackout=.52
+		audio.play("breaker",-11.,.604)
+		glimpse_figure(Vector3(41.5,.05,-27.4),Vector3(58.,0.,-25.5),Vector3(4.2,0.,.8),1.75)
+		narrate("Hình như vừa có người rẽ vào khu A5! May quá, chắc lớp vẫn chưa tan.",4.2)
 	if p.z> -29. and once("class"):
-		narrate("A5-401. Lên tầng bốn.",3.3)
+		narrate("A5-401. Lên tầng bốn thôi.",3.1)
 	if p.x>17.6 and p.x<62.2 and p.z> -8.08 and p.z<5.75 and p.y<1.:
 		progress(3)
 		guide.reset(p)
@@ -964,6 +1006,14 @@ func direct_events() -> void:
 	match stage:
 		2:cross_campus()
 		3:
+			if p.y<.6 and p.x<57.5 and once("atrium_bell"):
+				audio.located("bell",Vector3(20.5,1.8,-1.2),-9.5,.74,52.)
+				world.blackout=.22
+			if p.y>5.8 and p.y<9.2 and once("stair_echo"):
+				audio.located("step2",Vector3(57.8,10.7,-9.4),-4.5,.73,20.)
+				narrate("Có tiếng bước chân ở tầng trên…",2.8)
+			if p.y>10.4 and once("stair_top_glimpse"):
+				glimpse_figure(Vector3(52.2,TOP+.04,-6.65),Vector3(38.,TOP,-6.65),Vector3(-4.4,0.,0.),1.45)
 			if p.y>TOP-.32 and p.x>23.55 and p.x<36.382 and p.z< -8.41:
 				progress(4)
 				audio.located("slam",Vector3(61.76,1.54,-1.28),-4.,.511,74.)
@@ -1048,6 +1098,7 @@ func _physics_process(dt: float) -> void:
 		player.torch.hide()
 		player.spill.hide()
 	audio.is_outside=stage in [2,3] and player.position.z< -21. and player.position.z> -301.
+	player.outdoor_rush=stage==2 and audio.is_outside
 	direct_events()
 	if mode!="play":return
 	if stage in [13,14]:chase(dt)

@@ -84,22 +84,28 @@ def booth_table(x,z):
         for i in [-2,-1,0,1,2]:b('table',0,.782,i*.167,2.51,.068,.162)
         g.solid(0,.412,0,2.52,.81,1.54)
 def planter(x,z):
+    rp=random.Random(int(round(x*100))+71)
     with loc(x,0,z):
         b('cement',0,.36,0,.623,.72,.623,solid=True)
         b('ground',0,.721,0,.584,.02,.584)
         for i in range(5):
             a=i*2.4
             q=(cos(a)*.23,U(1.22,1.91),sin(a)*.23)
-            r('bark',(0,.65,0),q,.042,.019,n=5)
+            r('bark',(0,.65,0),q,.038,.016,n=7)
             for j in range(18):
                 t=j*2.4
-                u=U(.18,.42)
+                u=U(.18,.42)*.78
                 x1,yy,z1=q
-                yy-=j*.027
-                tip=(x1+u*cos(t),yy+U(-.14,.231),z1+u*sin(t))
-                def pt(side):
-                    return (x1+u*.51*cos(t)+side*.074*sin(t),yy+.116,z1+u*.51*sin(t)-side*.074*cos(t))
-                g.polygon('leaf'+str((i+j)%3+1),[(x1,yy,z1),pt(-1),tip,pt(1)])
+                yy-=j*.025
+                drop=U(-.14,.231)
+                mid=(x1+u*.52*cos(t),yy+.075+drop*.35,z1+u*.52*sin(t))
+                tip=(x1+u*cos(t),yy-.045+drop*.65,z1+u*sin(t))
+                w1=.046+rp.uniform(-.008,.01)
+                def pt(cx,cy,cz,side,k):
+                    return (cx+side*w1*k*sin(t),cy,cz-side*w1*k*cos(t))
+                mat='leaf'+str((i+j)%3+1)
+                g.polygon(mat,[pt(x1,yy,z1,-1,.45),pt(mid[0],mid[1],mid[2],-1,1.),pt(mid[0],mid[1],mid[2],1,1.),pt(x1,yy,z1,1,.45)])
+                g.polygon(mat,[pt(mid[0],mid[1],mid[2],-1,1.),tip,pt(mid[0],mid[1],mid[2],1,1.)])
 def shoe(x,z):
     o('fabric',x,.074,z,.059,.071,.128,8,5)
     b('rubber',x,.021,z,.121,.035,.247)
@@ -207,14 +213,14 @@ def dorm():
             r('chrome',(-1.97,.782,-1.13+side*.046),(-1.97,.794,-1.13+side*.046),.011,n=8)
         g.sign('22:00',-1.921,.842,-1.13,.036,'signal',pi/2,0,'bold',True)
         g.use('alarm',-1.94,.88,-1.13,pi/2,2.35)
-        b('ivory',-2.878,1.26,-1.52,.008,.42,.62)
+        b('ivory',-2.878,1.11,-1.52,.008,.40,.62)
         for side in [-1,1]:
-            b('redink',-2.872,1.445,-1.52+side*.26,.006,.03,.072)
-        g.sign('THỜI KHÓA BIỂU',-2.868,1.385,-1.52,.044,'signal',pi/2,0,'bold',False)
-        g.sign('01/04  ·  MACHINE LEARNING',-2.868,1.295,-1.52,.038,'ink',pi/2,0,'bold',False)
-        g.sign('PHÒNG A5-401  ·  KIỂM TRA GIỮA KỲ',-2.868,1.205,-1.52,.03,'ink',pi/2,0,'bold',False)
-        g.sign('20:00 – 23:00  ·  VẮNG RỚT MÔN',-2.868,1.125,-1.52,.028,'signal',pi/2,0,'bold',False)
-        g.use('schedule',-2.74,1.26,-1.52,pi/2,2.45)
+            b('redink',-2.872,1.288,-1.52+side*.26,.006,.028,.072)
+        g.sign('THỜI KHÓA BIỂU',-2.868,1.23,-1.52,.042,'signal',pi/2,0,'bold',False)
+        g.sign('01/04  ·  MACHINE LEARNING',-2.868,1.145,-1.52,.037,'ink',pi/2,0,'bold',False)
+        g.sign('PHÒNG A5-401  ·  KIỂM TRA GIỮA KỲ',-2.868,1.06,-1.52,.029,'ink',pi/2,0,'bold',False)
+        g.sign('20:00 – 23:00  ·  VẮNG RỚT MÔN',-2.868,.982,-1.52,.027,'signal',pi/2,0,'bold',False)
+        g.use('schedule',-2.74,1.11,-1.52,pi/2,2.45)
         g.section='D1_room'
         b('black',-1.831,.808,-1.454,.101,.021,.194,.35)
         b('terminal',-1.831,.822,-1.454,.089,.01,.17,.35)
@@ -696,15 +702,30 @@ def class401():
         b('locker',0,1.564,0,1.231,1.722,.353,solid=True)
         b('ink',0,1.577,.189,1.034,1.491,.061)
         b('metal',-.743,1.599,.415,.11,1.687,.831,.201)
+        b('sheet',-.681,1.575,.428,.012,.48,.34,.201)
+        b('redink',-.674,1.77,.431,.014,.045,.30,.201)
         for j in range(4):
             a=-.36+j*.24
             b('enamel',a,1.562,.237,.183,.584,.061)
             b('safety',a,1.44,.313,.147,.121,.099)
             g.sign(['I','II','III','IV'][j],a,1.985,.246,.084,'ivory')
         g.sign('ĐIỆN TỔNG   /   A5',0,2.244,.226,.093,'ivory')
-        g.sign('I   III    •    ĐÈN',0,1.038,.225,.08,'amber',lit=True)
+        g.sign('XEM PHIẾU BẢO TRÌ TRÊN CÁNH TỦ',0,1.038,.225,.052,'amber',lit=True)
         g.use('switch',0,1.485,.345,r=2.481)
         g.light(0,2.287,.652,'amber',1.36,4.525,'blink')
+    g.use('locked_402',37.85,TOP+1.32,-8.08,r=2.15)
+    g.use('locked_tech',19.1,1.32,-8.08,r=2.15)
+    # Overturned corridor chairs beside the wall (clear of the main run lane).
+    with loc(31.8,TOP,-7.62,.34):
+        b('lacquer',0,.22,.0,.43,.43,.04)
+        b('lacquer',0,.05,.21,.43,.04,.46)
+        for s1 in [-1,1]:
+            for s2 in [-1,1]:r('enamel',(.18*s1,.22+.17*s2,-.02),(.19*s1,.22+.18*s2,-.41),.018,n=6)
+    with loc(44.9,TOP,-7.64,-.42):
+        b('lacquer',0,.22,.0,.43,.43,.04)
+        b('lacquer',0,.05,.21,.43,.04,.46)
+        for s1 in [-1,1]:
+            for s2 in [-1,1]:r('enamel',(.18*s1,.22+.17*s2,-.02),(.19*s1,.22+.18*s2,-.41),.018,n=6)
     for x in [26.014,39.734,48.908]:
         g.light(x,TOP+3.647,-6.78,'sick',3.707,7.96,'circuit')
     stain(35.11,TOP+.015,-7.192,1.782,1.23,'trail')

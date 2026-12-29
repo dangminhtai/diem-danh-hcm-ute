@@ -76,6 +76,8 @@ func fit_wings(scene: Node3D, field: Dictionary) -> void:
 		field[k].append_array(chapter[k])
 	data.use=chapter.use
 	field.cover.append([[17.6,-19.1],[62.4,17.1]])
+	field.cover.append([[2.0,-312.0],[66.0,-300.4]])
+	field.cover.append([[-6.6,-245.9],[17.1,-230.1]])
 	detail_scene=load("res://Models/NightCampus.glb").instantiate()
 	add_child(detail_scene)
 	var interior=Finishes.new()

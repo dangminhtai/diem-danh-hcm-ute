@@ -29,6 +29,8 @@ var ratio := 1.
 var mouse := Vector2(-1,-1)
 var page_texture: Texture2D
 var source_texture: Texture2D
+var item_icons := {}
+var selected_item := ""
 var film: ShaderMaterial
 var anim := 0.
 
@@ -43,6 +45,8 @@ func setup(controller) -> void:
 	wide.spacing_glyph = 4
 	page_texture = load("res://Materials/grit_diff.jpg")
 	source_texture = load("res://Materials/plaster_diff.jpg")
+	for id in ["torch","coat","pen","broken","hammer"]:
+		item_icons[id] = load("res://UI/Items/"+id+".png")
 
 func update_fx(dt: float) -> void:
 	time += dt
@@ -417,25 +421,66 @@ func campus_plan(area: Rect2,large: bool) -> void:
 	draw_circle(dot,6,RED)
 
 func journal():
-	rect(0,0,1600,900,Color("0b1213ef"))
-	tag(game.location_title(),114,109,TEAL)
-	txt("Sổ tay",105,220,76,WHITE,BOOK)
-	tag("VIỆC CẦN LÀM" if game.stage<15 else "ĐIỂM DỪNG BẢN THẢO",119,311,GOLD)
-	var y=paragraph(game.goal_text(),119,369,601,28,WHITE,BOLD)
-	y=paragraph(game.goal_tip(),119,y+22,595,21,FOG)
-	if game.stage>=5:choice("register","Sổ điểm danh  ·  A5-401",119,604,588,true)
-	if game.stage>=6:choice("plea","Dòng chữ trên bàn",119,661,588,true)
-	if game.stage>=9:choice("broken","Xem điện thoại vỡ",119,718,588,true)
-	line(785,141,785,755,Color(FOG,.31))
-	tag("TÚI ĐỒ",865,193,TEAL)
-	y=269
-	if game.items.is_empty():txt("Chưa mang gì theo.",866,y,25,FOG,BOOK)
+	rect(0,0,1600,900,Color("0b1213f2"))
+	tag(game.location_title(),114,104,TEAL)
+	txt("Sổ tay",105,212,74,WHITE,BOOK)
+	tag("VIỆC CẦN LÀM" if game.stage<15 else "KẾT CHƯƠNG 1",119,296,GOLD)
+	var y=paragraph(game.goal_text(),119,350,595,28,WHITE,BOLD)
+	y=paragraph(game.goal_tip(),119,y+18,590,21,FOG)
+	var doc_y:=548
+	if game.phone_seen or game.stage>=1:
+		choice("schedule","Thời khóa biểu  ·  01/04",119,doc_y,576,true)
+		doc_y+=55
+	if game.stage>=5:
+		choice("register","Sổ điểm danh  ·  A5-401",119,doc_y,576,true)
+		doc_y+=55
+	if game.stage>=6:
+		choice("plea","Dòng chữ trên bàn",119,doc_y,576,true)
+		doc_y+=55
+	if game.stage>=9:
+		choice("broken","Xem cận cảnh điện thoại vỡ",119,doc_y,576,true)
+	line(766,126,766,772,Color(FOG,.28))
+	var owned: Array=[]
 	for id in Case.ITEMS:
-		if not game.items.has(id):continue
-		var info=Case.ITEMS[id]
-		txt(info[0],868,y,26,WHITE,BOOK)
-		paragraph(info[1],868,y+39,606,19,FOG)
-		y+=103
+		if game.items.has(id):owned.append(id)
+	tag("TÚI ĐỒ   ·   %d / %d VẬT PHẨM"%[owned.size(),Case.ITEMS.size()],814,132,TEAL)
+	if owned.is_empty():
+		panel(Rect2(814,162,684,132),Color("0e181a"),12,Color(FOG,.22),1)
+		txt("Chưa mang vật phẩm nào.",852,222,25,FOG,BOOK)
+		txt("Kiểm tra bàn học và móc treo cạnh cửa phòng D1-104.",852,258,18,ASH)
+	else:
+		if selected_item=="" or not game.items.has(selected_item):
+			selected_item=owned[-1]
+		for idx in owned.size():
+			var id: String=owned[idx]
+			var info: Array=Case.ITEMS[id]
+			var col_i:=idx%2
+			var row_i:=idx/2
+			var cx:=814+col_i*350
+			var cy:=158+row_i*116
+			var action_id:="broken" if id=="broken" else ("plea" if id=="pen" else "item_"+id)
+			var active:=zone(action_id,cx,cy,334,104)
+			if active:selected_item=id
+			var focused: bool=active or selected_item==id
+			var accent: Color=GOLD if info[2].begins_with("MANH") else TEAL
+			panel(Rect2(cx,cy,334,104),Color("142427") if active else Color("0e191b"),11,accent if focused else Color(FOG,.24),2 if focused else 1)
+			panel(Rect2(cx+10,cy+10,84,84),Color("070e10"),8,Color(accent,.28 if focused else .12),1)
+			if item_icons.has(id) and item_icons[id]:
+				draw_texture_rect(item_icons[id],Rect2(cx+12,cy+12,80,80),false)
+			txt(info[2],cx+106,cy+27,10,accent,wide)
+			txt(info[0],cx+106,cy+53,21,WHITE,BOOK)
+			paragraph(info[1],cx+106,cy+75,216,13,FOG,FONT,1.22)
+		var detail: Array=Case.ITEMS[selected_item]
+		var badge_col: Color=GOLD if detail[2].begins_with("MANH") else TEAL
+		panel(Rect2(814,518,684,254),Color("0c1618"),12,Color(badge_col,.38),1)
+		panel(Rect2(834,554,156,182),Color("070d0f"),10,Color(FOG,.18),1)
+		if item_icons.has(selected_item) and item_icons[selected_item]:
+			draw_texture_rect(item_icons[selected_item],Rect2(842,568,140,140),false)
+		center("VẬT THỂ",912,724,12,ASH,wide)
+		txt("GHI CHÚ QUAN SÁT  ·  "+detail[2],1014,556,12,badge_col,wide)
+		txt(detail[0],1014,600,31,WHITE,BOOK)
+		line(1014,616,1472,616,Color(FOG,.22))
+		paragraph(detail[3],1014,648,458,19,WHITE,FONT,1.44)
 	footer()
 	choice("campus","Bản đồ",1208,843,284,true)
 
@@ -496,29 +541,50 @@ func atlas() -> void:
 	footer()
 
 func switchboard():
-	tag("A5    /    TẦNG 4",361,158,GOLD)
-	txt("Tủ điện tổng",356,245,59,WHITE,BOOK)
-	rect(359,287,882,363,Color("151e1c"))
-	draw_texture_rect(source_texture,Rect2(359,287,882,363),false,Color(.48,.56,.49,.34))
-	rect(359,287,882,363,Color(FOG,.55),false,1.4)
+	tag("A5    /    TẦNG 4    /    ĐIỆN TỔNG",118,142,GOLD)
+	txt("Tủ phân phối điện A5",114,222,56,WHITE,BOOK)
+	# Maintenance slip pinned inside the cabinet door
+	rect(114,274,458,452,Color("15120f"))
+	rect(122,266,448,448,PAPER)
+	draw_texture_rect(page_texture,Rect2(122,266,448,448),false,Color(.57,.46,.372,.18))
+	rect(122,266,448,10,STAMP)
+	tag("TỔ ĐIỆN KHU A   ·   PHIẾU BẢO TRÌ",150,312,STAMP)
+	txt("Nhật ký kiểm tra tuyến",148,358,28,INK,BOOK)
+	line(148,376,542,376,Color(DUST,.6),1.5)
+	var notes=[
+		["Tuyến I","Mạch đèn trần phòng học A5-401. Tiếp điểm ổn định."],
+		["Tuyến II","Quạt trần hành lang Bắc — nước mưa dột chạm vỏ sắt!"],
+		["Tuyến III","Máng đèn chiếu sáng hành lang tầng 4. Hoạt động tốt."],
+		["Tuyến IV","Ổ cắm cuối dãy cạnh cầu thang — dây rò điện ra khung!"]
+	]
+	var ny:=412.
+	for row in notes:
+		txt(row[0],148,ny,18,INK,BOLD)
+		ny=paragraph(row[1],242,ny,298,17,INK,FONT,1.32)+12.
+	line(148,634,542,634,Color(DUST,.5))
+	paragraph("LƯU Ý: Chỉ đóng các tuyến chiếu sáng an toàn. Tuyệt đối không đóng tuyến đang chạm vỏ / rò điện!",148,662,394,16,STAMP,BOLD,1.34)
+	# 4 neutral circuit breakers
+	rect(618,266,866,382,Color("151e1c"))
+	draw_texture_rect(source_texture,Rect2(618,266,866,382),false,Color(.48,.56,.49,.34))
+	rect(618,266,866,382,Color(FOG,.55),false,1.4)
 	for i in range(4):
-		var x:=500+i*200
+		var x:=742+i*206
 		var live=game.toggles[i]
-		var active:=zone("toggle"+str(i),x-88,302,175,332)
-		center(["I","II","III","IV"][i],x,355,27,WHITE if active else FOG,BOLD)
-		rect(x-46,380,92,143,Color("080c0b"))
-		rect(x-46,380,92,143,GOLD if active else Color(FOG,.5),false,1.6)
-		var yy=396 if live else 463
+		var active:=zone("toggle"+str(i),x-88,282,176,348)
+		center(["I","II","III","IV"][i],x,338,28,WHITE if active else FOG,BOLD)
+		rect(x-46,364,92,143,Color("080c0b"))
+		rect(x-46,364,92,143,GOLD if active else Color(FOG,.5),false,1.6)
+		var yy=380 if live else 447
 		rect(x-57,yy+8,114,40,Color("060b0a"))
 		rect(x-57,yy,114,40,TEAL if live else Color("8d4237"))
 		for j in range(4):line(x-36,yy+11+j*6,x+36,yy+11+j*6,Color(INK,.77),1.3)
-		center("BẬT" if live else "TẮT",x,565,16,TEAL if live else FOG,wide)
-		center(["Đèn lớp","Chập","Đèn hành lang","Chập"][i],x,611,19,RED if i%2 else WHITE,BOLD)
-	center("Chỉ nối hai nhánh đèn. Đóng nhầm mạch chập sẽ chết.",800,704,22,GOLD)
-	center("1 – 4    Gạt từng cần           ENTER    Cấp điện",800,755,19,FOG)
-	var active:=zone("power",1057,798,269,67)
-	rect(1057,798,269,67,RED if active else Color("9d3b31"))
-	center("CẤP ĐIỆN",1191,838,18,WHITE,wide)
+		center("ĐANG BẬT" if live else "ĐANG TẮT",x,548,15,TEAL if live else FOG,wide)
+		center("TUYẾN "+["I","II","III","IV"][i],x,596,19,WHITE if active else FOG,BOLD)
+	center("Đọc kỹ phiếu bảo trì bên trái trước khi đóng điện.",1051,694,21,GOLD)
+	center("1 – 4    Gạt từng cần           ENTER    Cấp điện",1051,742,19,FOG)
+	var active:=zone("power",1214,798,269,67)
+	rect(1214,798,269,67,RED if active else Color("9d3b31"))
+	center("CẤP ĐIỆN",1348,838,18,WHITE,wide)
 	footer()
 
 func final_page():
@@ -599,8 +665,10 @@ func hud():
 		objective(self,game.goal_text())
 		if hint or game.settings.assist and game.progress_clock>38. and not chase:
 			paragraph(game.goal_tip(),78,154,606,19,GOLD,BOLD)
-	if game.stage==15 and (hint or game.progress_clock>5.1 and game.progress_clock<13.6):
-		subtitle("Còn tiếp   ·   Bản đang phát triển",730,TEAL)
+	if game.stage==15 and (hint or game.progress_clock>2.2 and game.progress_clock<20.0):
+		panel(Rect2(436,56,728,108),Color("081012dd"),12,Color(TEAL,.42),1)
+		center("HẾT CHƯƠNG 1   ·   CỬA SỔ TẦNG 4",800,96,16,TEAL,wide)
+		center("Phía dưới là khoảng sân tối ngập mưa. Mở TAB xem lại hồ sơ hoặc ESC về màn hình chính.",800,136,19,FOG,FONT)
 	if game.save_clock>0:
 		right("ĐÃ LƯU",1538,76,14,Color(TEAL,minf(1.,game.save_clock*1.4)),wide)
 	if game.resting<=0. and game.strike<=0.:

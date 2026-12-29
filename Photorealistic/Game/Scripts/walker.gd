@@ -29,6 +29,7 @@ var preference := 1
 var reduced := false
 var hide_heading := 0.0
 var motion := Vector2.ZERO
+var outdoor_rush := false
 var beam_material: StandardMaterial3D
 signal step(intensity: float)
 signal breathe
@@ -86,9 +87,12 @@ func setup() -> void:
 	var cookie := Image.create(256,256,false,Image.FORMAT_L8)
 	for j in range(256):
 		for i in range(256):
-			var r := Vector2(i-127.5,j-127.5).length()/127.5
-			var radial := .582+.297*(1.-smoothstep(.23,.53,r))+.064*sin(r*54.)+.045*sin(r*31.)+.055*sin(r*112.)
-			radial *= 1.-smoothstep(.83,.99,r)
+			var d := Vector2(i-127.5,j-127.5)/127.5
+			var r := d.length()
+			var hotspot := 1.-smoothstep(.06,.52,r)
+			var spill_cone := 1.-smoothstep(.46,.985,r)
+			var asym := .012*sin(d.x*3.1+d.y*2.4)*(1.-smoothstep(.65,.98,r))
+			var radial := clampf((.54+.41*hotspot)*spill_cone+asym,0.,1.)
 			cookie.set_pixel(i,j,Color(radial,radial,radial))
 	cookie.generate_mipmaps()
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
@@ -215,13 +219,16 @@ func tick(dt: float, fear: float, can_move: bool, simulated=false, vector=Vector
 		exhausted = false
 	running = want_sprint and not exhausted and direction.length_squared()>.01 and standing
 	if running:
-		energy = maxf(0.,energy-dt*.129)
+		var drain := .071 if outdoor_rush else .129
+		energy = maxf(0.,energy-dt*drain)
 		if energy <= .014:
 			exhausted = true
 			breathe.emit()
 	else:
-		energy = minf(1.,energy+dt*(.139 if not moving else .104))
-	speed = 5.72 if running else (3.21 if standing else 1.44)
+		var regen := (.22 if not moving else .165) if outdoor_rush else (.139 if not moving else .104)
+		energy = minf(1.,energy+dt*regen)
+	var sprint_speed := 6.18 if outdoor_rush else 5.72
+	speed = sprint_speed if running else (3.21 if standing else 1.44)
 	var wish := transform.basis*Vector3(direction.x,0,direction.y)*speed
 	velocity.x = move_toward(velocity.x,wish.x,dt*24.)
 	velocity.z = move_toward(velocity.z,wish.z,dt*24.)
