@@ -246,10 +246,10 @@ def gallery(name,x,z,w,d,floors,reference,a=0,skin='brick',label='',solid_rails=
                             for k in [-1,0,1]:g.box('enamel',X+k*span*.196,y+1.87,f+.067,.06,1.91,.077)
                             g.box('cement',X,y+.894,f+.056,span*.82,.108,.227)
                             g.box('enamel',X,y+2.53,f+.076,span*.8,.072,.089)
-                g.box('file',0,3.51,outer+.29,min(w-.5,9),.947,.17)
-                g.sign(label or name,0,3.51,outer+.39,.38 if len(label)>11 else .59,'ivory',0,0,'bold',True)
-                g.box('lampcold',0,3.05,outer+.131,1.57,.095,.13)
-                g.light(0,2.87,outer+.45,'sick',3.45,9.1,'blink' if side<0 else 'steady')
+                g.box('file',0,3.51,outer+.51,min(w-.5,9),.947,.17)
+                g.sign(label or name,0,3.51,outer+.61,.38 if len(label)>11 else .59,'ivory',0,0,'bold',True)
+                g.box('lampcold',0,3.00,outer+.49,1.57,.095,.13)
+                g.light(0,2.82,outer+.62,'sick',3.45,9.1,'blink' if side<0 else 'steady')
 
 def teaching():
     # Multipolygon 3235987 is separated at the courtyards and walk-throughs.

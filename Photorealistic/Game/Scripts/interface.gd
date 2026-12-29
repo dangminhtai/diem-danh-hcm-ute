@@ -641,4 +641,4 @@ func _draw():
 		rect(800-wd*.5,59,wd,55,Color(.024,.033,.035,.96))
 		center(game.toast,800,95,21,GOLD,BOLD)
 	if game.show_fps:
-		right(str(Engine.get_frames_per_second())+" FPS",1572,29,16,TEAL,BOLD)
+		right("%d FPS   ·   %s"%[Engine.get_frames_per_second(),RenderingServer.get_video_adapter_name()],1572,29,16,TEAL,BOLD)
