@@ -4,11 +4,13 @@ varying float dist;
 varying float factor;
 uniform float height=12.0;
 uniform bool courtyard=false;
+uniform bool frozen=false;
+uniform float freeze_time=0.;
 uniform sampler2D roofs : filter_nearest, repeat_disable;
 void vertex(){
 	vec3 p=MODEL_MATRIX[3].xyz;
 	float f=fract(sin(float(INSTANCE_ID)*19.413)*9345.25);
-	float t=TIME*mix(.74,1.25,f);
+	float t=(frozen ? freeze_time : TIME)*mix(.74,1.25,f);
 	if(courtyard){
 		vec2 origin=CAMERA_POSITION_WORLD.xz;
 		p.xz=origin+mod(p.xz-origin+11.5,23.)-11.5;

@@ -119,6 +119,12 @@ func valid(data) -> bool:
 	for n in at:
 		if not n is int or absi(n)>100000:return false
 	if at[1]<-25 or at[1]>1450 or absi(at[4])>1390:return false
+	# Old window saves have no court field. Only accept new landmarks
+	# on the ground between the broken window and the covered court.
+	if data.has("court"):
+		var mark=data.court
+		if step!=15 or not mark is int or mark<1 or mark>11:return false
+		return at[0]>=2750 and at[0]<=6450 and at[2]>=-7700 and at[2]<=-1960 and at[1]<=35
 	if step<=1 and (at[0]<1740 or at[0]>2360 or at[2]>=-30240 or at[2]<-30950):return false
 	if step>=4 and (at[0]<1730 or at[0]>6250 or at[2]<-1910 or at[2]>1710):return false
 	return true

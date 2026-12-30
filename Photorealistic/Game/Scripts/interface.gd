@@ -537,7 +537,9 @@ func campus_plan(area: Rect2,large: bool) -> void:
 		draw_colored_polygon(poly,tone)
 		poly.append(poly[0])
 		draw_polyline(poly,Color(TEAL,.37),1.,true)
-	var route: PackedVector2Array=guide.route_from(here,guide.outdoor_goal(game.world,game.stage))
+	var dest:Vector3=guide.outdoor_goal(game.world,game.stage)
+	if game.ritual:dest=game.ritual.goal() if game.ritual.movable() else here
+	var route: PackedVector2Array=guide.route_from(here,dest)
 	var accent := TEAL if guide.pin>=0 else GOLD
 	if route.size()>1:
 		var points := project*route
@@ -669,7 +671,7 @@ func atlas() -> void:
 	rect(-off.x/ratio,-off.y/ratio,size.x/ratio,size.y/ratio,NIGHT)
 	tag("SƠ ĐỒ TRƯỜNG",109,97,TEAL)
 	var area:=Rect2(107,144,782,618)
-	if game.stage==2:
+	if game.stage==2 or (game.ritual and game.player.position.y<2.):
 		campus_plan(area,false)
 		txt("© OpenStreetMap contributors · ODbL",110,793,14,FOG)
 	else:hall_plan(area)
@@ -839,6 +841,9 @@ func waypoint(goal: Array,clr: Color,danger: bool):
 			center(str(roundi(d))+" m",pin.x,pin.y+29,15,Color(WHITE,.88),BOLD)
 
 func hud():
+	if game.ritual:
+		game.ritual.draw_hud(self)
+		return
 	if game.director.inspect_time>0.:
 		if game.narration_time>0.:subtitle(game.narration)
 		return

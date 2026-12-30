@@ -100,16 +100,27 @@ var alarm_on := false
 var phone_seen := false
 var wake_time := 0.
 var early_ghost_dir := Vector3.ZERO
+const Ritual = preload("res://Scripts/ritual.gd")
+var ritual: Ritual
+var at_window:=false
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	for arg in OS.get_cmdline_user_args():
+		if arg=="--sau-cua-so":at_window=true
 		if arg.begins_with("--qa="):qa_mode = arg.trim_prefix("--qa=")
 		if arg.begins_with("--out="):qa_path = arg.trim_prefix("--out=")
 	var headless := DisplayServer.get_name()=="headless"
 	if headless and qa_mode.is_empty():
 		qa_mode = "check"
-	profile.load_data(not qa_mode.is_empty())
+	if at_window and qa_mode.is_empty():
+		# The playtest shortcut must never unlock scenes in the actual profile.
+		profile.location="user://tai-d104-san.cfg"
+		profile.read_file()
+		if not profile.saved or profile.checkpoint.stage!=15:
+			profile.unlocked=15
+			profile.record(profile.scene_start(15))
+	else:profile.load_data(not qa_mode.is_empty())
 	settings = profile.settings
 	can_continue = profile.saved
 	add_child(player)
@@ -199,6 +210,7 @@ func launch() -> void:
 		add_part.call(.0015,.024,.058,Vector3(0,.092,k*.112),Vector3(k*PI*.5,0,0),"chrome")
 	to_menu()
 	if profile.recovered:notify("Đã khôi phục mốc từ bản dự phòng.",4.)
+	if at_window and qa_mode.is_empty():start_from_save()
 	if qa_mode.begins_with("tai"):
 		var test=load("res://Scripts/check.gd").new()
 		add_child(test)
@@ -330,6 +342,9 @@ func to_menu() -> void:
 	menu_camera(0.)
 
 func offstage() -> void:
+	if ritual:
+		ritual.release()
+		ritual=null
 	if cabin.visible:
 		cabin.leave(menu_eye)
 		director.exit_lift(self)
@@ -423,6 +438,7 @@ func save_progress() -> void:
 	at.append(roundi(wrapf(player.rotation.y,-PI,PI)*1000.))
 	at.append(roundi(player.pitch*1000.))
 	var next_save:={"schema":1,"stage":stage,"items":items.duplicate(),"at":at,"loops":loops,"memory":memory.snapshot(alarm_on,phone_seen)}
+	if ritual and ritual.mark>0:next_save.court=ritual.mark
 	if profile.record(next_save):
 		can_continue=true
 		save_clock=1.71
@@ -467,8 +483,14 @@ func start_from_save() -> void:
 	alarm_on=stage==0 and c.get("memory",{}).get("alarm",items.is_empty())
 	phone_seen=stage>0 or c.get("memory",{}).get("phone",false)
 	next_mark=guide.aim(self)
+	if stage==15:begin_court(c.get("court",0))
 	if stage in [13,14]:pursue(true)
 	if stage==5 and memory.answers==0 and in_class():reply_wait=.84
+
+func begin_court(checkpoint:int) -> void:
+	ritual=Ritual.new()
+	world.add_child(ritual)
+	ritual.setup(self,checkpoint)
 
 func progress(next: int) -> void:
 	stage=next
@@ -483,6 +505,9 @@ func progress(next: int) -> void:
 
 func on_step(strength: float) -> void:
 	audio.step(strength)
+	if ritual:
+		ritual.step()
+		return
 	director.footfall(self,strength)
 	if enemy and enemy.awake:
 		enemy.mark_noise(player.position,15.2 if strength>.89 else (5.12 if strength>.4 else 1.63))
@@ -535,6 +560,7 @@ func catching(dt: float) -> void:
 		set_mode("death")
 
 func goal_text() -> String:
+	if ritual:return ritual.goal_text()
 	if stage==5 and not memory.linked():
 		return "Nãy ai vừa trả lời?" if memory.seen.has("papers") else "Cả lớp đi thi hết sao?"
 	if stage==6 and not memory.seen.has("crossing"):
@@ -558,6 +584,7 @@ func goal_text() -> String:
 	return Case.TASKS[stage]
 
 func goal_tip() -> String:
+	if ritual:return ritual.tip()
 	if stage==5 and not memory.linked():
 		return "Mở lại sổ ở bàn cô hoặc trong sổ tay khi còn ở lớp. Đối chiếu với xấp bài." if memory.seen.has("papers") else "Cạnh cuốn sổ còn một xấp bài kẹp dưới tờ bàn giao."
 	if stage==6 and not memory.seen.has("crossing"):
@@ -576,6 +603,7 @@ func goal_tip() -> String:
 
 func location_title() -> String:
 	var p:=player.position
+	if ritual and p.y<1.:return "SÂN MÁI VÒM" if p.z<=-37. else "SÂN SAU A5"
 	if stage<2:return "D1-104     22:00"
 	if p.z< -28. or p.x>62.49 or p.x<17.5 or p.z>17.:
 		if p.z<= -276.:return "KÝ TÚC XÁ KHU D"
@@ -692,6 +720,9 @@ func read(key: String,back: String="play") -> void:
 		say("plea")
 
 func interact() -> void:
+	if mode=="play" and ritual:
+		ritual.use()
+		return
 	if mode!="play" or resting>0 or strike>0 or director.inspect_time>0.:return
 	var key:=find_target()
 	if key=="":
@@ -1005,6 +1036,7 @@ func _input(event: InputEvent) -> void:
 	if (resting>0. or director.inspect_time>0.) and mode=="play" and event is InputEventMouseMotion:return
 	if event is InputEventMouseMotion:
 		if mode=="play":
+			if ritual and not ritual.movable():return
 			if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED or auto_walk:
 				player.aim(event.screen_relative)
 		else:interface.hover(event.position)
@@ -1024,6 +1056,7 @@ func _input(event: InputEvent) -> void:
 			return
 		if mode=="play":
 			if director.inspect_time>0. or resting>0.:return
+			if ritual and ritual.key(key):return
 			match key:
 				KEY_E:interact()
 				KEY_H:
@@ -1088,6 +1121,7 @@ func _input(event: InputEvent) -> void:
 			else:back_out()
 
 func flash() -> void:
+	if ritual and (not ritual.movable() or ritual.phase=="torch"):return
 	if not items.has("torch") or resting>0. or director.inspect_time>0.:return
 	if player.fire():
 		audio.play("flash",-8.9)
@@ -1367,6 +1401,10 @@ func _physics_process(dt: float) -> void:
 	if auto_walk and not simulation_active:return
 	game_clock+=dt
 	progress_clock+=dt
+	if stage==15 and strike<=0.:
+		if not ritual:begin_court(0)
+		ritual.tick(dt)
+		return
 	player.tick(dt,stress,resting<=0. and strike<=0. and director.inspect_time<=0. and player.pocket_reach<.91,auto_walk,qa_vector,qa_fast,qa_low)
 	if not items.has("torch"):
 		player.hand.hide()

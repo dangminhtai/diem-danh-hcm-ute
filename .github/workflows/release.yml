@@ -73,6 +73,8 @@ jobs:
           Copy-Item Photorealistic/Build/DiemDanh.exe (Join-Path $stage 'DiemDanh.exe')
           Copy-Item Photorealistic/Release/CHOI-NGAY.txt (Join-Path $stage 'CHOI-NGAY.txt')
           Copy-Item Photorealistic/README.md (Join-Path $stage 'README.md')
+          Copy-Item Photorealistic/Release/Choi-tu-cua-so.cmd (Join-Path $stage 'Choi-tu-cua-so.cmd')
+          Copy-Item Photorealistic/Game/Story/chapter2.txt (Join-Path $stage 'chapter2.txt')
           Copy-Item Photorealistic/Game/Credits (Join-Path $stage 'Credits') -Recurse
           $zip = Join-Path $dist "DiemDanh-$tag-Windows-x64.zip"
           Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal

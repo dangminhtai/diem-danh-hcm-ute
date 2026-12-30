@@ -21,6 +21,16 @@ func run(game,qa_mode: String,output: String) -> void:
 	g.simulation_active=true
 	await frames(10)
 	if not require(g.mode=="title" and g.profile.location=="user://qa-tai-d104.cfg","boot/profile"):return
+	if test_name=="tai-court-frames":
+		await court_frames()
+		return
+	if test_name=="tai-court":
+		g.profile.unlocked=15
+		g.profile.record(g.profile.scene_start(15))
+		g.command("continue")
+		await court_route()
+		if not failed:g.shutdown()
+		return
 	if test_name=="tai-lift":
 		g.profile.unlocked=11
 		g.replay_from(11)
@@ -486,11 +496,13 @@ func route():
 	g.command("continue")
 	prefs.read_file()
 	if not require(g.stage==15 and g.profile.checkpoint==main_save and prefs.checkpoint==main_save and prefs.unlocked==15,"replay preserves main save in memory and on disk"):return
+	await court_route()
+	if failed:return
 	print("D104 PASS ",steps," checks / walked ",snappedf(distance,.1)," m / ",g.items.keys())
 	g.shutdown()
 
 func photo(label: String):
-	for i in 7:await RenderingServer.frame_post_draw
+	for i in (3 if test_name=="tai-court-frames" else 7):await RenderingServer.frame_post_draw
 	var img:=get_viewport().get_texture().get_image()
 	if not require(img.save_png(folder.path_join(label+".png"))==OK,"write "+label):return
 	print("FRAME ",label," ",img.get_size())
@@ -911,3 +923,123 @@ func lift_route():
 		print("D104 CABIN PASS ",steps)
 		g.shutdown()
 		return
+
+# This route drives the same interaction keys, physics and saves as the player.
+func court_wait(expected:String, limit:int=960, fast:=true):
+	for i in limit:
+		if failed:return
+		var r=g.ritual
+		if r.phase==expected and r.controls<=0.:return
+		if fast and r.section and r.controls<=0. and r.section not in [1,13,14]:
+			await press(KEY_E)
+		else:await frames(1)
+	require(false,"court expected "+expected+", saw "+str(g.ritual.phase))
+
+func court_walk(expected:String):
+	await court_wait(expected)
+	if failed:return
+	var r=g.ritual
+	var dest:Vector3=r.goal()
+	for i in 1500:
+		var dist:=Vector2(dest.x-h.position.x,dest.z-h.position.z).length()
+		if dist<1.48:break
+		await step_toward(dest,dist>3.)
+	halt()
+	await frames(16)
+	look(dest)
+	if not require(not r.prompt().is_empty(),expected+" interaction at "+str(dest)):return
+	await press(KEY_E)
+
+func court_route():
+	if not require(g.ritual and g.ritual.script_lines.size()==17,"screenplay packaged"):return
+	var page:=FileAccess.get_file_as_string(g.Ritual.SCRIPT_TEXT)
+	var rewrite:Dictionary=g.Ritual.parse_text(page.replace("Anh còn nặng nữa.","Anh nặng quá."))
+	if not require(g.Ritual.compatible(g.ritual.script_lines,rewrite) and rewrite[11][-1][1].ends_with("Anh nặng quá."),"editable subtitle copy"):return
+	if not require(not g.Ritual.compatible(rewrite,g.Ritual.parse_text(page.replace("[12]","[92]"))),"invalid text falls back"):return
+	var invalid=g.profile.checkpoint.duplicate(true)
+	invalid.court=12
+	if not require(not g.profile.valid(invalid),"reject impossible court mark"):return
+	await court_wait("torch")
+	if failed:return
+	if not require(h.position.y<.3 and not h.flashlight and g.ritual.stage_set.torch.visible,"landing and lost torch"):return
+	if not check_disk():return
+	await court_walk("torch")
+	await court_walk("approach")
+	await court_walk("escort")
+	for i in 4:
+		await court_walk("posts")
+		if failed:return
+		if i==1:
+			if not check_disk():return
+			g.command("title")
+			g.command("continue")
+			await frames(30)
+			if not require(g.ritual.mark==6 and g.ritual.stage_set.darkened and g.ritual.stage_set.papers[1].visible,"restore two seals"):return
+	if not require(g.ritual.phase=="dropped" and g.ritual.stage_set.reflection.visible,"dropped seal"):return
+	await court_walk("posts")
+	await court_walk("seat")
+	if failed:return
+	await court_wait("mind")
+	if failed:return
+	if not require(g.ritual.stage_set.pupils.visible and g.ritual.stage_set.faces.size()==32 and g.audio.hush>.5,"apparition on fifth second"):return
+	g.back_out()
+	var left:float=g.ritual.remaining
+	await frames(45)
+	if not require(g.mode=="pause" and g.ritual.remaining==left,"reading paused"):return
+	g.back_out()
+	await court_wait("choice",1500)
+	if failed:return
+	if not check_disk():return
+	await press(KEY_2)
+	if not require(g.ritual.phase=="keep","keep seal"):return
+	await court_wait("choice")
+	g.command("title")
+	if not require(g.audio.hush==0. and not g.ritual,"menu releases stage"):return
+	g.command("continue")
+	await frames(26)
+	if not require(g.ritual.phase=="choice" and g.ritual.stage_set.pupils.visible,"restore choice"):return
+	await press(KEY_1)
+	if not require(g.ritual.phase=="tear","tear seal"):return
+	await court_wait("bench")
+	if not require(g.ritual.stage_set.girl.visible and not g.ritual.stage_set.master.visible,"girl replaces master"):return
+	if not check_disk():return
+	await court_wait("heels")
+	if failed:return
+	await frames(232)
+	if not require(g.ritual.hoof==3 and g.ritual.caption==g.Case.LINES.teacher,"three heels and final line"):return
+	await court_wait("end")
+	await press(KEY_E)
+	if not require(g.mode=="title" and g.profile.checkpoint.court==11,"ending returns to title"):return
+	g.command("continue")
+	await frames(5)
+	if not require(g.ritual.phase=="bench" and not g.ritual.stage_set.torch.visible,"resume before final scene"):return
+	g.command("title")
+	print("COURT PASS ",steps," checks")
+
+func court_frames():
+	g.simulation_active=false
+	g.profile.unlocked=15
+	g.profile.record(g.profile.scene_start(15))
+	g.command("continue")
+	for n in 139:g.ritual.tick(1./60.)
+	await photo("court-window")
+	for mark in [1,2,4,7,8,9,10,11]:
+		g.profile.checkpoint.court=mark
+		g.profile.checkpoint.at=[5000,9,-2200,0,0]
+		g.command("checkpoint")
+		var r=g.ritual
+		if mark==2:
+			r.set_phase("talk")
+			r.cue(4)
+		if mark==4:
+			r.place(Vector3(33.1,.065,-46.6),0.,0.)
+			r.face(r.goal())
+		if mark==7:r.post()
+		if mark==9:
+			r.set_phase("mind")
+			r.cue(10)
+		for i in (230 if mark==11 else 80):r.tick(1./60.)
+		g.fade=0.
+		await photo("court-"+str(mark))
+	print("COURT FRAMES PASS")
+	g.shutdown()

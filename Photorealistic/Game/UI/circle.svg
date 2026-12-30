@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-512 -512 1024 1024" width="2048" height="2048">
+<defs>
+<g id="ray" stroke="white" fill="none">
+<path d="M-154 -376L0 -159 154 -376 0 -432ZM-142 -364L0 -171 142 -364M-64 -315H64L0 -372ZM-9 -430L0 -448 9 -430 0 -412Z"/>
+<path stroke-width="4" d="M-29 -326H29M-16 -336H16M0 -308V-205M-37 -286L45 -303 16 -277 -24 -260 27 -271 11 -249 -18 -241 0 -224"/>
+<path d="M0 -461V-492M13 -462L14 -478M26 -462L27 -477M39 -460L40 -478M52 -460L56 -487M65 -458L67 -473M78 -455L80 -471M91 -453L94 -471M104 -450L111 -478M117 -447L121 -462M130 -443L134 -459M143 -439L148 -456M156 -435L166 -464M169 -431L174 -446"/>
+<path stroke-width="3" d="M0 -150L-47 -115 0 -63 47 -115ZM0 -145V-106M-17 -112H17"/>
+<circle cy="-94" r="6" fill="white"/>
+</g>
+<g id="two"><use xlink:href="#ray"/><use xlink:href="#ray" transform="rotate(45)"/></g>
+<g id="four"><use xlink:href="#two"/><use xlink:href="#two" transform="rotate(90)"/></g>
+</defs>
+<g fill="none" stroke="white" stroke-width="2">
+<circle r="498" stroke-width="4"/><circle r="490"/><circle r="459"/><circle r="452" stroke-width="5"/><circle r="445"/><circle r="404"/><circle r="398"/><circle r="391"/><circle r="373"/><circle r="190"/><circle r="178" stroke-width="4"/><circle r="155"/><circle r="142"/><circle r="67"/><circle r="60"/>
+<path d="M0 -394L279 279H-279L0 -394ZM0 394L-279 -279H279ZM-394 0L279 -279V279ZM394 0L-279 279V-279Z"/>
+<path stroke-width="5" d="M0 -405L405 0 0 405 -405 0ZM-286 -286H286V286H-286Z"/>
+<use xlink:href="#four"/><use xlink:href="#four" transform="rotate(180)"/>
+</g></svg>

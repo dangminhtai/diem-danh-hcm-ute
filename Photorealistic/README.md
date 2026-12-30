@@ -1,6 +1,6 @@
 # Điểm Danh
 
-**v1.0.3 (`v1.0.3-d1-104`)** · [Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.3-d1-104/DiemDanh.exe) · [Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.3-d1-104/DiemDanh-v1.0.3-d1-104-Windows-x64.zip) · [Mở mã nguồn và build](BUILD.md)
+**v1.0.5 (`v1.0.5-d1-104`)** · [Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.5-d1-104/DiemDanh.exe) · [Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.5-d1-104/DiemDanh-v1.0.5-d1-104-Windows-x64.zip) · [Mở mã nguồn và build](BUILD.md)
 
 **22:00 · Ngày 01/04.** Tài tỉnh dậy trên giường tầng phòng **D1-104** khi tiếng đồng hồ báo thức vang lên giữa căn phòng cúp điện. 14 cuộc gọi nhỡ, loạt tin nhắn từ *"Kẻ phiền phức"*, và tờ thời khóa biểu treo tường nhắc buổi kiểm tra giữa kỳ môn **Machine Learning** tại **A5-401**. Trong cơn vội vã sợ rớt môn, Tài lấy đèn pin và áo mưa lao ra mưa — bỏ quên điện thoại trên bàn.
 
@@ -17,6 +17,18 @@ Mở **Thiết lập**, chọn **Âm thanh** để chỉnh riêng giọng nói v
 Game có máu, tiếng động đột ngột, cảnh truy đuổi và đèn chớp. Có thể chỉnh âm lượng hoặc bật **Giảm rung và chớp sáng** trong **Thiết lập**.
 
 Khi mở tủ điện, đối chiếu phiếu bảo trì với sơ đồ ngoài hành lang. Nhấn **Tab** để xem lại sơ đồ. Sau khi nhìn kỹ đồng hồ trên bảng, thử đọc lại ghi chú của Tài ở những chỗ khác nhau.
+
+## Bản thử 1.0.5 trên main
+
+Sau khi đập cửa sổ A5, Tài rơi xuống sân. Người chơi nhặt lại đèn pin, gặp thầy áo vàng và dẫn ông ra nhà vòm. Lời thoại mới luôn hiện bằng chữ. Nhấn **E** để đọc nhanh hoặc chờ câu tiếp theo. Tại vòng bùa, chọn **1** hoặc **2**. Cũng có thể chọn bằng phím mũi tên rồi nhấn **E**.
+
+Bản thử Windows có lối vào nhanh **Choi-tu-cua-so.cmd**. Lối này dùng bản lưu riêng trong `tai-d104-san.cfg`. Để xem lại từ đầu đoạn rơi, mở danh sách mốc và chọn **Sau lớp kính**. Để chơi trọn tuyến, mở **DiemDanh.exe** bình thường.
+
+### Sửa phụ đề khi chơi thử
+
+Bản nguồn dùng [chapter2.txt](Game/Story/chapter2.txt). Khi chạy lối vào nhanh, có thể sửa bản UTF-8 cùng tên cạnh EXE. Giữ nguyên tiêu đề có số trong ngoặc vuông, tên người nói, dấu « — » và số lượt thoại mỗi cảnh. Sửa lời sau dấu gạch dài rồi nạp lại mốc. Nếu cấu trúc lệch, game báo và đọc bản nhúng. Các đoạn miêu tả dành cho biên kịch. Câu ở khung cửa thuộc phần đã thu âm.
+
+Dựng lại trang phục và các sinh viên từ thư mục `Photorealistic` bằng `blender -b -P Tools/ritual_cast.py`. Tệp GLB đã có trong kho. Lệnh `godot --headless --path Game --fixed-fps 60 -- --qa=tai-court` thử riêng đoạn sân. Đổi thành `--qa=tai` để chạy từ ký túc xá đến câu hỏi cuối.
 
 ## Điều khiển
 
