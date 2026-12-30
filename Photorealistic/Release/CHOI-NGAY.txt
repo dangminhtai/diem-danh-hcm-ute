@@ -1,4 +1,4 @@
-ĐIỂM DANH    /    D1-104 → A5-401                               v1.0.5
+ĐIỂM DANH    /    D1-104 → A5-401                               v1.0.6
 HCM-UTE    •    Windows 64-bit    •    Một người chơi    •    Tiếng Việt
 
 22:00 · NGÀY 01/04 · KÝ TÚC XÁ KHU D
@@ -12,7 +12,10 @@ THỬ TỪ CỬA SỔ
 
 Giải nén cả thư mục, mở Choi-tu-cua-so.cmd để vào ngay đoạn mới.
 Bản lưu thử tách riêng. Có thể vào danh sách mốc và chọn Sau lớp kính.
-E hoặc chuột trái để tương tác và đọc tiếp. H để xem gợi ý.
+E hoặc chuột trái để tương tác. F bật tắt đèn. H để xem gợi ý.
+Nắm tay thầy bằng E rồi đi lùi qua vệt son. Có thể giữ E hoặc nhấn
+một lần để nắm, lần nữa để thả. Trong vòng son, soi đèn cả hai phía.
+Khi chọn, giữ chuột phải ở mỗi nửa màn hình để xem lại dấu vết.
 Khi được hỏi, bấm 1 để gỡ bùa hoặc 2 để giữ. Lời mới luôn hiện bằng chữ.
 
 Bạn có thể sửa lời thoại trong chapter2.txt cạnh EXE khi chạy lối vào
@@ -52,7 +55,7 @@ thư mục game và thử:
 Bản phát hành chưa ký số. Đối chiếu SHA-256 với SHA256SUMS.txt trên trang
 phát hành. Xem thư mục Credits và Typography để biết nguồn và giấy phép.
 
-https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.0.5-d1-104
+https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.0.6-d1-104
 https://github.com/dangminhtai/diem-danh-hcm-ute/issues
 
 Các nhân vật, sự kiện và nội thất từng phòng đều hư cấu. Đây là dự án độc lập.

@@ -925,100 +925,222 @@ func lift_route():
 		return
 
 # This route drives the same interaction keys, physics and saves as the player.
-func court_wait(expected:String, limit:int=960, fast:=true):
+func court_wait(expected:String, limit:int=1000):
 	for i in limit:
 		if failed:return
 		var r=g.ritual
 		if r.phase==expected and r.controls<=0.:return
-		if fast and r.section and r.controls<=0. and r.section not in [1,13,14]:
-			await press(KEY_E)
-		else:await frames(1)
+		await frames(1)
 	require(false,"court expected "+expected+", saw "+str(g.ritual.phase))
 
-func court_walk(expected:String):
+func court_act(expected:String):
 	await court_wait(expected)
 	if failed:return
 	var r=g.ritual
-	var dest:Vector3=r.goal()
-	for i in 1500:
-		var dist:=Vector2(dest.x-h.position.x,dest.z-h.position.z).length()
-		if dist<1.48:break
-		await step_toward(dest,dist>3.)
-	halt()
-	await frames(16)
-	look(dest)
-	if not require(not r.prompt().is_empty(),expected+" interaction at "+str(dest)):return
-	await press(KEY_E)
+	for i in 840:
+		look(r.goal())
+		if not r.prompt().is_empty():
+			await press(KEY_E)
+			return
+		await frames(1)
+	require(false,"no prompt "+expected+" "+r.phase+" at "+str(r.goal())+" actor "+str(r.priest.position))
 
 func court_route():
 	if not require(g.ritual and g.ritual.script_lines.size()==17,"screenplay packaged"):return
 	var page:=FileAccess.get_file_as_string(g.Ritual.SCRIPT_TEXT)
-	var rewrite:Dictionary=g.Ritual.parse_text(page.replace("Lúc nãy liều thật… Hên quá.","Lúc nãy liều mạng thật."))
-	if not require(g.Ritual.compatible(g.ritual.script_lines,rewrite) and rewrite[2][-1][1].ends_with("liều mạng thật."),"editable subtitle copy"):return
+	var rewrite:Dictionary=g.Ritual.parse_text(page.replace("mình còn đi được hả?","mình đi được nè."))
+	if not require(g.Ritual.compatible(g.ritual.script_lines,rewrite) and rewrite[2][-1][1].ends_with("được nè."),"editable subtitle copy"):return
 	if not require(not g.Ritual.compatible(rewrite,g.Ritual.parse_text(page.replace("[12]","[92]"))),"invalid text falls back"):return
 	var invalid=g.profile.checkpoint.duplicate(true)
 	invalid.court=12
 	if not require(not g.profile.valid(invalid),"reject impossible court mark"):return
+	var r=g.ritual
+	var opening:Vector3=r.priest.position
 	await court_wait("torch")
 	if failed:return
-	if not require(h.position.y<.3 and not h.flashlight and g.ritual.stage_set.torch.visible and not g.ritual.stage_set.master.visible,"landing, lost torch and master not yet revealed"):return
+	if not require(h.position.y<.3 and not h.flashlight and r.stage_set.torch.visible,"lost torch"):return
+	if not require(r.priest.footfalls>10 and r.priest.rig.get_bone_count()>=14 and r.priest.position.distance_to(opening)>9.,"continuous approach from A5"):return
 	if not check_disk():return
-	await court_walk("torch")
-	await court_walk("approach")
-	if not require(g.ritual.stage_set.master.visible,"master revealed on path"):return
-	await court_walk("escort")
-	for i in 4:
-		await court_walk("posts")
-		if failed:return
-		if i==1:
-			if not check_disk():return
-			g.command("title")
-			g.command("continue")
-			await frames(30)
-			if not require(g.ritual.mark==6 and g.ritual.stage_set.darkened and g.ritual.stage_set.papers[1].visible and g.ritual.active_seals_left()==2,"restore two seals"):return
-	if not require(g.ritual.phase=="dropped" and g.ritual.stage_set.reflection.visible,"dropped seal"):return
-	await court_walk("posts")
-	await court_walk("seat")
+	await court_act("torch")
+	look(r.GLASS)
+	await court_wait("inspect")
+	if not require(r.glass_lit and not r.stepped and r.max_shift<.093,"walk around glass without teleport"):return
+	look(r.goal())
+	await court_wait("escort")
 	if failed:return
+	await walk(46.,-41.8,true)
+	await court_wait("papers")
+	if failed:return
+	for i in 590:
+		if r.arrived:break
+		await frames(1)
+	await walk(46.,-42.2)
+	await court_act("papers")
+	if failed:return
+	print("A5 PASS ",r.priest.footfalls," footsteps, max displacement ",r.max_shift)
+	await walk(31.8,-47.85,true)
+	await court_act("posts")
+	if not require(r.mark==5,"first seal"):return
+	await walk(31.02,-63.04,true)
+	for i in 580:
+		if r.marked_post==1:break
+		await frames(1)
+	look(r.stage_set.wrong.position)
+	await frames(25)
+	await press(KEY_E)
+	if not require(r.wrong_count==1 and r.mark==5 and r.slip_time>0.,"false palm returns seal"):return
+	await press(KEY_F)
+	await frames(80)
+	if not require(not r.wrong_mark and not r.stage_set.wrong.visible,"light test"):return
+	await court_act("posts")
+	if not require(r.mark==6 and r.max_shift<.093,"real palm and second seal"):return
+	if not check_disk():return
+	if test_name=="tai-court":
+		g.command("title")
+		g.command("continue")
+		await frames(30)
+		r=g.ritual
+		if not require(r.mark==6 and r.stage_set.darkened and r.stage_set.papers[1].visible and r.active_seals_left()==2,"restore two seals"):return
+	else:
+		if not require(r.stage_set.papers[1].visible and r.active_seals_left()==2,"two seals during continuous play"):return
+	await walk(58.07,-64.13,true)
+	await court_wait("rescue")
+	await frames(44)
+	if not require(r.priest.down>.78 and r.stage_set.bells.visible,"fall and bell"):return
+	await court_act("rescue")
+	await walk(57.1,-64.14)
+	await press(KEY_E)
+	if not require(r.slide>0. and r.phase=="rescue","release partway"):return
+	await court_act("rescue")
+	await walk(54.53,-64.14)
+	await court_wait("posts")
+	if not require(r.slide==1. and r.marked_post==2,"pull across dry line"):return
+	await walk(60.16,-64.14,true)
+	await court_act("posts")
+	if not require(r.priest.limp and r.mark==7,"third seal after rescue"):return
+	await walk(60.08,-47.87,true)
+	await court_act("posts")
+	await court_act("ankle")
+	if failed:return
+	await frames(40)
+	if not require(r.phase=="dropped" and r.stage_set.reflection.visible and r.early and r.stage_set.stain.visible,"hand before heel"):return
+	await court_act("dropped")
+	await court_act("posts")
+	if failed:return
+	if not require(r.mark==8 and r.phase=="bell","fourth seal by hand"):return
+	await walk(59.,-62.14,true)
+	await court_act("bell")
+	await walk(46.,-55.65,true)
+	await court_act("seat")
+	if failed:return
+	print("SEALS PASS ",r.priest.footfalls," footsteps, max displacement ",r.max_shift)
 	await court_wait("mind")
 	if failed:return
-	if not require(g.ritual.stage_set.pupils.visible and g.ritual.stage_set.faces.size()==39 and g.audio.hush>.5,"39 apparitions on fifth second"):return
+	if not require(r.stage_set.pupils.visible and r.stage_set.faces.size()==39 and g.audio.hush>.5,"39 apparitions on fifth second"):return
 	g.back_out()
-	var left:float=g.ritual.remaining
+	var left:float=r.remaining
 	await frames(45)
-	if not require(g.mode=="pause" and g.ritual.remaining==left,"reading paused"):return
+	if not require(g.mode=="pause" and r.remaining==left,"captions paused"):return
 	g.back_out()
-	await court_wait("choice",1500)
+	look(r.RIGHT)
+	await frames(67)
+	if not require(r.touched and r.reading_right and not r.reading_left,"right clue first"):return
+	look(r.LEFT)
+	await court_wait("choice",1700)
 	if failed:return
 	if not check_disk():return
+	await frames(230)
+	if not require(r.phase=="choice" and r.max_shift<.093,"decision has no timer, no jumps"):return
 	await press(KEY_2)
-	if not require(g.ritual.phase=="keep","keep seal"):return
-	await court_wait("end_keep",600)
+	if not require(r.phase=="keep","keep seal"):return
+	await court_wait("dawn")
+	await walk(46.,-51.9)
+	await court_wait("end_keep")
 	if failed:return
 	await press(KEY_1)
-	if not require(g.ritual.phase=="choice","retry from Ending B back to choice"):return
+	if not require(r.phase=="choice","restore decision after dawn"):return
 	g.command("title")
 	if not require(g.audio.hush==0. and not g.ritual,"menu releases stage"):return
 	g.command("continue")
 	await frames(26)
-	if not require(g.ritual.phase=="choice" and g.ritual.stage_set.pupils.visible,"restore choice"):return
+	r=g.ritual
+	if not require(r.phase=="choice" and r.stage_set.pupils.visible,"restore choice"):return
 	await press(KEY_1)
-	if not require(g.ritual.phase=="tear","tear seal"):return
+	if not require(r.phase=="tear","tear seal"):return
 	await court_wait("bench")
-	if not require(g.ritual.stage_set.girl.visible and not g.ritual.stage_set.master.visible,"girl replaces master"):return
+	if not require(r.stage_set.girl.visible and not r.priest.visible and r.priest.distance>2.,"limping exit before bench"):return
 	if not check_disk():return
+	await court_act("bench")
+	if failed:return
+	look(h.position+Vector3.BACK*4.)
+	await frames(32)
+	look(r.BENCH+Vector3.UP)
+	await court_wait("empty")
+	await press(KEY_F)
 	await court_wait("heels")
 	if failed:return
-	await frames(232)
-	if not require(g.ritual.hoof==3 and g.ritual.caption==g.Case.LINES.teacher,"three heels and final line"):return
+	await frames(224)
+	if not require(r.hoof==3 and r.caption==g.Case.LINES.teacher,"three heels and final line"):return
 	await court_wait("end")
 	await press(KEY_E)
 	if not require(g.mode=="title" and g.profile.checkpoint.court==11,"ending returns to title"):return
 	g.command("continue")
 	await frames(5)
 	if not require(g.ritual.phase=="bench" and not g.ritual.stage_set.torch.visible,"resume before final scene"):return
+	if test_name=="tai-court":
+		await court_variants()
+		if failed:return
 	g.command("title")
 	print("COURT PASS ",steps," checks")
+
+func restore_court(mark:int):
+	g.profile.checkpoint.court=mark
+	g.profile.checkpoint.at=[5000,9,-2200,0,0]
+	g.command("checkpoint")
+	await frames(24)
+
+func court_variants():
+	# Halfway checkpoints, missed warnings, and no-input recovery.
+	await restore_court(1)
+	var r=g.ritual
+	await frames(574)
+	if not require(r.phase=="torch" and r.stepped and not r.glass_lit and r.glass_wait>=1.48,"independent runner steps on unlit glass"):return
+	await court_act("torch")
+	await court_wait("inspect")
+	if failed:return
+	await restore_court(7)
+	r=g.ritual
+	await walk(60.08,-47.87,true)
+	await court_act("posts")
+	if failed:return
+	look(r.DROP)
+	await court_wait("dropped")
+	if not require(not r.early and r.snapped,"late hand pull"):return
+	await court_act("dropped")
+	await walk(60.18,-47.87)
+	await court_act("posts")
+	if not require(r.phase=="bell","recover from late pull"):return
+	await restore_court(9)
+	r=g.ritual
+	await court_wait("mind")
+	if failed:return
+	look(r.LEFT)
+	await frames(414)
+	if not require(r.reading_left and r.touched and not r.reading_right and r.phase=="mind","automatic page, no automatic decision"):return
+	look(r.RIGHT)
+	await court_wait("reply")
+	if failed:return
+	await restore_court(11)
+	r=g.ritual
+	await court_act("bench")
+	await walk(52.,-42.58)
+	look(h.position+Vector3(1.,1.57,.0))
+	await court_wait("empty")
+	await court_wait("heels")
+	if not require(not r.light_raised and not r.stage_set.girl.visible,"rain extinguishes lamp if idle"):return
+	await court_wait("end")
+	if not require(r.hoof==3,"idle ending"):return
+	print("COURT VARIANTS PASS")
 
 func court_frames():
 	g.simulation_active=false
@@ -1027,22 +1149,51 @@ func court_frames():
 	g.command("continue")
 	for n in 139:g.ritual.tick(1./60.)
 	await photo("court-window")
-	for mark in [1,2,4,7,8,9,10,11]:
+	for mark in [2,4,5,6,7,9,10,11]:
 		g.profile.checkpoint.court=mark
 		g.profile.checkpoint.at=[5000,9,-2200,0,0]
 		g.command("checkpoint")
 		var r=g.ritual
-		if mark==2:
-			r.set_phase("talk")
-			r.cue(4)
-		if mark==4:
-			r.place(Vector3(33.1,.065,-46.6),0.,0.)
-			r.face(r.goal())
-		if mark==7:r.post()
-		if mark==9:
-			r.set_phase("mind")
-			r.cue(10)
-		for i in (230 if mark==11 else 80):r.tick(1./60.)
+		match mark:
+			2:
+				for i in 601:
+					r.tick(1./60.)
+					if i in [233,302,374,483]:
+						look(r.priest.position+Vector3.UP)
+						await photo("approach-"+str(i))
+				look(r.priest.position+Vector3.UP)
+			4,5,7:
+				r.place(r.station(mark-4)+Vector3(1.68 if mark<6 else -1.4,0.,1.52),0.,0.)
+				look(r.goal())
+				for i in 146:
+					r.tick(1./60.)
+					if i==48:await photo("seal-"+str(mark))
+				if mark==7:
+					r.place(r.station(3),0.,0.)
+					look(r.goal())
+					r.use()
+					look(r.DROP)
+					for i in 57:r.tick(1./60.)
+			6:
+				r.place(r.TRAP+Vector3(-2.53,0,1.21),0.,0.)
+				look(r.TRAP+Vector3.UP*.57)
+				for i in 132:r.tick(1./60.)
+			9:
+				for i in 662:r.tick(1./60.)
+				look(r.LEFT)
+				for i in 22:r.tick(1./60.)
+				await photo("left")
+				look(r.RIGHT)
+				for i in 57:r.tick(1./60.)
+			10:
+				for i in 27:r.tick(1./60.)
+			11:
+				for i in 122:r.tick(1./60.)
+				await photo("bench")
+				look(r.goal())
+				r.use()
+				look(r.BENCH+Vector3.UP*.87)
+				for i in 61:r.tick(1./60.)
 		g.fade=0.
 		await photo("court-"+str(mark))
 	print("COURT FRAMES PASS")

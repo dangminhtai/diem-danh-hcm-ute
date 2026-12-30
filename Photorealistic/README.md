@@ -1,6 +1,6 @@
 # Điểm Danh
 
-**v1.0.5 (`v1.0.5-d1-104`)** · [Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.5-d1-104/DiemDanh.exe) · [Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.5-d1-104/DiemDanh-v1.0.5-d1-104-Windows-x64.zip) · [Mở mã nguồn và build](BUILD.md)
+**v1.0.6 (`v1.0.6-d1-104`)** · [Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.6-d1-104/DiemDanh.exe) · [Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.6-d1-104/DiemDanh-v1.0.6-d1-104-Windows-x64.zip) · [Mở mã nguồn và build](BUILD.md)
 
 **22:00 · Ngày 01/04.** Tài tỉnh dậy trên giường tầng phòng **D1-104** khi tiếng đồng hồ báo thức vang lên giữa căn phòng cúp điện. 14 cuộc gọi nhỡ, loạt tin nhắn từ *"Kẻ phiền phức"*, và tờ thời khóa biểu treo tường nhắc buổi kiểm tra giữa kỳ môn **Machine Learning** tại **A5-401**. Trong cơn vội vã sợ rớt môn, Tài lấy đèn pin và áo mưa lao ra mưa — bỏ quên điện thoại trên bàn.
 
@@ -18,9 +18,11 @@ Game có máu, tiếng động đột ngột, cảnh truy đuổi và đèn ch�
 
 Khi mở tủ điện, đối chiếu phiếu bảo trì với sơ đồ ngoài hành lang. Nhấn **Tab** để xem lại sơ đồ. Sau khi nhìn kỹ đồng hồ trên bảng, thử đọc lại ghi chú của Tài ở những chỗ khác nhau.
 
-## Bản thử 1.0.5 trên main
+## Sân mái vòm · 1.0.6
 
-Sau khi đập cửa sổ A5, Tài rơi xuống sân. Người chơi nhặt lại đèn pin, gặp thầy áo vàng và dẫn ông ra nhà vòm. Lời thoại mới luôn hiện bằng chữ. Nhấn **E** để đọc nhanh hoặc chờ câu tiếp theo. Tại vòng bùa, chọn **1** hoặc **2**. Cũng có thể chọn bằng phím mũi tên rồi nhấn **E**.
+Ngay sau cú rơi từ cửa sổ A5, tìm đèn pin và dõi theo ánh đèn dầu ở hông nhà. Phụ đề chạy trong lúc chơi. Dùng **E** hoặc chuột trái để nhặt đồ, nắm tay và dán bùa. **F** bật tắt đèn, **H** xem gợi ý.
+
+Khi nắm tay thầy, đi lùi qua vệt son. Giữ **E** rồi buông để thả, hoặc nhấn **E** một lần để nắm và một lần nữa để thả. Trong vòng son, rọi xuống cả hai phía. Khi quyết định, giữ chuột phải ở bên trái hoặc phải màn hình để soi lại. Chọn **1**, **2**, chuột trái hoặc phím mũi tên rồi nhấn **E**. Có thể suy nghĩ bao lâu tùy ý.
 
 Bản thử Windows có lối vào nhanh **Choi-tu-cua-so.cmd**. Lối này dùng bản lưu riêng trong `tai-d104-san.cfg`. Để xem lại từ đầu đoạn rơi, mở danh sách mốc và chọn **Sau lớp kính**. Để chơi trọn tuyến, mở **DiemDanh.exe** bình thường.
 

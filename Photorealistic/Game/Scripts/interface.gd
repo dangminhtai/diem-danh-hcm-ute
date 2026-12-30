@@ -492,8 +492,8 @@ func draw_note():
 		tag("SÂN MÁI VÒM    ·    BỐN LÁ BÙA",381,226,DUST)
 		txt("Lời dặn của thầy pháp",379,326,53,INK,BOOK)
 		line(381,355,1210,355,DUST,2.)
-		paragraph("Dán bốn lá bùa vàng lên đúng bốn cây cột có đánh dấu son quanh sân mái vòm, rồi ngồi vào giữa vòng tròn.",382,426,810,25,INK,BOOK,1.42)
-		paragraph("Dù nghe thấy bất cứ điều gì cũng không được tự ý gỡ bùa xuống. Có nghe giọng người quen gọi tên cũng không được trả lời.",382,556,810,27,STAMP,Type.HAND,1.34)
+		paragraph("Thầy bảo mình dán bùa lên dấu tay thầy. Son còn ướt. Thử dịch đèn xem dấu nào đứng yên.",382,426,810,25,INK,BOOK,1.42)
+		paragraph("Qua vệt son thì an toàn. Nếu thầy ngã, nắm lấy tay thầy rồi đi lùi. Nhớ nhặt cả chiếc chuông.",382,556,810,27,STAMP,Type.HAND,1.34)
 		close_note("Gấp lại",818)
 	elif game.note_key=="papers":
 		rect(308,141,984,574,PAPER)

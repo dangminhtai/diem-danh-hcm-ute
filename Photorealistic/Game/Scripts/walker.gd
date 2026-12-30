@@ -201,7 +201,7 @@ func fire() -> bool:
 	shake = .024
 	return true
 
-func tick(dt: float, fear: float, can_move: bool, simulated=false, vector=Vector2.ZERO, fast=false, low=false) -> void:
+func tick(dt: float, fear: float, can_move: bool, simulated=false, vector=Vector2.ZERO, fast=false, low=false, pace:=1.) -> void:
 	var direction := Vector2.ZERO
 	var want_sprint := false
 	var crouch := false
@@ -229,7 +229,7 @@ func tick(dt: float, fear: float, can_move: bool, simulated=false, vector=Vector
 		var regen := (.22 if not moving else .165) if outdoor_rush else (.139 if not moving else .104)
 		energy = minf(1.,energy+dt*regen)
 	var sprint_speed := 6.18 if outdoor_rush else 5.72
-	speed = sprint_speed if running else (3.21 if standing else 1.44)
+	speed = (sprint_speed if running else (3.21 if standing else 1.44))*pace
 	var wish := transform.basis*Vector3(direction.x,0,direction.y)*speed
 	velocity.x = move_toward(velocity.x,wish.x,dt*24.)
 	velocity.z = move_toward(velocity.z,wish.z,dt*24.)

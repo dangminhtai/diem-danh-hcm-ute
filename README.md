@@ -2,7 +2,7 @@
 
 **22:00 · Ngày 01/04 · KTX Khu D (D1-104) → Phòng học A5-401 → Sân mái vòm.**
 
-**v1.0.5** &nbsp; · &nbsp; **[Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.5-d1-104/DiemDanh.exe)** &nbsp; · &nbsp; **[Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.5-d1-104/DiemDanh-v1.0.5-d1-104-Windows-x64.zip)** &nbsp; · &nbsp; [GitHub Releases](https://github.com/dangminhtai/diem-danh-hcm-ute/releases) &nbsp; · &nbsp; [Trạng thái build Windows](https://github.com/dangminhtai/diem-danh-hcm-ute/actions/workflows/release.yml)
+**v1.0.6** &nbsp; · &nbsp; **[Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.6-d1-104/DiemDanh.exe)** &nbsp; · &nbsp; **[Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.6-d1-104/DiemDanh-v1.0.6-d1-104-Windows-x64.zip)** &nbsp; · &nbsp; [GitHub Releases](https://github.com/dangminhtai/diem-danh-hcm-ute/releases) &nbsp; · &nbsp; [Trạng thái build Windows](https://github.com/dangminhtai/diem-danh-hcm-ute/actions/workflows/release.yml)
 
 *Điểm Danh* là game kinh dị sinh tồn góc nhìn thứ nhất bằng tiếng Việt, chơi đơn và ngoại tuyến, lấy cảm hứng từ khuôn viên HCM-UTE về đêm.
 
@@ -24,9 +24,13 @@ Trong lớp có một chiếc đồng hồ. Thử đứng yên nghe nó chạy, 
 
 Trong phòng D1-104, nhấn **E** để xem chiếc [điện thoại dựng bằng Blender](Source/tai/D104Phone.blend). **Thiết lập** có thêm mục **Âm thanh** để chỉnh giọng nói và phụ đề. Nhấn **F3** để xem GPU và chất lượng kết xuất. Xem [hướng dẫn](Photorealistic/README.md) và [kiểm tra tuyến chơi](docs/qa-dem-a5.md).
 
+## Sân mái vòm
+
+Sau cú rơi, Tài tự tìm đèn pin. Bên hông A5, một người mặc áo vàng đang chạy về phía cậu. Hãy nhìn xem dưới chân ông có gì. Lời thoại mới hiện trong lúc chơi. [Kịch bản đoạn sân](Photorealistic/Game/Story/chapter2.txt) có tiết lộ cả hai nhánh.
+
 ## Bắt đầu chơi (Windows x64)
 
-1. Tải **DiemDanh.exe** (hoặc giải nén gói **DiemDanh-v1.0.5-d1-104-Windows-x64.zip**) rồi mở trực tiếp — không cần cài Godot hay Python. Có thể mở **Choi-tu-cua-so.cmd** trong bản ZIP để thử ngay phần nối tiếp từ cửa sổ tầng 4 A5 xuống sân mái vòm.
+1. Tải **DiemDanh.exe** (hoặc giải nén gói **DiemDanh-v1.0.6-d1-104-Windows-x64.zip**) rồi mở trực tiếp — không cần cài Godot hay Python. Có thể mở **Choi-tu-cua-so.cmd** trong bản ZIP để thử ngay phần nối tiếp từ cửa sổ tầng 4 A5 xuống sân mái vòm.
 2. Chọn **Bắt đầu cùng Tài**. Tắt đồng hồ báo thức trên bàn, xem điện thoại rồi nhấn **E** để đặt máy xuống. Lấy **đèn pin** trên bàn và **áo mưa** cạnh cửa.
 3. Nhấn **M** để mở bản đồ, **Tab / J** để mở sổ tay và túi đồ, **H** để xem gợi ý. Khi bị truy đuổi, giữ **Shift** để chạy và nhấn **R** để chớp đèn làm khựng thực thể.
 
@@ -36,11 +40,11 @@ Trong phòng D1-104, nhấn **E** để xem chiếc [điện thoại dựng bằ
 
 ## Kiểm tra bản tải
 
-Bản Windows chưa ký số. Trong PowerShell, đối chiếu mã băm với [SHA256SUMS.txt](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.5-d1-104/SHA256SUMS.txt):
+Bản Windows chưa ký số. Trong PowerShell, đối chiếu mã băm với [SHA256SUMS.txt](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.6-d1-104/SHA256SUMS.txt):
 
 ```powershell
 Get-FileHash .\DiemDanh.exe -Algorithm SHA256
-Get-FileHash .\DiemDanh-v1.0.5-d1-104-Windows-x64.zip -Algorithm SHA256
+Get-FileHash .\DiemDanh-v1.0.6-d1-104-Windows-x64.zip -Algorithm SHA256
 ```
 
 ## Mở dự án

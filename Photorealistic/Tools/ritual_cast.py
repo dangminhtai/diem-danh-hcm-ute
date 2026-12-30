@@ -238,10 +238,15 @@ def trigram(x, y, z, r, bits, angle=0):
 # 1. TAOIST MASTER (Mantle, Visage, Lantern) — Continuous PBR Robe & Details
 # ==============================================================================
 group = 'Mantle'
+limbs = {}
 for s in (-1, 1):
+    start = len(parts.get(group, []))
     tube_path([(s * .125, 0, .06), (s * .11, 0, .42), (s * .10, 0, .78)], [.064, .074, .084], ink, n=16)
     ball((.132 * s, -.044, .058), (.068, .148, .054), ink)
     ball((.132 * s, -.044, .024), (.070, .150, .022), oxide)
+
+    for piece in parts[group][start:]:
+        limbs[piece] = 'leg'
 
 loft([(.11, .355, .245, .012), (.19, .344, .236, .012)], ink, .055, 64)
 # Continuous robe from hem smoothly up over shoulders to collar (no disconnected shoulder balls!)
@@ -268,6 +273,7 @@ for s in (-1, 1):
     trigram(s * .16, -.169, .699, .068, 1 if s < 0 else 6, .10 * s)
     trigram(s * .192, -.211, .438, .070, 2 if s < 0 else 4, -.04 * s)
 
+    start = len(parts[group])
     # Smooth continuous wide bell sleeve from shoulder into forearm cuff
     a, b, c = (s * .205, .004, 1.385), (s * .345, -.042, 1.135), (s * .392, -.286, 1.134 + .152 * s)
     v, f, uvs = [], [], []
@@ -297,6 +303,9 @@ for s in (-1, 1):
         ball((c[0] + .009 * s, -.382 + i * .020, c[2] - .011), (.035, .013, .035), skin, 10)
     ball((c[0] - .030 * s, -.352, c[2] + .022), (.020, .038, .024), skin)
 
+    for piece in parts[group][start:]:
+        limbs[piece] = 'arm'
+
 loft([(.955, .206, .168, 0), (.985, .209, .172, 0), (1.045, .208, .172, 0)], embroider, .015)
 for s in (-1, 1):
     band([(s * .082, -.248, .58 + s * .04), (s * .059, -.222, .768), (s * .018, -.206, 1.0)], .034, embroider)
@@ -307,9 +316,11 @@ loft([(.68, .055, .085, -.044, .245), (.78, .084, .135, -.044, .245), (.88, .078
 rod((-.262, .087, .754), (-.522, .24, 1.78), .021, oxide)
 rod((-.482, .21, 1.627), (-.522, .24, 1.781), .024, cord)
 rod((-.602, .21, 1.598), (-.364, .21, 1.658), .019, bronze)
+group = 'HandBell'
 rod((-.392, -.36, .981), (-.392, -.36, .872), .010, bronze)
 rod((-.392, -.36, .80), (-.392, -.36, .91), .064, bronze, .018, 24)
 ball((-.392, -.36, .79), (.016, .016, .020), oxide)
+group = 'Mantle'
 tube_path([(0, 0, 1.39), (0, -.01, 1.50), (0, -.015, 1.60)], [.080, .068, .064], skin, n=20)
 
 group = 'Visage'
@@ -676,6 +687,67 @@ for i in range(360):
     ribbon(pts, widths, normal_hint, girl_hair)
 
 
+# Keep the entire robe as a single skin. All joints point up in bind pose so
+# their local X axis can describe flexion on both sides in Godot.
+arm_data = bpy.data.armatures.new("CourtRig")
+rig = bpy.data.objects.new("Bearer", arm_data)
+bpy.context.collection.objects.link(rig)
+bpy.context.view_layer.objects.active = rig
+rig.select_set(True)
+bpy.ops.object.mode_set(mode='EDIT')
+bones = {}
+
+
+def joint(name, point, parent=None):
+    b = arm_data.edit_bones.new(name)
+    b.head = point
+    b.tail = Vector(point) + Vector((0, 0, .085))
+    if parent:
+        b.parent = bones[parent]
+    bones[name] = b
+
+
+joint("Hips", (0, 0, .84))
+joint("Spine", (0, 0, 1.), "Hips")
+for side, suffix in [(-1, 'L'), (1, 'R')]:
+    joint("Thigh"+suffix, (.112*side, 0, .84), "Hips")
+    joint("Shin"+suffix, (.119*side, -.021, .45), "Thigh"+suffix)
+    joint("Shoe"+suffix, (.132*side, 0, .075), "Shin"+suffix)
+    joint("Arm"+suffix, (.205*side, -.004, 1.385), "Spine")
+    joint("Elbow"+suffix, (.345*side, -.064, 1.135), "Arm"+suffix)
+    joint("Fold"+suffix, (.136*side, 0, .835), "Hips")
+bpy.ops.object.mode_set(mode='OBJECT')
+
+
+def blend(x, a, b):
+    t = min(1., max(0., (x-a)/(b-a)))
+    return t*t*(3.-2.*t)
+
+
+bpy.context.view_layer.update()
+for piece in parts['Mantle']:
+    kind = limbs.get(piece)
+    groups = {k: piece.vertex_groups.new(name=k) for k in bones}
+    low = max((piece.matrix_world @ v.co).z for v in piece.data.vertices) < .13
+    for v in piece.data.vertices:
+        x, y, z = piece.matrix_world @ v.co
+        side = "L" if x < 0 else "R"
+        if kind == 'leg':
+            f = blend(z, .35, .55)
+            weights = {"Shoe"+side: 1.} if low else {"Thigh"+side: f, "Shin"+side: 1.-f}
+        elif kind == 'arm':
+            f = blend(-y, .062, .207)
+            weights = {"Arm"+side: 1.-f, "Elbow"+side: f}
+        else:
+            a = blend(z, .925, 1.17)
+            b = 1.-blend(z, .22, .85)
+            # Adjacent cloth panels share the middle seam, with no hard split.
+            f = blend(x, -.17, .17)
+            weights = {"Spine": a, "Hips": 1.-a-b, "FoldL": b*(1.-f), "FoldR": b*f}
+        for name, weight in weights.items():
+            if weight > .00001:
+                groups[name].add([v.index], weight, 'REPLACE')
+
 # Join & export GLB
 for name, pieces in parts.items():
     valid_pieces = [p for p in pieces if p is not None]
@@ -690,6 +762,9 @@ for name, pieces in parts.items():
     o = valid_pieces[0]
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     o.name = name
+    if name == "Mantle":
+        o.parent = rig
+        o.modifiers.new('Deform', 'ARMATURE').object = rig
 
 bpy.ops.export_scene.gltf(
     filepath=str(out),

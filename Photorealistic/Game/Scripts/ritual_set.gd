@@ -15,9 +15,43 @@ const POSTS = [Vector3(30.28,1.53,-47.857),Vector3(30.28,1.53,-64.143),
 	Vector3(61.72,1.53,-64.143),Vector3(61.72,1.53,-47.857)]
 const STUDENT_COUNT := 39
 
-var master := Node3D.new()
-var head := Node3D.new()
-var lamp := Node3D.new()
+const PALM=preload("res://UI/print_palm.svg")
+const SOLE=preload("res://UI/print_foot.svg")
+const HIGH_HEEL=preload("res://UI/print_heel.svg")
+const GLASS=Vector3(55.3,.066,-27.4)
+const TRAP=Vector3(59.7,.06,-64.14)
+const SAFE=Vector3(56.91,.06,-64.14)
+const DROP=Vector3(60.68,.079,-47.86)
+var master:=preload("res://Scripts/bearer.gd").new()
+var lamp:=master.lamp
+var shards:=Node3D.new()
+var falling:=Node3D.new()
+var wrong:MeshInstance3D
+var spare:MeshInstance3D
+var bells:=Node3D.new()
+var fallen:Node3D
+var grip:Node3D
+var trail:=Node3D.new()
+var steps:Array[Node3D]=[]
+var prints:=Node3D.new()
+var left_clue:MeshInstance3D
+var right_clue:MeshInstance3D
+var heel_marks:Array[MeshInstance3D]=[]
+var page:MeshInstance3D
+var stain:MeshInstance3D
+var dent:MeshInstance3D
+var grasp:Node3D
+var scare:Node3D
+var legs:=Node3D.new()
+var dawn:=DirectionalLight3D.new()
+var bend_line:Node3D
+var forearm:Node3D
+var pursuit:=Node3D.new()
+var meeting:=Node3D.new()
+var heel_path:=Node3D.new()
+var clue_light:OmniLight3D
+var water:MeshInstance3D
+var warm:OmniLight3D
 var fire: OmniLight3D
 var red: OmniLight3D
 var rim: OmniLight3D
@@ -33,7 +67,6 @@ var girl_head: Node3D
 var reflection := Node3D.new()
 var last := Node3D.new()
 var down_glow: OmniLight3D
-var shadow := Node3D.new()
 var behind := Node3D.new()
 var shard_pane: MeshInstance3D
 var ring: MeshInstance3D
@@ -106,21 +139,20 @@ func build(g) -> void:
 	g.world.paint.coat(cast)
 	add_child(cast)
 	add_child(master)
-	master.add_child(head)
-	master.add_child(lamp)
-	head.position.y=1.49
-	lamp.position=Vector3(.392,1.3,.36)
-	for pair in [["Mantle",master],["Visage",head],["Lantern",lamp]]:
-		var part: Node3D=cast.get_node(pair[0])
-		part.reparent(pair[1],true)
+	master.setup(cast,g.audio)
 	curl=cast.get_node("Curl")
 	curl.reparent(last,false)
 	curl.hide()
 	fire=spot(lamp,Vector3(0,-.32,.18),"ffb758",5.8,2.35)
 	spot(master,Vector3(-.47,1.97,.86),"ffe0a0",3.,.85)
-	master.position=MEET
-	# Keep master hidden until Tài picks up his torch and walks toward the path ([04]).
-	master.hide()
+	add_child(bells)
+	var loose:=master.bell.duplicate()
+	bells.add_child(loose)
+	loose.position=Vector3(0,.081,0)
+	loose.rotation.z=1.27
+	bells.position=TRAP+Vector3(-.77,.022,1.02)
+	spot(bells,Vector3(.1,.4,0),"ffb44e",1.6,1.24)
+	bells.hide()
 
 	# Veiled female university student ghost (long wet hair covering her face).
 	add_child(girl)
@@ -223,10 +255,12 @@ func build(g) -> void:
 		add_child(hint)
 		hint.position=point
 		hint.rotation.y=side*PI*.5
-		for s in [-1,1]:
-			block(hint,Vector3.ZERO,Vector3(.195,.023,.01),pigment("fc5332",1.5)).rotation.z=s*1.03
+		decal(hint,Vector3.ZERO,Vector2(.224,.318),PALM,Color("db4226"))
+		var drip:=block(hint,Vector3(.022,-.196,.004),Vector3(.008,.17,.005),pigment("a91207",.29))
+		drip.rotation.z=.045
 		spot(hint,Vector3(0,0,.29),"ff9e44",2.4,1.3)
 		charms.append(hint)
+	make_clues(g)
 	marks(0,false)
 
 func make_landing(g) -> void:
@@ -252,14 +286,6 @@ func make_landing(g) -> void:
 	for i in 12:
 		var p:=LAND+Vector3(.19*cos(i)+.011*i,-.051,-.18-i*.105)
 		pool(self,p,Vector2(.3-i*.019,.18),"690911dd")
-	# A third outline leaning on the two long shadows in the lamplight.
-	add_child(shadow)
-	shadow.position=MEET+Vector3(0,-.045,1.43)
-	for i in 3:
-		var x:float=[-.66,.19,.49][i]
-		pool(shadow,Vector3(.72*x,.001*i,0),Vector2(.19,1.),"030407cc").rotation.y=.31*x
-		pool(shadow,Vector3(x-.16*int(i==2),.002,.95),Vector2(.159,.26),"030407ee")
-	shadow.hide()
 
 func make_altar() -> void:
 	add_child(altar)
@@ -303,7 +329,7 @@ func make_ending() -> void:
 	pool(last,Vector3(-.44,.524,.065),Vector2(.36,.18),"1f2e36bd")
 	down_glow=spot(last,Vector3(-.62,1.48,.92),"b6dde2",4.1,1.38)
 	spot(last,Vector3(.97,.411,.61),"ffac4a",2.,.39)
-	var fallen:=lamp.duplicate()
+	fallen=lamp.duplicate()
 	last.add_child(fallen)
 	fallen.get_child(1).light_energy=.23
 	fallen.get_child(1).omni_range=1.6
@@ -321,20 +347,11 @@ func marks(count: int, guide: bool) -> void:
 	darkened=count>=2
 	altar.visible=count==4
 
-func pose(dt: float, focus: Vector3, following: bool) -> void:
+func ambience(dt:float) -> void:
 	throb+=dt
-	var f:=throb*(7.7 if following else 1.57)
-	var diff:=focus-master.position
-	if diff.length_squared()>.001:
-		master.rotation.y=lerp_angle(master.rotation.y,atan2(diff.x,diff.z),minf(1.,dt*5.2))
-	master.position.y=.057+absf(sin(f))*(.043 if following else .003)
-	master.rotation.z=sin(f)*(.039 if following else .006)
-	head.rotation=Vector3(.045+.067*sin(throb),.17*cos(.86*throb),-.095)
-	lamp.rotation.x=.1*sin(f)*(.4 if not following else 2.2)
 	fire.light_energy=2.2+.28*sin(throb*12.)+.22*cos(throb*19.)
-	if girl_head:
-		girl_head.rotation.x=.19+.028*sin(throb*1.35)
-		girl_head.rotation.z=.05+.024*cos(throb*1.1)
+	girl_head.rotation.x=.19+.028*sin(throb*1.35)
+	girl_head.rotation.z=.05+.024*cos(throb*1.1)
 	if darkened:
 		for fixture in ground_lights:fixture.visible=false
 
@@ -359,6 +376,9 @@ func ignite(power:float, turn:float, radius:float, lit:int) -> void:
 
 func reveal() -> void:
 	master.hide()
+	trail.show()
+	prints.hide()
+	fallen.show()
 	pupils.hide()
 	altar.show()
 	ignite(0.,0.,0.,0)
@@ -369,3 +389,141 @@ func reveal() -> void:
 	girl.position=BENCH+Vector3(-.44,.518,-.015)
 	girl.rotation=Vector3(0.,.24,0.)
 	girl.scale=Vector3.ONE
+
+func imprint(parent:Node3D, at:Vector3, icon:Texture2D, size2:Vector2, color:String, yaw:=0.) -> MeshInstance3D:
+	var item:=decal(parent,at,size2,icon,Color(color))
+	item.material_override.render_priority=2
+	item.rotation=Vector3(-PI/2.,yaw,0)
+	return item
+
+func hand(g,parent:Node3D, at:Vector3, k:float) -> Node3D:
+	var part:Node3D=g.world.fingers.duplicate()
+	parent.add_child(part)
+	part.position=at
+	part.scale=Vector3.ONE*k
+	part.rotation=Vector3(.21,.33,1.38)
+	part.show()
+	return part
+
+func make_clues(g) -> void:
+	for node in [shards,falling,meeting,legs,trail,prints,heel_path,pursuit,dawn]:add_child(node)
+	dawn.rotation_degrees=Vector3(-19,-34,0)
+	dawn.light_color=Color("ffdbb0")
+	dawn.light_energy=0.
+	shards.position=GLASS
+	var mirror:=pigment("dbeffe88",.26)
+	mirror.roughness=.08
+	mirror.metallic=.77
+	for i in 18:
+		var debris:=PrismMesh.new()
+		debris.size=Vector3(.083+i*.009,.021,.122)
+		var chip:=prop(shards,debris,mirror,Vector3(.57*sin(i*13.),0.,.51*cos(i*8.6)))
+		chip.rotation=Vector3(0.,i*3.872,.039)
+		if i<9:
+			var shard:=chip.duplicate()
+			falling.add_child(shard)
+			shard.scale*=.62
+	falling.hide()
+	make_bare_feet(legs)
+	meeting.hide()
+	for i in 2:
+		var step:=imprint(meeting,Vector3(-.09+.19*i,.038,-.39*i),SOLE,Vector2(.149,.28),"bbd9d4bf",-.18)
+		if i:step.scale.x=-1.
+	for i in 7:
+		var foot:=imprint(self,TORCH+Vector3(.33-.63*i+.22*(i%2),-.035,-.64-.68*i),SOLE,Vector2(.12,.246),"89bab4b9",.33)
+		if i%2:foot.scale.x=-1.
+		foot.hide()
+		steps.append(foot)
+	# The false print occupies the neighbouring face of the same post.
+	wrong=decal(self,POSTS[1]+Vector3(0,-.06,.202),Vector2(.223,.313),PALM,Color("db4226"))
+	wrong.hide()
+	bend_line=block(self,SAFE+Vector3(.5,.017,0),Vector3(.037,.012,3.17),pigment("b4341d",.66))
+	grip=hand(g,self,TRAP,1.68)
+	forearm=hand(g,self,TRAP,1.34)
+	grip.hide()
+	forearm.hide()
+	bend_line.hide()
+	var cloth:=pigment("2a322f")
+	for i in 2:
+		var streak:=block(self,LAND+Vector3(-.16+.32*i,.023,-.31),Vector3(.092,.003,1.064),cloth)
+		streak.rotation.y=.082
+	spare=imprint(self,DROP+Vector3(.0,.024,.16),GLYPH,Vector2(.149,.446),"fad77b",.31)
+	spare.hide()
+	stain=imprint(self,DROP+Vector3(-.19,.022,.07),PALM,Vector2(.209,.287),"b31d0d",1.12)
+	stain.hide()
+	dent=imprint(self,DROP+Vector3(-.18,.035,.064),HIGH_HEEL,Vector2(.126,.325),"221211",.15)
+	dent.hide()
+	# Crossing the four radial lines from the broken ring leaves short-lived prints.
+	for i in 17:
+		var v:=float(i)/16.
+		var pt:=bells.position.lerp(CENTER,v)+Vector3(.18*(i%2),0.,.19*(i%2))
+		pt.y=.097
+		imprint(pursuit,pt,HIGH_HEEL,Vector2(.112,.28),"9b190e",.99)
+	pursuit.hide()
+	prints.position=CENTER
+	# Interrupt the red pattern with a leak. Keep the two prints legible
+	# when torch, lamp and ring overlap on the tile.
+	leak(Vector3(1.98,.024,-1.02),Vector2(3.42,1.09),.35,Color("8a7a6b"))
+	leak(Vector3(-1.45,.024,-.81),Vector2(1.38,1.12),-.56,Color("391717"))
+	left_clue=imprint(prints,Vector3(-1.42,.05,-.83),PALM,Vector2(.373,.49),"dc351f",.63)
+	right_clue=imprint(prints,Vector3(1.43,.055,-.76),HIGH_HEEL,Vector2(.183,.53),"1a0f0d",-.61)
+	for i in 4:
+		heel_marks.append(imprint(prints,Vector3(1.88+.396*i,.041,-.85-.193*i),HIGH_HEEL,Vector2(.146,.342),"4e0c04",-.72))
+	page=imprint(prints,Vector3(1.43,.063,-.76),GLYPH,Vector2(.436,.626),"e7d7c5",-.61)
+	page.material_override.albedo_texture=null
+	page.material_override.render_priority=4
+	for i in 6:
+		var ink:=block(page,Vector3(-.035,.202-i*.042,.005),Vector3(.28,.009,.001),pigment("443425"))
+		ink.rotation.z=.012*i
+	grasp=hand(g,prints,Vector3(-1.124,.134,-.77),1.4)
+	clue_light=spot(prints,Vector3(-1.46,.52,-.82),"ffecd9",2.1,.41)
+	prints.hide()
+	scare=g.enemy.rig.duplicate(0)
+	add_child(scare)
+	scare.scale=Vector3.ONE*.91
+	scare.hide()
+	for i in 18:
+		var quiet:=i%2
+		var pt:=BENCH+Vector3(1.05+.67*i+.19*quiet,.031,.43+1.07*i)
+		var m:=imprint(trail,pt,SOLE,Vector2(.13,.298),"8eaea36f" if quiet else "11191ede",2.62)
+		if quiet:m.scale.x=-1.
+	trail.hide()
+	for i in 15:
+		var item:=imprint(heel_path,CENTER+Vector3(.52+i*.886+.253*(i%2),.052,1.38+i*.96),SOLE,Vector2(.151,.272),"9ccfcaaf",-.63)
+		if i%2:item.scale.x=-1.
+	heel_path.hide()
+	water=pool(self,POSTS[0]+Vector3(.39,-1.443,0.),Vector2(.06,.06),"b3c7d2d1")
+	water.hide()
+	# Later the player can pick up the actual lantern off the floor.
+	warm=spot(last,Vector3(-.31,.32,.47),"73cdd9",1.1,.73)
+	warm.hide()
+
+func leak(at:Vector3, extent:Vector2, yaw:float, tone:Color) -> void:
+	var patch:=QuadMesh.new()
+	patch.size=extent
+	var m:=ShaderMaterial.new()
+	m.shader=preload("res://UI/son_leak.gdshader")
+	m.set_shader_parameter("pigment",tone)
+	m.render_priority=1
+	var shape:=prop(prints,patch,m,at)
+	shape.rotation=Vector3(-PI/2.,yaw,0.)
+
+func make_bare_feet(parent:Node3D) -> void:
+	var skin:=pigment("726960")
+	for i in 2:
+		var ankle:=Node3D.new()
+		parent.add_child(ankle)
+		var ball:=SphereMesh.new()
+		ball.height=.086
+		ball.radius=.049
+		var shoe:=prop(ankle,ball,skin,Vector3(0,.056,-.05))
+		shoe.scale.z=2.31
+		var shin:=CylinderMesh.new()
+		shin.height=.42
+		shin.bottom_radius=.042
+		shin.top_radius=.061
+		prop(ankle,shin,skin,Vector3(0,.284,.024))
+		for j in 5:
+			var toe:=prop(ankle,ball,skin,Vector3((j-2)*.018,.033,-.149+.004*j))
+			toe.scale=Vector3(.217,.362,.443)
+	parent.hide()
