@@ -7,6 +7,10 @@ var court_time := -1.
 var watching := 0.
 var inspect_time := 0.
 var phone_wait := -1.
+var phone_queue := []
+var seat_wait := -1.
+var guard_wait := -1.
+var behind_wait := -1.
 var ring_from := Vector3.ZERO
 var second_ring := -1.
 var echoing := false
@@ -92,6 +96,14 @@ func footfall(g,strength: float) -> void:
 	if g.stage==8 and g.player.position.x>53. and g.player.position.z< -8. and g.player.position.y>2.84 and strength>.32:
 		stair_delay=.173 if strength>.85 else .274
 
+func phone_dialogue(g,reading_phone: bool) -> void:
+	# A quick close lets Tài finish speaking as he puts the handset down.
+	if g.narration_time>0. or (reading_phone and g.interface.anim<.38):return
+	if not phone_queue.is_empty():
+		g.say(phone_queue.pop_front())
+	elif reading_phone and not g.phone_seen and g.interface.anim>4.9 and g.once("apology"):
+		g.say("sorry")
+
 func road(g,dt: float,p: Vector3) -> void:
 	var camera: Camera3D=g.player.camera
 	if is_instance_valid(outside):
@@ -104,6 +116,11 @@ func road(g,dt: float,p: Vector3) -> void:
 			ring_from=Vector3(p.x-5.8,1.58,p.z+1.86)
 			g.audio.located("vibration",ring_from,-1.5,1.,23.)
 			second_ring=5.65
+			behind_wait=1.21
+	if behind_wait>0.:
+		behind_wait-=dt
+		if behind_wait<=0. and g.narration_time<=0.:
+			g.say("reminder")
 	if second_ring>0.:
 		second_ring-=dt
 		if idle>.68 and second_ring<3.65 and g.once("second_vibration"):
@@ -128,7 +145,10 @@ func road(g,dt: float,p: Vector3) -> void:
 		if behind.dot(-camera.global_basis.z)>.55:
 			after_turn=0.
 			g.audio.located("heel",p-behind*2.38,-3.,.9,14.)
+			if g.narration_time<=0.:g.say("who")
 			quiet=.65
+		elif after_turn<=0. and g.narration_time<=0.:
+			g.say("footsteps",camera.global_position+behind*2.4)
 		if after_turn<=0.:echoing=false
 
 func enter_class(g) -> void:
@@ -159,6 +179,7 @@ func classroom(g,dt: float,p: Vector3) -> void:
 		if plea_wait<=0. and g.stage==6 and g.in_class():
 			g.audio.located("pen_drop",Vector3(34.51,TOP+.05,-10.3),-4.,1.,16.)
 			g.shadow_wait=3.8
+			if g.narration_time<=0. and g.story_once("answer"):g.say("answer")
 	if g.stage==6 and g.in_class() and p.x>27. and g.narration_time<=0. and plea_wait<=0. and g.shadow_wait<=0. and not g.enemy.visible:
 		var chair: Vector3=g.world.chair.position
 		if not g.player.camera.is_position_in_frustum(chair+Vector3.UP*.75) and g.story_once("empty_seat"):
@@ -172,8 +193,12 @@ func classroom(g,dt: float,p: Vector3) -> void:
 				g.story_once("class_return")
 				shadow_time=0.
 				g.world.examinees.show()
+				seat_wait=.58
 				quiet=1.18
 				g.audio.located("page",focus,-10.,.71,18.)
+	if seat_wait>0. and g.stage==7 and g.narration_time<=0.:
+		seat_wait-=dt
+		if seat_wait<=0.:g.say("seat",g.world.seat.global_position+Vector3.UP*.9)
 	if shadow_time>=0.:
 		shadow_time+=dt
 		if g.stage!=7 or g.in_class() or shadow_time>1.51:
@@ -235,6 +260,7 @@ func inspect_heel(g,dt: float) -> void:
 	focus.fov=43. if g.settings.reduced else lerpf(48.,41.,smoothstep(0.,1.83,2.72-inspect_time))
 
 func walk(g,dt: float) -> void:
+	if g.stage<=2 and not phone_queue.is_empty():phone_dialogue(g,false)
 	if inspect_time>0.:
 		if g.stage==9:inspect_heel(g,dt)
 		else:inspect_clock(g,dt)
@@ -270,6 +296,11 @@ func walk(g,dt: float) -> void:
 			if g.stage==8 and p.y<6.2 and p.y>3.75 and p.z< -8. and g.story_once("impact"):
 				g.audio.located("underfloor",Vector3(56.88,2.21,-15.),-4.,.87,18.)
 				quiet=.84
+		10:
+			if g.spoken_id=="guard" and g.narration_time<=0.:
+				guard_wait+=dt
+				if guard_wait>=0. and g.story_once("guard_answer"):
+					g.say("guard_answer",Vector3(22.9,1.38,-4.31))
 		13,14:
 			g.world.dark_edge=maxf(g.world.dark_edge,g.enemy.position.x+1.45)
 		15:
@@ -300,6 +331,10 @@ func lift(g,dt: float,opening: float) -> float:
 	var t: float=g.lift_time
 	if lift_time==0.:
 		variant=0 if g.loops==0 else 1+posmod(g.loops-1,4)
+	if variant==0 and lift_time<1.69 and t>=1.69:
+		g.say("hold_door",Vector3(21.97,1.57,-1.2))
+	elif variant==1 and lift_time<3.85 and t>=3.85 and g.story_once("inside"):
+		g.say("inside",Vector3(18.65,g.menu_eye.position.y,-1.08))
 	if variant==1 and lift_time<3.19 and t>=3.19:
 		g.audio.play("overload",-14.,1.,true)
 	elif variant==2 and lift_time<2.14 and t>=2.14:
@@ -319,7 +354,7 @@ func lift(g,dt: float,opening: float) -> float:
 			opening=maxf(opening,.079*(1.-smoothstep(2.49,2.77,t)))
 			var fingers: Node3D=g.world.fingers
 			fingers.visible=t<2.69
-			fingers.position=Vector3(20.455+.13*smoothstep(2.28,2.69,t),TOP+1.43,-1.19+opening*.968)
+			fingers.position=Vector3(20.321+.13*smoothstep(2.28,2.69,t),TOP+1.43,-1.19+opening*.85)
 			fingers.rotation.y=-PI/2
 	lift_time=t
 	return opening

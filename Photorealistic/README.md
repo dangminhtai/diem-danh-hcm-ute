@@ -48,11 +48,11 @@ Nếu máy không hỗ trợ Vulkan, mở PowerShell tại thư mục chứa `Di
 
 ## Lưu và chơi lại
 
-Game tự lưu khi tìm được manh mối hoặc sang chặng mới. Khi tải lại, các cảnh thoáng qua đã gặp sẽ không lặp lại. Một cuộc truy đuổi đang diễn ra vẫn tiếp tục. Tệp lưu nằm tại `%APPDATA%\HCM-UTE\DiemDanh\tai-d104.cfg` (bản dự phòng `tai-d104.cfg.bak`). Chọn **Chơi từ đầu** và xác nhận sẽ thay thế mốc lưu hiện tại.
+Game tự lưu khi tìm được manh mối hoặc sang chặng mới. Khi tải lại, các cảnh thoáng qua đã gặp sẽ không lặp lại. Một cuộc truy đuổi đang diễn ra vẫn tiếp tục. Tệp lưu nằm tại `%APPDATA%\HCM-UTE\DiemDanh\tai-d104.cfg` (bản dự phòng `tai-d104.cfg.bak`). **Chơi lại từ đầu** đưa Tài về lúc thức dậy ở D1-104. **Chọn mốc** mở lại một trong 16 chặng đã đi tới, với vật phẩm và sự kiện ở đầu chặng. Cả hai cách đều giữ bản lưu chính. Trong lượt chơi lại, mốc thử lại gần nhất được giữ đến khi về màn hình chính. Các chặng mới mở được lưu lâu dài. **Tiếp tục cùng Tài** trở lại bản lưu chính.
 
 ## Nguồn và giấy phép
 
-Ảnh kỷ niệm trong phòng D1-104 được dựng và kết xuất bằng Blender Cycles. Điện thoại, đồng hồ kim và lớp kính nứt được dựng bằng Blender. Game phát ngoại tuyến 26 câu thoại tiếng Việt đã biên tập từ Sound và [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS). Tại bàn học và trong sổ tay, lời cầu cứu khớp với hai dòng chữ trên bàn. Tắt phụ đề vẫn giữ nguyên nét chữ và âm thanh.
+Ảnh kỷ niệm trong phòng D1-104 được dựng và kết xuất bằng Blender Cycles. Bút bi, điện thoại, đồng hồ kim và lớp kính nứt được dựng bằng Blender. Game phát ngoại tuyến 37 câu thoại tiếng Việt. Hai vai sinh viên được dựng từ mẫu giọng tham chiếu bằng [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS). Tại bàn học và trong sổ tay, lời cầu cứu khớp với hai dòng chữ trên bàn. Tắt phụ đề vẫn giữ nguyên nét chữ và âm thanh.
 
 - Engine: [Godot Engine 4.8](Game/Credits/Godot-LICENSE.txt) (MIT)
 - Vật liệu & đạo cụ bổ sung: [Poly Haven CC0](Game/Credits/DiemDanh.txt)

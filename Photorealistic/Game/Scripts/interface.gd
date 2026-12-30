@@ -1,6 +1,7 @@
 extends Control
 # All layouts share a 1600 x 900 logical canvas. Drawing in one layer keeps text crisp above 3D scaling.
 const CLOCK_DETAIL = preload("res://UI/clock_detail.jpg")
+const BALLPOINT = preload("res://UI/ballpoint.png")
 const LAST_LINE = preload("res://UI/last_line.svg")
 const DESK = preload("res://Materials/oak_diff.jpg")
 const Type = preload("res://Scripts/finishes.gd")
@@ -62,7 +63,7 @@ func update_fx(dt: float) -> void:
 		film.set_shader_parameter("fear",game.stress)
 		film.set_shader_parameter("shock",game.shock)
 		film.set_shader_parameter("menu",1. if m in ["title","pause","death"] else 0.)
-		film.set_shader_parameter("quiet",1. if m in ["note","settings","sound","help","credits","journal","switch","confirm","atlas"] else 0.)
+		film.set_shader_parameter("quiet",1. if m in ["note","settings","sound","help","credits","journal","switch","confirm","atlas","chapters"] else 0.)
 		film.set_shader_parameter("hidden",0.)
 		film.set_shader_parameter("fade",game.fade)
 		film.set_shader_parameter("muted",1. if game.settings.reduced else 0.)
@@ -197,7 +198,9 @@ func title_screen():
 	if game.can_continue:
 		choice("continue","Tiếp tục cùng Tài",126,y,516)
 		y+=48
-	choice("new","Chơi từ đầu" if game.can_continue else "Bắt đầu cùng Tài",126,y,501)
+		choice("chapters","Chọn mốc",126,y,516)
+		y+=48
+	choice("new","Chơi lại từ đầu" if game.can_continue else "Bắt đầu cùng Tài",126,y,501)
 	choice("settings","Thiết lập",126,y+48)
 	choice("help","Cách chơi",126,y+96)
 	choice("quit","Thoát",126,y+144)
@@ -210,7 +213,7 @@ func message_card():
 	rect(339,278,4,345,RED)
 	tag("MỐC LƯU D1-104",399,335,RED)
 	txt("Chơi lại từ phòng Tài?",395,422,48,WHITE,BOOK)
-	txt("Mốc hiện tại của Tài sẽ bị thay thế.",399,489,21,FOG)
+	txt("Lượt chơi lại giữ nguyên bản lưu chính và các mốc đã mở.",399,489,21,FOG)
 	choice("back","Quay lại",398,573,302,true)
 	choice("start","Bắt đầu",872,573,279,true)
 
@@ -223,9 +226,33 @@ func paused():
 	choice("campus","Bản đồ",123,524)
 	choice("help","Cách chơi",123,578)
 	choice("settings","Thiết lập",123,632)
-	choice("checkpoint","Tải mốc đã lưu",123,686)
-	choice("title","Về màn hình chính",123,740,520)
-	right("Tự lưu khi hoàn thành mục tiêu",1481,834,17,FOG)
+	choice("checkpoint","Tải mốc gần nhất",123,686)
+	choice("chapters","Chọn mốc",123,740,520)
+	choice("title","Về màn hình chính",123,794,520)
+	right("Tự lưu khi hoàn thành mục tiêu" if game.profile.replay.is_empty() else "Đang chơi lại. Bản lưu chính được giữ nguyên.",1481,834,17,FOG)
+
+func chapters():
+	rect(0,0,1600,900,Color("040909be"))
+	tag("ĐIỂM DANH",116,107,RED)
+	txt("Chọn mốc",108,201,72,WHITE,BOOK)
+	right("%d mốc đã mở"%(game.profile.unlocked+1),1480,197,21,TEAL,BOLD)
+	line(115,239,1484,239,Color(ASH,.34))
+	for i in range(game.Profile.STARTS.size()):
+		var x:=116+int(i/8)*708
+		var y:=301+(i%8)*58
+		var open:bool=i<=game.profile.unlocked
+		var active:bool=open and zone("scene_"+str(i),x-7,y-35,655,52)
+		if active:
+			rect(x-7,y-35,655,52,Color("192222"))
+			rect(x-7,y-35,3,52,RED)
+		txt("%02d"%(i+1),x+18,y,17,GOLD if open else ASH,BOLD)
+		if open:
+			txt(game.Profile.STARTS[i][0],x+81,y,23,WHITE if active else FOG,BOLD if active else FONT)
+			if i==game.profile.checkpoint.get("stage",-1):right("Bản lưu chính",x+625,y,17,TEAL)
+		else:txt("Chưa mở",x+81,y,20,ASH)
+	line(115,769,1484,769,Color(ASH,.34))
+	footer()
+	right("Chơi lại từ đầu mốc. Tiến độ chính và các mốc đã mở được giữ nguyên.",1481,842,19,FOG)
 
 func controls():
 	tag("ĐIỂM DANH",119,112,RED)
@@ -306,6 +333,8 @@ func phone():
 	if game.input_delay<=0.:
 		keycap("E",123,721,47,TEAL)
 		txt("Đặt điện thoại xuống",193,722,22,WHITE,BOLD)
+	if game.note_return=="play" and game.narration_time>0.:
+		subtitle(game.narration,859)
 
 func close_note(label: String, y: float) -> void:
 	var x := 800.-(BOLD.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x+58.)*.5
@@ -363,9 +392,33 @@ func clock_note() -> void:
 		paragraph("Mà sao cái điện thoại dưới đó cũng chỉ mới 02:15?",825,626,475,24,INK,BOOK,1.36)
 	close_note("Khép lại",823)
 
+func inspect_pen():
+	var pickup:bool=game.note_return=="play"
+	var rise:=1. if game.settings.reduced or not pickup else smoothstep(0.,.82,anim)
+	var stow:=smoothstep(2.33,2.7,anim) if pickup and not game.settings.reduced else 0.
+	rect(0,0,1600,900,Color("030807bf"))
+	draw_texture_rect(DESK,Rect2(187,185,1222,461),false,Color("8f725c"))
+	rect(187,185,1222,461,Color("08080798"))
+	tag("NGĂN BÀN GIỮA LỚP",189,145,GOLD)
+	right("A5-401",1409,145,18,FOG,BOLD)
+	var pivot:=Vector2(800,414+105*(1.-rise)+385*stow)
+	var size_px:=Vector2(1124,281)*(.67+.33*rise-.44*stow)
+	# Local canvas transform retains the correct aspect ratio on ultrawide displays.
+	draw_set_transform(off+pivot*ratio,lerpf(.04,-.178,rise)+stow*.32,Vector2.ONE*ratio)
+	draw_texture_rect(BALLPOINT,Rect2(-size_px*.5+Vector2(10,22),size_px),false,Color("0000008b"))
+	draw_texture_rect(BALLPOINT,Rect2(-size_px*.5,size_px),false,Color("e0e5e5"))
+	draw_set_transform(off,0.,Vector2.ONE*ratio)
+	if pickup:
+		if game.narration_time>0.:subtitle(game.narration,722)
+	else:
+		center("Bút bi dính máu",800,718,34,WHITE,BOOK)
+		close_note("Cất vào túi",812)
+
 func draw_note():
 	if game.note_key=="wakeup":
 		phone()
+	elif game.note_key=="pen":
+		inspect_pen()
 	elif game.note_key=="schedule":
 		timetable()
 	elif game.note_key=="diagram":
@@ -400,7 +453,8 @@ func draw_note():
 		if game.note_return=="journal":
 			if anim<game.audio.recall.stream.get_length()+.26:subtitle(Case.LINES.plea,722,WHITE,anim)
 		elif game.narration_time>0.:subtitle(game.narration,722)
-		close_note("Cất bút" if game.note_return=="play" else "Khép lại",812)
+		if game.note_return=="play":right("Đã cất bút bi vào túi",1409,145,19,TEAL,BOLD)
+		close_note("Rời bàn" if game.note_return=="play" else "Khép lại",812)
 	zone("read",0,0,1600,900)
 
 func campus_plan(area: Rect2,large: bool) -> void:
@@ -494,7 +548,7 @@ func journal():
 			var info: Array=Case.ITEMS[id]
 			var cx:=806+(idx%2)*350
 			var cy:=132+(idx/2)*113
-			var action_id:="broken" if id=="broken" else ("plea" if id=="pen" else "item_"+id)
+			var action_id:="broken" if id=="broken" else ("pen" if id=="pen" else "item_"+id)
 			var active:=zone(action_id,cx,cy,334,100)
 			if active:selected_item=id
 			var chosen: bool=selected_item==id
@@ -657,7 +711,8 @@ func final_page():
 		if game.toggles[1] and game.toggles[3]:clue="Cả quạt lẫn ổ cắm đều bị ngấm nước. Chỉ bật hai mạch đèn."
 	paragraph(clue,121,445,651,24,FOG)
 	choice("checkpoint","Thử lại từ mốc đã lưu",123,626,650)
-	choice("title","Về màn hình chính",123,695,610)
+	choice("chapters","Chọn mốc",123,695,610)
+	choice("title","Về màn hình chính",123,764,610)
 
 func reticle(focus_key,label_text):
 	if focus_key!="":
@@ -696,25 +751,40 @@ func shortcuts():
 	keycap("TAB",1383,825,63,FOG)
 	txt("SỔ TAY",1460,823,14,FOG,wide)
 
+func plea_caption(elapsed: float) -> String:
+	if elapsed<.44:return ""
+	if elapsed<1.36:return "Nếu…"
+	if elapsed<3.29:return "Nếu là anh…"
+	if elapsed<3.96:return "Nếu là anh… cứu…"
+	return Case.LINES.plea
+
 func subtitle(text: String,y:=727,col:=WHITE,replay_time: float=-1.):
 	if not game.settings.subtitles or text.is_empty():return
-	var whisper: bool = text in [Case.LINES.near,Case.LINES.plea,Case.LINES.reply]
+	var whisper: bool = replay_time>=0. or game.spoken_id in Case.FEMALE
 	# Let the player hear the breath before revealing the next phrase.
 	if replay_time>=0.:
-		if replay_time<1.92:text=text.get_slice("…",0)+"…"
-	elif game.spoken_id in ["plea","window","clock","broken","rest"]:
+		text=plea_caption(replay_time)
+	elif game.spoken_id in ["plea","window","clock","broken","rest","missed","answer","reply"]:
 		var elapsed: float=game.audio.streams["vo_"+game.spoken_id].get_length()+.26-game.narration_time
 		match game.spoken_id:
 			"plea":
-				if elapsed<1.92:text=text.get_slice("…",0)+"…"
+				text=plea_caption(elapsed)
+			"answer":
+				if elapsed<.5:return
+				if elapsed<1.34:text="Ai…"
+			"reply":
+				if elapsed<1.32:text=text.get_slice("…",0)+"…"
 			"window":
-				if elapsed<2.26:return
+				if elapsed<.39:return
+			"missed":
+				if elapsed<2.17:text=text.get_slice("?",0)+"?"
 			"clock":
-				if elapsed<1.73:text=text.get_slice("?",0)+"?"
+				if elapsed<1.33:text=text.get_slice("?",0)+"?"
 			"broken":
 				if elapsed<1.82:text=text.get_slice("…",0)+"…"
 			"rest":
-				if elapsed<1.81:text=text.get_slice("…",0)+"…"
+				if elapsed<1.54:text=text.get_slice("…",0)+"…"
+	if text.is_empty():return
 	var face: Font=BOOK if whisper else FONT
 	var size_px := 26 if whisper else 23
 	var limit := 880 if OS.has_feature("mobile") else 1050
@@ -727,29 +797,6 @@ func subtitle(text: String,y:=727,col:=WHITE,replay_time: float=-1.):
 		var block:=face.get_multiline_string_size(text,HORIZONTAL_ALIGNMENT_CENTER,limit,size_px)
 		panel(Rect2(776-limit*.5,y-block.y-7,limit+48,block.y+20),tint,9)
 		draw_multiline_string(face,Vector2(800-limit*.5,y-block.y+23),text,HORIZONTAL_ALIGNMENT_CENTER,limit,size_px,-1,col)
-
-# Floor indicator in the lift.
-func lift_display():
-	var labels:=["01","02","03","04"] if game.lift_floor==0 else ["03","02","01","04"]
-	var stop:=clampi(game.last_lift,0,3)
-	var led:=Color("ff7050")
-	panel(Rect2(631,354,338,192),Color("141b1b"),15,Color("38413f"),2)
-	line(649,357,951,357,Color("677370"),1.)
-	panel(Rect2(652,375,296,133),Color("090a09"),8,Color("030504"),3)
-	for x in [645,955]:
-		draw_circle(Vector2(x,522),4.,Color("47504c"))
-		line(x-2,524,x+2,520,NIGHT,1.6)
-	for i in 4:
-		var x:=749+i*34
-		rect(x,524,21,4,led if i==stop else Color("462921"))
-	# The requested direction stays lit when the display returns to 04.
-	var direction:=1. if game.lift_floor!=0 else -1.
-	var tip:=Vector2(706,441+direction*13.)
-	draw_polyline(PackedVector2Array([tip+Vector2(-12,-direction*13.),tip,tip+Vector2(12,-direction*13.)]),led,4.,true)
-	draw_line(tip,tip+Vector2(0.,-direction*30.),led,4.,true)
-	center(labels[stop],816,474,89,led,title_font)
-	if game.director.variant==1 and game.lift_time>3.1 and game.lift_time<4.9:
-		center("QUÁ TẢI",800,603,22,led,wide)
 
 func waypoint(goal: Array,clr: Color,danger: bool):
 	if goal.size()>0:
@@ -808,6 +855,7 @@ func _draw():
 		"boot": splash()
 		"title": title_screen()
 		"pause": paused()
+		"chapters": chapters()
 		"confirm": message_card()
 		"help": controls()
 		"credits": credits()
@@ -820,8 +868,7 @@ func _draw():
 		"play": hud()
 		"wake":
 			if game.narration_time>0.:subtitle(game.narration)
-	if game.mode=="lift" and game.lift_time>2.61 and game.lift_time<5.42:
-		lift_display()
+	if game.mode=="lift" and game.narration_time>0.:subtitle(game.narration)
 	if game.toast_time>0. and game.mode!="boot":
 		var wd=BOLD.get_string_size(game.toast,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x+52
 		var sy=55 if game.mode!="play" else 222

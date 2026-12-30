@@ -9,6 +9,56 @@ var checkpoint := {}
 var saved := false
 var recovered := false
 
+# Scene starts recorded on the walkable route, independent of later autosaves.
+# Coordinates are centimetres and camera angles are milliradians, as in remember_walk.
+const STARTS = [
+	["Phòng D1-104",[2026,14,-30739,1580,-371]],
+	["Rời phòng",[2144,2,-30511,-2671,-98]],
+	["Đường đến giảng đường",[2144,3,-30511,3043,-107]],
+	["Cầu thang A5",[6218,3,-264,1911,-71]],
+	["Sổ điểm danh",[3480,1279,-846,194,-500]],
+	["Bút bi dính máu",[2999,1279,-1251,-823,-462]],
+	["Tủ điện",[2999,1279,-1251,-823,-462]],
+	["Đồng hồ đứng kim",[2328,1279,-731,1520,-56]],
+	["Xuống tầng trệt",[2512,1279,-960,322,376]],
+	["Điện thoại vỡ",[5773,222,-1375,553,-748]],
+	["Cửa cuốn",[2499,3,-208,754,-160]],
+	["Thang máy",[5807,1,-156,-1635,-82]],
+	["Ghế nghỉ tầng bốn",[2244,1288,-120,180,-51]],
+	["Cuộc truy đuổi",[2336,1279,-664,-1571,-71]],
+	["Búa thoát hiểm",[3812,1279,-656,-1221,-59]],
+	["Sau lớp kính",[5039,1279,-1668,11,11]],
+]
+var unlocked := -1
+var replay := {}
+
+func active() -> Dictionary:
+	return checkpoint if replay.is_empty() else replay
+
+func scene_start(step: int) -> Dictionary:
+	if step<0 or step>unlocked or step>=STARTS.size():return {}
+	var bag: Dictionary={}
+	for item in [["torch",1],["coat",1],["pen",6],["broken",9],["hammer",14]]:
+		if step>=item[1]:bag[item[0]]=true
+	var mem:=StoryMemory.new()
+	mem.answers=1 if step==5 else (2 if step>5 else 0)
+	mem.panel_read=step>=7
+	mem.diagram_read=step>=7
+	if step>=5:mem.seen["count"]=true
+	if step>=6:mem.seen["answer"]=true
+	if step>=10:mem.seen["heel"]=true
+	return {"schema":1,"stage":step,"items":bag,"at":STARTS[step][1].duplicate(),
+		"loops":1 if step>=12 else 0,"memory":mem.snapshot(step==0,step>0)}
+
+func record(data: Dictionary) -> bool:
+	if not valid(data):return false
+	if replay.is_empty():checkpoint=data
+	else:replay=data
+	if not replay.is_empty() and data.stage<=unlocked:return true
+	unlocked=maxi(unlocked,data.stage)
+	return flush()
+
+
 func load_data(test_mode: bool=false) -> void:
 	location="user://qa-tai-d104.cfg" if test_mode else "user://tai-d104.cfg"
 	if not test_mode:read_file()
@@ -17,6 +67,8 @@ func read_file() -> void:
 	saved=false
 	recovered=false
 	checkpoint={}
+	replay={}
+	unlocked=-1
 	var cfg := ConfigFile.new()
 	var ok := false
 	for suffix in ["",".bak"]:
@@ -29,6 +81,9 @@ func read_file() -> void:
 		recovered=suffix==".bak"
 		checkpoint=raw.duplicate(true)
 		saved=valid(checkpoint)
+		if saved:
+			var highest=cfg.get_value("story","unlocked",checkpoint.stage)
+			unlocked=highest if highest is int and highest>=checkpoint.stage and highest<STARTS.size() else checkpoint.stage
 		ok=true
 		break
 	if not ok:return
@@ -76,7 +131,7 @@ func matches(file: String) -> bool:
 		if settings[key] is float:
 			if not is_equal_approx(settings[key],actual):return false
 		elif actual!=settings[key]:return false
-	return cfg.get_value("story","checkpoint",null)==checkpoint
+	return cfg.get_value("story","checkpoint",null)==checkpoint and cfg.get_value("story","unlocked",null)==unlocked
 
 func flush() -> bool:
 	if not checkpoint.is_empty() and not valid(checkpoint):return false
@@ -84,6 +139,7 @@ func flush() -> bool:
 	for key in DEFAULTS:
 		cfg.set_value("settings",key,settings[key])
 	cfg.set_value("story","checkpoint",checkpoint)
+	cfg.set_value("story","unlocked",unlocked)
 	var tmp := location+".tmp"
 	if cfg.save(tmp)!=OK or not matches(tmp):return false
 	var dir := DirAccess.open("user://")

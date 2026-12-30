@@ -26,6 +26,28 @@ func run(game,qa_mode: String,output: String) -> void:
 	if test_name=="tai-sound":
 		await test_sound()
 		return
+	if test_name=="tai-frames-lift":
+		g.simulation_active=false
+		g.showing_menu=false
+		g.stage=11
+		g.items={"torch":true,"coat":true,"pen":true,"broken":true}
+		g.world.set_progress(11,g.items)
+		h.reset_at(Vector3(23.00,.025,-2.01),1.92,-.12)
+		g.begin_lift()
+		for mark in [1.,2.31,3.68,4.98,5.94,7.12]:
+			while g.mode=="lift" and g.lift_time<mark:await frames(1)
+			await photo("lift-"+str(mark))
+		while g.mode=="lift":await frames(1)
+		g.begin_lift()
+		while g.lift_time<3.37:await frames(1)
+		await photo("lift-overload")
+		g.cabin.aim(Vector2(-650,190),1.)
+		await photo("lift-look")
+		while g.mode=="lift":await frames(1)
+		if not require(g.stage==12 and g.loops==2 and not g.cabin.visible and h.camera.current,"leave cabin"):return
+		print("D104 LIFT PASS ",steps)
+		g.shutdown()
+		return
 	if test_name.begins_with("tai-frames"):
 		await screenshots()
 		return
@@ -126,6 +148,11 @@ func act(key: String,stage: int,mode: String="play"):
 	require(g.stage==stage and g.mode==mode,"action "+key)
 	print("interaction ",key," → ",g.stage," ",g.mode," ",h.position)
 	if mode=="note":
+		if key=="pen":
+			if not require(g.note_key=="pen" and g.spoken_id=="ink" and not g.items.has("pen"),"inspect stained pen before pickup"):return
+			await press(KEY_ESCAPE)
+			await frames(162)
+			if not require(g.note_key=="plea" and g.items.has("pen") and g.stage==6,"pocket pen before the plea"):return
 		if key=="phone":
 			await press(KEY_ESCAPE)
 			if not require(g.mode=="note" and not g.phone_seen,"cannot dismiss missed calls instantly"):return
@@ -154,6 +181,10 @@ func route():
 	if not require(g.world.has_node("Keepsake") and not g.world.interact.has("Keepsake"),"silent photo"):return
 	await act("phone",0,"note")
 	if not require(g.phone_seen,"phone seen"):return
+	await frames(110)
+	if not require(g.spoken_id=="missed" and g.narration_time>0.,"missed calls after quick close"):return
+	await frames(ceili(g.narration_time*60.)+6)
+	if not require(g.spoken_id=="exam","exam follows the reaction"):return
 	look(g.world.souvenir.global_position)
 	if not require(g.find_target()=="","no overlapping desk prompt on keepsake"):return
 	await frames(22)
@@ -217,7 +248,8 @@ func route():
 	await frames(30)
 	await act("register",5,"note")
 	await frames(158)
-	if not require(g.memory.answers==2 and g.narration=="Dạ.","near answer"):return
+	if not require(g.memory.answers==2 and g.spoken_id=="near" and g.narration==g.Case.LINES.near,"near answer"):return
+	await frames(ceili(g.reply_cooldown*60.)+3)
 	await act("register",5,"note")
 	await frames(90)
 	if not require(g.memory.answers==2 and g.reply_wait<=0. and g.narration_time<=0.,"empty third reading"):return
@@ -228,9 +260,11 @@ func route():
 	await frames(20)
 	if not require(moved.is_equal_approx(g.world.seat.transform) and g.director.scrape_wait<0.,"chair stays moved silently"):return
 	await follow(-1,"pen")
-	await act("pen",6,"note")
+	await act("pen",5,"note")
 	if not require(g.spoken_id=="plea" and g.narration_time>3. and g.mode=="play","message audible through early close"):return
 	if not check_disk():return
+	await frames(ceili(g.director.plea_wait*60.)+6)
+	if not require(g.spoken_id=="answer" and g.narration_time>0.,"anonymous answer follows broken plea"):return
 	await follow(-1,"switch")
 	await act("switch",6,"switch")
 	await press(KEY_1)
@@ -304,14 +338,23 @@ func route():
 	if not require(g.memory.seen.has("heel") and not display.is_visible_in_tree() and g.director.landing_step<0. and g.items.size()==4,"landing stays silent after reload"):return
 	await follow(-1,"guard")
 	await act("guard",10)
+	await frames(ceili(g.narration_time*60.)+70)
+	if not require(g.spoken_id=="guard_answer" and g.narration_time>0.,"voice behind the desk"):return
 	await follow(-1,"blocked")
 	await act("blocked",11)
 	await follow(-1,"lift")
 	await act("lift",11,"lift")
-	await frames(482)
+	await frames(135)
+	if not require(g.spoken_id=="hold_door" and g.narration_time>0.,"voice outside lift"):return
+	await frames(83)
+	if not require(g.fade==0. and g.cabin.visible and g.cabin.position.y>0. and g.cabin.position.y<12.75 and g.menu_eye.cull_mask==g.cabin.CAR and g.cabin.display.text=="02","visible moving cabin"):return
+	await frames(264)
 	if not require(g.stage==12 and g.loops==1 and h.is_on_floor() and h.position.y>12.6,"lift→4"):return
 	await act("repeat",12,"lift")
-	await frames(482)
+	await frames(246)
+	if not require(g.spoken_id=="inside" and g.narration_time>0.,"voice inside lift"):return
+	if not require(g.cabin.warning.visible and g.fade==0. and g.cabin.display.text=="02","overload on cabin display"):return
+	await frames(236)
 	if not require(g.stage==12 and g.loops==2 and h.is_on_floor() and h.position.y>12.6,"repeat→4"):return
 	for trip in [3,4,5]:
 		await act("repeat",12,"lift")
@@ -385,6 +428,31 @@ func route():
 	g.command("register")
 	await press(KEY_E)
 	if not require(g.mode=="journal" and g.reply_wait<=0.,"no answers outside the classroom"):return
+	g.command("title")
+	var main_save:Dictionary=g.profile.checkpoint.duplicate(true)
+	if not require(g.profile.unlocked==15 and prefs.unlocked==15,"all scene starts saved"):return
+	g.command("new")
+	g.command("start")
+	if not require(g.mode=="wake" and g.stage==0 and g.alarm_on and g.items.is_empty(),"restart at the first checkpoint"):return
+	await frames(175)
+	g.command("title")
+	g.command("chapters")
+	if not require(g.mode=="chapters" and g.profile.unlocked==15,"restart preserves all unlocked checkpoints"):return
+	for step in range(1,16):
+		g.command("scene_"+str(step))
+		await frames(9)
+		if not require(g.stage==step and g.mode=="play" and g.profile.valid(g.profile.active()) and h.position.y>-.5,"replay scene "+str(step)):return
+		if step==5:
+			if not require(not g.items.has("pen") and g.usable("pen") and g.find_target()=="pen","replay pickup before owning the pen"):return
+			g.save_progress()
+			g.command("checkpoint")
+			if not require(g.stage==5,"retry uses the replay checkpoint"):return
+		g.set_mode("pause")
+		g.command("chapters")
+	g.command("title")
+	g.command("continue")
+	prefs.read_file()
+	if not require(g.stage==15 and g.profile.checkpoint==main_save and prefs.checkpoint==main_save and prefs.unlocked==15,"replay preserves main save in memory and on disk"):return
 	print("D104 PASS ",steps," checks / walked ",snappedf(distance,.1)," m / ",g.items.keys())
 	g.shutdown()
 
@@ -454,9 +522,12 @@ func screenshots():
 	g.read("register")
 	await photo("16-register")
 	await view("17-pen",5,Vector3(30.761,12.78,-12.23),Vector3(31.123,13.584,-13.591))
-	g.read("plea")
+	g.read("pen")
+	await frames(74)
+	await photo("17-pickup")
+	await frames(131)
 	await photo("18-plea")
-	await frames(117)
+	await frames(215)
 	await photo("18-plea-full")
 	g.change_option("subtitles",1)
 	await photo("18-silent")
@@ -543,6 +614,10 @@ func screenshots():
 	await press(KEY_ESCAPE)
 	await press(KEY_ESCAPE)
 	if not require(g.mode=="pause","return to pause after audio"):return
+	g.profile.unlocked=6
+	g.profile.checkpoint={"stage":6}
+	g.command("chapters")
+	await photo("37-chapters")
 	print("GPU PASS ",g.render_info()," ",g.gpu_name," scale ",get_viewport().scaling_3d_scale)
 	print("D104 FRAMES PASS ",steps)
 	g.shutdown()
@@ -557,6 +632,7 @@ func test_layout():
 	g.simulation_active=false
 	g.showing_menu=false
 	g.can_continue=true
+	g.profile.unlocked=15
 	g.stage=15
 	g.items={"coat":true,"torch":true,"pen":true,"broken":true,"hammer":true}
 	g.phone_seen=true
@@ -568,7 +644,7 @@ func test_layout():
 	for dim in [Vector2i(1280,720),Vector2i(1366,768),Vector2i(1440,900),Vector2i(1600,900),
 			Vector2i(1920,1080),Vector2i(2560,1080),Vector2i(1024,768)]:
 		root.size=dim
-		for screen in ["title","pause","settings","help","sound","switch","journal","atlas","credits","confirm","death"]:
+		for screen in ["title","pause","chapters","settings","help","sound","switch","journal","atlas","credits","confirm","death"]:
 			g.set_mode(screen)
 			await refresh_ui()
 			var bounds:=Rect2(Vector2.ZERO,Vector2(dim)).grow(1.)
@@ -600,7 +676,7 @@ func test_layout():
 				ui.click(ui.off+target[0].get_center()*ui.ratio)
 				break
 		if not require(g.note_key=="clock_note" and g.mode=="note","clock by mouse"):return
-		for key in ["clock_note","broken","diagram","wakeup","register","plea","schedule"]:
+		for key in ["clock_note","broken","diagram","wakeup","register","plea","pen","schedule"]:
 			g.read(key,"journal")
 			await refresh_ui()
 			if not require(ui.targets.size()==1,"close "+key):return
@@ -619,6 +695,12 @@ func test_sound():
 	g.showing_menu=false
 	g.set_mode("play")
 	h.reset_at(Vector3(30.24,12.76,-12.2),.0)
+	g.read("wakeup")
+	await frames(36)
+	if not require(g.spoken_id=="missed" and g.audio.speaker.playing,"missed calls on the phone"):return
+	await capture(tap,"missed")
+	if failed:return
+	g.back_out()
 	g.stage=6
 	g.read("plea")
 	if not require(g.Case.LINES.plea=="Nếu là anh… cứu em.","match both lines of the handwriting"):return

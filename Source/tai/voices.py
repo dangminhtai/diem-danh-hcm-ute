@@ -1,6 +1,6 @@
 """Prepare offline rehearsal takes with installed VieNeu-TTS 3.9.2.
 Usage: python voices.py <scratch-folder> [line ...]. Named lines are retakes.
-The shipped oggs include edited Sound performances. This optional helper
+The shipped oggs include individually directed performances. This optional helper
 creates new guide takes, not a reproduction of the final performance.
 """
 import json
@@ -15,8 +15,9 @@ output = Path(sys.argv[1])
 output.mkdir(exist_ok=True, parents=True)
 script = (root/"Photorealistic/Game/Scripts/case.gd").read_text("utf8")
 lines, _ = json.JSONDecoder().raw_decode(script.split("const LINES = ",1)[1])
-cast = {"teacher": "Thùy Dung", "far": "Kim Thanh", "near": "Kim Thanh",
-        "plea": "Kim Thanh", "reply": "Kim Thanh"}
+female, _ = json.JSONDecoder().raw_decode(script.split("const FEMALE = ",1)[1])
+cast = dict.fromkeys(female, "Kim Thanh")
+cast["teacher"] = "Thùy Dung"
 engine = Vieneu(device="cpu", threads=5)
 for i, (key, line) in enumerate(lines.items()):
     out = output/(key+".wav")

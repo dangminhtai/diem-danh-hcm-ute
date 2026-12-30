@@ -13,7 +13,7 @@ Thông báo bản quyền và giấy phép trong Credits/Godot-LICENSE.txt và C
 Be Vietnam Pro, Literata và Oswald. Xem các tệp OFL trong Typography.
 Ảnh hai sinh viên trong phòng D1-104 được dựng và kết xuất bằng Blender Cycles.
 Kính nứt đồng hồ A5-401 và ảnh cận cảnh trong sổ tay được dựng bằng Blender Cycles.
-26 câu thoại tiếng Việt được biên tập từ giọng hư cấu của Sound và các giọng có sẵn của VieNeu-TTS v3 Turbo.
+37 câu thoại tiếng Việt. Hai vai sinh viên được dựng bằng VieNeu-TTS v3 Turbo từ mẫu giọng tham chiếu. Giữ bản thoại gốc của cô Trang.
 https://github.com/pnnbao97/VieNeu-TTS
 Các bản ghi, âm thanh môi trường và nhạc nền gốc tạo bằng Sound rồi biên tập cho game.
 Âm thanh cơ khí, cầu dao, cuộn băng và hiệu ứng bổ sung được tổng hợp riêng.

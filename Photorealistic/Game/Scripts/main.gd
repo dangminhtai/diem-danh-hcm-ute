@@ -79,6 +79,7 @@ var qa_fast := false
 var qa_low := false
 var simulation_active := false
 var pending_save := false
+var cabin:=preload("res://Scripts/lift_cabin.gd").new()
 var lift_time := 0.
 var lift_floor := 0
 var last_lift := -1
@@ -163,6 +164,8 @@ func launch() -> void:
 	world=Level.new()
 	add_child(world)
 	world.prepare(settings.detail,settings.brightness,settings.reduced)
+	world.add_child(cabin)
+	cabin.install(world)
 	guide.start(world)
 	audio.install(world)
 	enemy=Caller.new()
@@ -280,13 +283,13 @@ func set_mode(next: String,index: int=0) -> void:
 		audio.end_speech()
 		narration_time=0.
 	if next!="note":audio.recall.stop()
-	var live_page:=next=="note" and note_return=="play" and note_key in ["register","plea"]
+	var live_page:=next=="note" and note_return=="play" and note_key in ["register","plea","wakeup","pen"]
 	audio.pause_speech(next not in ["play","wake","lift"] and not live_page)
 	interface.focus(index)
 	input_delay = .078
 	toast_time = 0.
 	if qa_mode=="":
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if next in ["play","catch"] else Input.MOUSE_MODE_VISIBLE
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if next in ["play","catch","lift"] else Input.MOUSE_MODE_VISIBLE
 	if next=="play":
 		if director.inspect_time>0.:menu_eye.current=true
 		else:player.camera.current=true
@@ -304,6 +307,7 @@ func menu_camera(dt: float) -> void:
 	world.tick(dt,menu_eye.position)
 
 func to_menu() -> void:
+	profile.replay={}
 	persist_preferences()
 	showing_menu=true
 	menu_time=0.
@@ -404,10 +408,11 @@ func new_game() -> void:
 
 # Record one-shot cues immediately, without moving the safe respawn position.
 func save_memory() -> void:
-	if profile.checkpoint.is_empty():return
-	profile.checkpoint.memory=memory.snapshot(alarm_on,phone_seen)
+	var current:=profile.active()
+	if current.is_empty():return
+	current.memory=memory.snapshot(alarm_on,phone_seen)
 	memory_dirty=false
-	if not profile.flush():notify("Chưa lưu được mốc.",3.)
+	if profile.replay.is_empty() and not profile.flush():notify("Chưa lưu được mốc.",3.)
 
 func save_progress() -> void:
 	memory_dirty=false
@@ -415,14 +420,14 @@ func save_progress() -> void:
 	var at:=remember_walk(player.position)
 	at.append(roundi(wrapf(player.rotation.y,-PI,PI)*1000.))
 	at.append(roundi(player.pitch*1000.))
-	profile.checkpoint={"schema":1,"stage":stage,"items":items.duplicate(),"at":at,"loops":loops,"memory":memory.snapshot(alarm_on,phone_seen)}
-	if profile.flush():
+	var next_save:={"schema":1,"stage":stage,"items":items.duplicate(),"at":at,"loops":loops,"memory":memory.snapshot(alarm_on,phone_seen)}
+	if profile.record(next_save):
 		can_continue=true
 		save_clock=1.71
 	else:notify("Không thể lưu mốc. Kiểm tra dung lượng ổ đĩa.",4.)
 
 func start_from_save() -> void:
-	var c:=profile.checkpoint
+	var c:=profile.active()
 	if not profile.valid(c):
 		notify("Mốc không đọc được.",4.)
 		return
@@ -653,11 +658,16 @@ func read(key: String,back: String="play") -> void:
 	note_key=key
 	note_return=back
 	set_mode("note")
-	if key not in ["alarm","wakeup","plea"]:audio.play("page",-11.,.87)
+	if key not in ["alarm","wakeup","plea","pen"]:audio.play("page",-11.,.87)
 	if back=="journal":
 		if key=="plea" and not audio.silent:audio.recall.play()
 		return
-	if key=="plea":
+	if key=="wakeup" and not phone_seen:
+		director.phone_queue=["missed"]
+	elif key=="pen":
+		audio.play("pen_drop",-13.,.73)
+		say("ink")
+	elif key=="plea":
 		say("plea")
 	elif key=="register" and in_class() and memory.answers==0 and not memory.seen.has("count"):
 		audio.end_speech()
@@ -698,14 +708,12 @@ func interact() -> void:
 		"exit":
 			audio.play("sliding_door",-13.,1.51,true)
 			progress(2)
-			say("exit")
+			director.phone_queue.append("exit")
 		"register":
 			if stage==4:progress(5)
 			read("register")
 		"pen":
-			items.pen=true
-			progress(6)
-			read("plea")
+			read("pen")
 		"diagram":
 			memory.diagram_read=true
 			save_progress()
@@ -786,8 +794,14 @@ func command(id: String) -> void:
 		"new":
 			if can_continue:set_mode("confirm")
 			else:new_game()
-		"start":new_game()
-		"continue","checkpoint":start_from_save()
+		"start":replay_from(0)
+		"continue":
+			profile.replay={}
+			start_from_save()
+		"checkpoint":start_from_save()
+		"chapters":
+			return_mode=mode
+			set_mode("chapters",maxi(0,profile.active().get("stage",0)))
 		"title":to_menu()
 		"quit":shutdown()
 		"credits":set_mode("credits")
@@ -806,7 +820,7 @@ func command(id: String) -> void:
 			set_mode("atlas")
 		"read":back_out()
 		"power":power()
-		"register","plea","broken","schedule","diagram","clock_note":read(id,"journal")
+		"register","plea","pen","broken","schedule","diagram","clock_note":read(id,"journal")
 		"find_diagram":back_out()
 		"retry_chase":
 			if stage==15:
@@ -816,7 +830,9 @@ func command(id: String) -> void:
 				progress(13)
 				pursue(true)
 		_:
-			if id.begins_with("toggle"):
+			if mode=="chapters" and id.begins_with("scene_"):
+				replay_from(int(id.trim_prefix("scene_")))
+			elif id.begins_with("toggle"):
 				var i:=int(id.trim_prefix("toggle"))
 				toggles[i]=not toggles[i]
 				audio.play("click",-10.,1.31 if toggles[i] else .847)
@@ -824,6 +840,13 @@ func command(id: String) -> void:
 				interface.selected_item=id.trim_prefix("item_")
 				ui_sound()
 			elif mode in ["settings","sound"]:change_option(id,1)
+
+func replay_from(step: int) -> void:
+	var c:=profile.scene_start(step)
+	if not profile.valid(c):return
+	profile.replay=c
+	if step==0:new_game()
+	else:start_from_save()
 
 func say(id: String, origin: Variant=null) -> void:
 	spoken_id=id
@@ -869,6 +892,7 @@ func answer_roll(dt: float) -> void:
 func back_out() -> void:
 	match mode:
 		"note":
+			if note_key=="pen" and note_return=="play":return
 			if note_key=="wakeup" and input_delay>0.:return
 			set_mode(note_return)
 			if note_key=="register":close_register()
@@ -878,7 +902,7 @@ func back_out() -> void:
 						if not phone_seen:
 							phone_seen=true
 							save_progress()
-							say("exam")
+							director.phone_queue.append("exam")
 						objective_time=7.4
 						marker_timer=0.
 					"plea":
@@ -900,6 +924,7 @@ func back_out() -> void:
 		"journal":set_mode(journal_return)
 		"atlas":set_mode(atlas_return)
 		"confirm":set_mode("title")
+		"chapters":set_mode(return_mode)
 		"death":to_menu()
 
 func _notification(what: int) -> void:
@@ -909,7 +934,11 @@ func _notification(what: int) -> void:
 		shutdown()
 
 func _input(event: InputEvent) -> void:
-	if mode in ["lift","boot","catch","wake"] or strike>0.:return
+	if mode=="lift":
+		if event is InputEventMouseMotion and lift_time>1.9:
+			cabin.aim(event.screen_relative,player.sense)
+		return
+	if mode in ["boot","catch","wake"] or strike>0.:return
 	if (resting>0. or director.inspect_time>0.) and mode=="play" and event is InputEventMouseMotion:return
 	if event is InputEventMouseMotion:
 		if mode=="play":
@@ -974,7 +1003,12 @@ func _input(event: InputEvent) -> void:
 			KEY_DOWN,KEY_S:interface.advance(1)
 			KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D:
 				var dir := 1 if key in [KEY_RIGHT,KEY_D] else -1
-				if mode in ["settings","sound"] and interface.selection<interface.targets.size():
+				if mode=="chapters" and interface.selection<=profile.unlocked:
+					var dest:=interface.selection+dir*8
+					if dest>=0 and dest<=profile.unlocked:
+						interface.selection=dest
+						ui_sound()
+				elif mode in ["settings","sound"] and interface.selection<interface.targets.size():
 					change_option(interface.targets[interface.selection][1],dir)
 				else:interface.advance(dir)
 	if event is InputEventMouseButton and event.pressed and input_delay<=0.:
@@ -1012,6 +1046,8 @@ func begin_lift() -> void:
 	lift_time=0.
 	last_lift=-1
 	set_mode("lift")
+	fade=0.
+	cabin.board(menu_eye,lift_floor)
 	input_delay=.1
 	audio.play("bell",-8.,.72,true)
 	audio.play("sliding_door",-10.,1.17,true)
@@ -1025,15 +1061,23 @@ func begin_lift() -> void:
 
 func ride_loop(dt: float) -> void:
 	lift_time+=dt
+	narration_time=maxf(0.,narration_time-dt)
 	var t:=lift_time
-	var y:=lerpf(lift_floor*4.25,TOP,smoothstep(2.58,5.71,t))
+	var travel:=smoothstep(2.69,5.42,t)
+	var y:=TOP*travel if lift_floor==0 else TOP
+	var motion:=0. if settings.reduced else 1.
+	var lean:=smoothstep(1.9,2.79,t)-smoothstep(5.55,6.68,t)
 	var loc:=Vector3(19.041,y+1.759,-1.201)
 	var enter:=smoothstep(.59,1.931,t)
 	var turn:=smoothstep(1.492,2.659,t)
 	var leave:=smoothstep(6.141,7.508,t)
 	menu_eye.position=player.camera.global_position.lerp(loc,enter)+Vector3.RIGHT*leave*3.416
-	menu_eye.position.y+=.015*sin(t*37.)*(0. if settings.reduced else 1.)
-	menu_eye.rotation=Vector3(lerpf(player.pitch,-.064,enter),lerp_angle(player.rotation.y,PI/2,smoothstep(0.,.63,t))-PI*turn,0.)
+	var sway:=sin(travel*TAU)*(.046 if lift_floor==0 else -.046)
+	menu_eye.position.y+=motion*(sway+.003*sin(t*32.)*lean)-leave*.111
+	var heading:=lerp_angle(player.rotation.y,PI/2,smoothstep(0.,.63,t))-PI*turn
+	heading+=cabin.look.x*lean
+	var pitch:=lerpf(player.pitch,-.064,enter)+(.214+cabin.look.y)*lean
+	menu_eye.rotation=Vector3(lerpf(pitch,-.051,leave),lerp_angle(heading,.18,smoothstep(.55,1.,leave)),0.)
 	var opening: float=smoothstep(.03,.751,t)-smoothstep(1.869,2.605,t)+smoothstep(5.542,6.172,t)
 	opening=director.lift(self,dt,opening)
 	world.move_lift(lift_floor if t<3. else 3,opening)
@@ -1048,10 +1092,12 @@ func ride_loop(dt: float) -> void:
 		audio.motor.stop()
 		audio.play("bell",-9.,.741,true)
 		audio.play("sliding_door",-12.,1.147,true)
-	fade=smoothstep(2.58,2.916,t)-smoothstep(5.063,5.59,t)
+	var number:=floor_index+1 if lift_floor==0 else (4 if t<2.55 or floor_index==3 else 3-floor_index)
+	cabin.ride(menu_eye,t,y,opening,number,director.variant==1 and t>3.1 and t<4.9,settings.reduced)
 	world.tick(dt,menu_eye.position)
 	if t>=7.537:
 		world.move_lift(-1,0.)
+		cabin.leave(menu_eye)
 		director.exit_lift(self)
 		loops+=1
 		player.reset_at(Vector3(22.443,TOP+.091,-1.201),.18,-.051)
@@ -1343,8 +1389,15 @@ func _process(dt: float) -> void:
 	input_delay = maxf(.0,input_delay-dt)
 	toast_time = maxf(.0,toast_time-dt)
 	shock = move_toward(shock,.0,dt*1.8)
-	if mode=="note" and note_return=="play" and note_key in ["register","plea"]:
+	if mode=="note" and note_return=="play" and note_key in ["register","plea","wakeup","pen"]:
 		narration_time=maxf(0.,narration_time-dt)
+		if note_key=="pen" and interface.anim>=2.7:
+			items.pen=true
+			progress(6)
+			interface.selected_item="pen"
+			audio.play("page",-15.,.68)
+			read("plea")
+		if note_key=="wakeup":director.phone_dialogue(self,true)
 		if note_key=="register" and in_class() and memory.answers==0 and interface.anim>.66 and story_once("count"):
 			say("count")
 			save_memory()

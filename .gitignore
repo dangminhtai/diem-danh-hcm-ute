@@ -24,6 +24,7 @@ __pycache__/
 *.7z
 *.mp4
 /Rebuilt/
+/Voice-REF/
 **/.godot/
 **/.import/
 export_credentials.cfg
