@@ -58,8 +58,8 @@ const MESSAGES = [
 const FEMALE = ["far", "near", "plea", "reply", "hold_door", "inside"]
 const LINES = {
 	"wake": "Ủa… lại cúp điện…",
-	"alarm": "Mười giờ?",
-	"missed": "Chết cha…",
+	"alarm": "Mười giờ rồi á?",
+	"missed": "Mười bốn cuộc gọi nhỡ?",
 	"sorry": "Anh dậy rồi nè.",
 	"exam": "Khoan… nay kiểm tra mà!",
 	"exit": "Kịp… kịp mà.",
@@ -89,3 +89,23 @@ const LINES = {
 	"gasp": "[Tài hít khựng]",
 	"winded": "[Tài thở dốc]"
 }
+
+# Each cue contains the fraction of this take before the next phrase and
+# what can be read up to that point. The full line always comes from LINES.
+const CUES = {
+	"class": [[.73,"Cô Trang ơi…"]],
+	"plea": [[.11,""],[.25,"Nếu…"],[.63,"Nếu là anh…"]],
+	"answer": [[.20,""]],
+	"clock": [[.63,"Hai giờ mười bốn?"]],
+	"broken": [[.73,"Hai giờ…"]],
+	"guard": [[.71,"Bác ơi!"]],
+	"lift": [[.48,"Tầng bốn?"]],
+	"rest": [[.51,"Giờ mà có em ở đây…"]],
+	"window": [[.66,""]]
+}
+
+static func caption(id:String,elapsed:float,seconds:float) -> String:
+	# A shorter replacement must never hide the final words.
+	for cue in CUES.get(id,[]):
+		if elapsed<minf(seconds*cue[0],seconds-.55):return cue[1]
+	return LINES.get(id,"")

@@ -44,7 +44,9 @@ def foley():
     for i,start in enumerate([.005,.276,.439,.534,.592,.633,.677,.716]):
         x += .66**i * impact(t, start, [(527,.33),(1381,.43),(3420,.65)], .028, 1.)
     x += grain(t, 490, 2400)*.085*np.clip((t-.7)*11,0,1)*np.clip((1.17-t)*4,0,1)*(.5+.5*np.sin(t*73))
-    ogg("pen_drop", x)
+    # Preserve the recorded desk impact. The synthesized one is a fallback.
+    if not (AUDIO / "pen_drop.ogg").exists():
+        ogg("pen_drop", x)
     t = time(1.53)
     x = np.zeros_like(t)
     for a,b in [(.05,.49),(.78,1.26)]:

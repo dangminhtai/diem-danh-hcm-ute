@@ -50,9 +50,29 @@ Nếu máy không hỗ trợ Vulkan, mở PowerShell tại thư mục chứa `Di
 
 Game tự lưu khi tìm được manh mối hoặc sang chặng mới. Khi tải lại, các cảnh thoáng qua đã gặp sẽ không lặp lại. Một cuộc truy đuổi đang diễn ra vẫn tiếp tục. Tệp lưu nằm tại `%APPDATA%\HCM-UTE\DiemDanh\tai-d104.cfg` (bản dự phòng `tai-d104.cfg.bak`). **Chơi lại từ đầu** đưa Tài về lúc thức dậy ở D1-104. **Chọn mốc** mở lại một trong 16 chặng đã đi tới, với vật phẩm và sự kiện ở đầu chặng. Cả hai cách đều giữ bản lưu chính. Trong lượt chơi lại, mốc thử lại gần nhất được giữ đến khi về màn hình chính. Các chặng mới mở được lưu lâu dài. **Tiếp tục cùng Tài** trở lại bản lưu chính.
 
+## Thu và thay thoại
+
+Kịch bản dùng 29 lượt thoại và 2 tiếng thở. Khi thu lại, nghe câu trước và để nhân vật phản ứng theo tình huống. Thu riêng giọng khô, giữ hơi thở có chủ đích. Game tự thêm tiếng vọng cho tiếng gọi và làm giọng ngoài thang máy nghẹt dần khi cửa đóng.
+
+| Tên tệp | Cách diễn |
+| --- | --- |
+| `missed.wav` | Vừa tỉnh ngủ, đếm lại số cuộc gọi. Đến chữ “nhỡ” mới nhận ra có chuyện. |
+| `plea.wav` | Nói nhẹ “Nếu là anh…”, nghỉ một nhịp, rồi nói liền “cứu em” nhỏ dần. |
+| `answer.wav` | Vừa nghe tiếng bút rơi. Hỏi khẽ “Ai vậy?” về phía bàn trống. |
+| `hold_door.wav`, `inside.wav` | Một lần gọi với theo người sắp đóng cửa. Lần sau nói sát bên vai, bình thản. |
+| `run.wav`, `window.wav` | Bật tiếng lúc bị túm. Khi nhìn xuống sân, đợi vài nhịp thở mới thốt ra “Cao quá…”. |
+
+Đặt WAV đã chọn vào `Rebuilt/VoiceLab/dry`, đặt tên theo `LINES` trong [case.gd](Game/Scripts/case.gd). Từ thư mục gốc, chạy lệnh sau với Python có NumPy, SciPy và SoundFile.
+
+```powershell
+python Source/tai/prepare_dialogue.py Rebuilt/VoiceLab/dry Rebuilt/VoiceLab/mix
+```
+
+Nghe thử trong `mix`, rồi chỉ chép tệp OGG đã chọn vào `Photorealistic/Game/Audio/Voice`. Giữ nguyên tệp `.import`. Nếu nhịp câu thay đổi, chỉnh `CUES` theo tỉ lệ thời điểm bắt đầu cụm tiếp theo trên tổng thời lượng. Kiểm tra cả ở bàn học và khi nghe lại trong sổ tay. Giữ mẫu giọng và các lần thu thử ở thư mục riêng ngoài game.
+
 ## Nguồn và giấy phép
 
-Ảnh kỷ niệm trong phòng D1-104 được dựng và kết xuất bằng Blender Cycles. Bút bi, điện thoại, đồng hồ kim và lớp kính nứt được dựng bằng Blender. Game phát ngoại tuyến 37 câu thoại tiếng Việt. Hai vai sinh viên được dựng từ mẫu giọng tham chiếu bằng [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS). Tại bàn học và trong sổ tay, lời cầu cứu khớp với hai dòng chữ trên bàn. Tắt phụ đề vẫn giữ nguyên nét chữ và âm thanh.
+Ảnh kỷ niệm trong phòng D1-104 được dựng và kết xuất bằng Blender Cycles. Bút bi, điện thoại, đồng hồ kim và lớp kính nứt được dựng bằng Blender. Game phát thoại ngoại tuyến. Hai vai sinh viên dùng các bản thu dựng bằng [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS) và Sound, được biên tập theo từng cảnh. Tại bàn học và trong sổ tay, lời cầu cứu khớp với hai dòng chữ trên bàn. Tắt phụ đề vẫn giữ nguyên nét chữ và âm thanh.
 
 - Engine: [Godot Engine 4.8](Game/Credits/Godot-LICENSE.txt) (MIT)
 - Vật liệu & đạo cụ bổ sung: [Poly Haven CC0](Game/Credits/DiemDanh.txt)

@@ -8,6 +8,8 @@ const BOLD = preload("res://Typography/BeVietnamPro-Bold.ttf")
 const MEDIUM = preload("res://Typography/BeVietnamPro-Medium.ttf")
 const SERIF = preload("res://Typography/Literata[opsz,wght].ttf")
 const CONDENSED = preload("res://Typography/Oswald[wght].ttf")
+const INKED = preload("res://Typography/VangMat401.ttf")
+const HAND = preload("res://Typography/PatrickHand-Regular.ttf")
 const TINTS = {
 	"ink":"161816","blood":"881e15","ivory":"fff4da","chalk":"c7c8ad",
 	"mint":"8dffe3","signal":"ff3524","warm":"ffc590","amber":"ffab5d",
@@ -161,6 +163,8 @@ func sign(parent: Node3D,d: Array) -> Label3D:
 	var label := Label3D.new()
 	label.text = d[0]
 	label.font = SERIF if d[8]=="serif" else BOLD
+	if d[5]=="chalk" and "log" not in label.text:
+		label.font=HAND
 	label.font_size = 72
 	label.pixel_size = float(d[4])/72.0
 	label.outline_size = 0
@@ -169,6 +173,9 @@ func sign(parent: Node3D,d: Array) -> Label3D:
 	label.double_sided = false
 	label.position = Vector3(d[1],d[2],d[3])
 	label.rotation = Vector3(d[7],d[6],0)
+	if d[5]=="chalk":
+		label.rotation.z=-.015 if d[0]=="Machine Learning" else .009
+		label.pixel_size*=1.24 if d[0]=="Machine Learning" else 1.13
 	label.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
 	if night_out:label.visibility_range_end=59.
 	parent.add_child(label)

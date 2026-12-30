@@ -30,6 +30,23 @@ func run(game,qa_mode: String,output: String) -> void:
 	if test_name=="tai-layout":
 		await test_layout()
 		return
+	if test_name=="tai-type":
+		g.simulation_active=false
+		await photo("title")
+		g.command("new")
+		await view("board",8,Vector3(27.69,12.78,-12.87),Vector3(23.65,14.47,-13.07))
+		g.set_mode("pause",5)
+		await photo("pause")
+		g.command("settings")
+		await photo("settings")
+		g.set_mode("play")
+		g.read("register")
+		await photo("register")
+		g.set_mode("death")
+		await photo("death")
+		print("TYPE PASS")
+		g.shutdown()
+		return
 	if test_name=="tai-sound":
 		await test_sound()
 		return
@@ -183,6 +200,11 @@ func route():
 	for id in g.Case.LINES:
 		var vo=g.audio.streams.get("vo_"+id)
 		if not require(vo is AudioStreamOggVorbis and vo.get_length()>.25 and not vo.loop,"voice "+id):return
+		if id in g.Case.CUES:
+			var length:float=vo.get_length()
+			if not require(g.Case.caption(id,length-.5,length)==g.Case.LINES[id],"full line before end "+id):return
+	if not require(g.Case.caption("plea",1.6,3.98)=="Nếu là anh…" and g.Case.caption("plea",2.8,3.98)==g.Case.LINES.plea,"plea pauses before both final words"):return
+	if not require(g.Case.caption("window",.35,1.58)=="" and g.Case.caption("window",1.07,1.58)==g.Case.LINES.window,"short window take remains readable"):return
 	g.command("new")
 	if not require(g.mode=="wake" and g.alarm_on,"wake"):return
 	await frames(175)
@@ -707,6 +729,13 @@ func test_sound():
 	g.showing_menu=false
 	g.set_mode("play")
 	h.reset_at(Vector3(30.24,12.76,-12.2),.0)
+	g.audio.ring_alarm()
+	var first_ring=g.audio.alarm_source
+	g.audio.ring_alarm()
+	if not require(first_ring==g.audio.alarm_source and first_ring.stream.get_length()<.95,"single alarm pulse inside interval"):return
+	g.audio.stop_alarm()
+	if not require(not first_ring.playing and g.audio.alarm_source==null,"silence alarm immediately"):return
+	if not require(g.audio.streams.lift_bell.get_length()/.94<1.69,"elevator chime ends before the outside call"):return
 	g.read("wakeup")
 	await frames(36)
 	if not require(g.spoken_id=="missed" and g.audio.speaker.playing,"missed calls on the phone"):return
@@ -764,8 +793,36 @@ func test_sound():
 	if not require(is_instance_valid(g.audio.student) and g.audio.student.bus=="Dialogue","dry near reply, still spatial"):return
 	await capture(tap,"near")
 	if failed:return
+	g.dialogue.cancel(g)
+	g.audio.effort("sigh",-5.)
+	g.audio.effort("breath",-3.)
+	if not require(g.audio.lungs.bus=="Dialogue" and g.audio.lungs.stream==g.audio.streams.sigh,"one breath at a time on the voice bus"):return
+	g.audio.pause_speech(true)
+	if not require(g.audio.lungs.stream_paused,"pause fatigue with speech"):return
+	g.audio.pause_speech(false)
+	g.audio.speak("guard")
+	if not require(g.audio.lungs.volume_db<=-18.,"breathing yields to words"):return
+	if not require(g.audio.speaker.bus=="HallVoice","projected voice in the hall"):return
+	g.audio.duck_db=0.
+	g.audio.duck_ambience(.05)
+	var lowered:float=g.audio.duck_db
+	g.audio.end_speech()
+	g.audio.duck_ambience(.05)
+	if not require(lowered<g.audio.duck_db and g.audio.duck_db<0.,"slow recovery after speech"):return
+	g.audio.speak("hold_door",h.camera.global_position+Vector3(2.,0.,0.))
+	g.audio.lift_door(1.)
+	var open_hz:float=g.audio.door_filter.cutoff_hz
+	g.audio.lift_door(0.)
+	if not require(g.audio.student.bus=="DoorVoice" and g.audio.door_filter.cutoff_hz<open_hz*.25,"closed lift muffles the outside voice"):return
+	await capture(tap,"hold_door")
+	if failed:return
+	g.audio.end_speech()
+	g.audio.speak("inside",h.camera.global_position+Vector3(.2,0.,.5))
+	if not require(g.audio.student.bus=="Dialogue","inside the cabin bypasses the door"):return
+	await capture(tap,"inside")
+	if failed:return
 	g.audio.reset_scene()
-	if not require(not g.audio.speaker.playing and not is_instance_valid(g.audio.student),"clear voice on reset"):return
+	if not require(not g.audio.speaker.playing and not g.audio.lungs.playing and not is_instance_valid(g.audio.student),"clear voice on reset"):return
 	# A fixed-step headless run exits faster than the audio thread mixes two blocks.
 	var start:=Time.get_ticks_msec()
 	while Time.get_ticks_msec()-start<220:await get_tree().process_frame

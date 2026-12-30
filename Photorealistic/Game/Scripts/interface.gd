@@ -6,10 +6,10 @@ const LAST_LINE = preload("res://UI/last_line.svg")
 const DESK = preload("res://Materials/oak_diff.jpg")
 const Type = preload("res://Scripts/finishes.gd")
 const Case = preload("res://Scripts/case.gd")
-const WHITE = Color("f2eee3")
-const FOG = Color("a8b4af")
+const WHITE = Color("f5e9cf")
+const FOG = Color("c0bfb2")
 const ASH = Color("81908b")
-const RED = Color("eb4c3e")
+const RED = Color("e7523d")
 const GOLD = Color("deb783")
 const TEAL = Color("9adacc")
 const PAPER = Color("d5c9ac")
@@ -42,11 +42,11 @@ func setup(controller) -> void:
 	game = controller
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	title_font.base_font = Type.CONDENSED
-	title_font.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"):604.}
+	title_font.base_font = Type.INKED
 	title_font.spacing_glyph = 3
-	wide.base_font = Type.BOLD
-	wide.spacing_glyph = 4
+	wide.base_font = Type.CONDENSED
+	wide.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"):582.}
+	wide.spacing_glyph = 3
 	page_texture = load("res://Materials/grit_diff.jpg")
 	source_texture = load("res://Materials/plaster_diff.jpg")
 	for id in ["torch","coat","pen","broken","hammer"]:
@@ -116,7 +116,32 @@ func rect(x,y,w,h,c: Color,fill=true,thick=1.) -> void:
 func line(x,y,x2,y2,c: Color,w=1.) -> void:
 	draw_line(Vector2(x,y),Vector2(x2,y2),c,w,true)
 func txt(t,x,y,sz=26,c=WHITE,face=FONT,align=HORIZONTAL_ALIGNMENT_LEFT,width=-1):
+	if face==BOOK and sz>=44:
+		var printed:=str(t).to_upper()
+		var height:=roundi(sz*.90)
+		var paper:bool=c==INK
+		var origin:=Vector2(x+5,y)
+		var run:float=title_font.get_string_size(printed,HORIZONTAL_ALIGNMENT_LEFT,-1,height).x
+		if not paper:
+			draw_string(title_font,origin+Vector2(-2,2),printed,align,width,height,Color("842419c2"))
+		draw_string(title_font,origin,printed,align,width,height,c)
+		# A dry stroke across the baseline, keyed to this heading's ink width.
+		scar(origin.x-3,y+sz*.23,minf(run*.74,330.),STAMP if paper else RED)
+		return
+	if face==title_font:
+		draw_string(face,Vector2(x-3,y+3),str(t),align,width,sz,Color("621914d0"))
 	draw_string(face,Vector2(x,y),str(t),align,width,sz,c)
+
+func scar(x:float,y:float,length:float,col:Color):
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=401
+	for i in 7:
+		var start:=rng.randf_range(-4.,length*.13)
+		var finish:=rng.randf_range(length*.51,length*1.07)
+		line(x+start,y+rng.randf_range(-1.,3.),x+finish,y-4.+rng.randf_range(-1.,2.),Color(col,.60),rng.randf_range(.55,1.72))
+	for i in 17:
+		var u:=rng.randf_range(-.04,1.1)
+		draw_circle(Vector2(x+length*u,y-4.*u+rng.randfn(0.,2.9)),rng.randf_range(.43,1.32),Color(col,.72))
 func center(t,cx,y,sz=26,c=WHITE,face=FONT):
 	var w=face.get_string_size(str(t),HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x
 	txt(t,cx-w*.5,y,sz,c,face)
@@ -139,19 +164,25 @@ func zone(id,x,y,w,h) -> bool:
 	targets.append([Rect2(x,y,w,h),id])
 	return active
 func tag(t,x,y,col=FOG):
-	txt(t,x,y,15,col,wide)
+	txt(str(t).replace("   /   ","   ·   "),x,y,18,col,wide)
 func choice(id,title,x,y,w=381,small=false) -> void:
 	var active = zone(id,x-22,y-35,w,48 if game.mode=="title" else 53)
 	menu_row(self,title,x,y,active,23 if small else 27)
 
 static func menu_row(ui,title,x,y,active,size_px):
 	if active:
-		ui.draw_line(Vector2(x-13,y-size_px*.86),Vector2(x-15,y+3),RED,3.2,true)
-	ui.txt(title,x+2,y,size_px,WHITE if active else FOG,BOLD if active else FONT)
+		ui.line(x-24,y-10,x-17,y-2,RED,3.)
+		ui.line(x-17,y-2,x-3,y-28,RED,3.)
+		ui.line(x-19,y,x-6,y-26,RED,1.1)
+		var length:float=Type.INKED.get_string_size(title.to_upper(),HORIZONTAL_ALIGNMENT_LEFT,-1,size_px+2).x
+		ui.scar(x+4,y+8,length,RED)
+		ui.txt(title.to_upper(),x+5,y,size_px+2,WHITE,Type.INKED)
+	else:
+		ui.txt(title,x+4,y,size_px+2,FOG,Type.CONDENSED)
 
 static func objective(ui,text):
-	ui.draw_string_outline(BOLD,Vector2(78,110),text,HORIZONTAL_ALIGNMENT_LEFT,-1,24,4,Color(0,0,0,.58))
-	ui.txt(text,78,110,24,WHITE,BOLD)
+	ui.draw_string_outline(Type.INKED,Vector2(78,112),text.to_upper(),HORIZONTAL_ALIGNMENT_LEFT,-1,28,3,Color(0,0,0,.71))
+	ui.txt(text.to_upper(),78,112,28,WHITE,Type.INKED)
 
 func keycap(label,x,y,w=44,col=WHITE):
 	rect(x,y-26,w,35,Color(.027,.038,.04,.88))
@@ -183,8 +214,8 @@ func splash():
 	center("Đang vào ký túc xá…",800,552,19,FOG,FONT)
 
 func title_screen():
-	tally(123,94,1.,RED)
-	tag("HCM-UTE    D1-104",186,128,TEAL)
+	tally(123,61,1.,RED)
+	tag("HCM-UTE    D1-104",186,95,TEAL)
 	txt("ĐIỂM",117,291,136,WHITE,title_font)
 	txt("DANH",117,428,147,WHITE,title_font)
 	var rng:=RandomNumberGenerator.new()
@@ -227,7 +258,7 @@ func paused():
 		return
 	tag(game.location_title(),120,139,RED)
 	txt("Tạm dừng",111,256,83,WHITE,BOOK)
-	paragraph(game.goal_text(),123,326,953,24,FOG)
+	paragraph(game.goal_text(),123,326,953,32,GOLD,Type.HAND)
 	choice("resume","Chơi tiếp",123,416)
 	choice("journal","Sổ tay và túi đồ",123,470)
 	choice("campus","Bản đồ",123,524)
@@ -285,12 +316,12 @@ func credits():
 	line(797,304,797,752,Color(FOG,.31))
 	paragraph("Godot 4.8 (MIT), Blender và Poly Haven (CC0). Dữ liệu bản đồ © OpenStreetMap contributors · ODbL 1.0",865,368,581,22,WHITE)
 	paragraph("Tham khảo hình học từ mô hình HCM-UTE, phim tư liệu, ảnh UTELens và tour 360° của trường. Nội thất từng phòng được diễn giải cho trò chơi.",865,536,577,22,FOG)
-	paragraph("Chữ Be Vietnam Pro, Literata và Oswald. Thoại tiếng Việt được tổng hợp bằng VieNeu-TTS.",865,701,587,20,FOG)
+	paragraph("Chữ Vắng Mặt 401, Oswald, Patrick Hand, Be Vietnam Pro và Literata. Thoại do VieNeu-TTS và Sound tổng hợp.",865,701,587,20,FOG)
 	footer("Quay lại")
 
 func options():
 	var sound: bool=game.mode=="sound"
-	tag("THIẾT LẬP   /   LƯU TỰ ĐỘNG",190,120,RED)
+	tag("ĐIỂM DANH    ·    LƯU TỰ ĐỘNG",190,120,RED)
 	txt("Âm thanh" if sound else "Thiết lập",182,215,71,WHITE,BOOK)
 	var s = game.settings
 	var rows = [
@@ -313,11 +344,11 @@ func options():
 		if active:
 			rect(178,y-38,1228,54,Color(WHITE,.075))
 			rect(178,y-38,4,54,RED)
-		txt(rows[i][1],201,y,24,WHITE if active else FOG,BOLD if active else FONT)
+		txt(rows[i][1],201,y,27,WHITE if active else FOG,Type.INKED if active else Type.CONDENSED)
 		center("‹",1011,y-1,32,RED if active else ASH)
-		center(rows[i][2],1193,y,24,WHITE)
+		center(rows[i][2],1193,y,26,WHITE,Type.CONDENSED)
 		center("›",1367,y-1,32,RED if active else ASH)
-	right("Dùng ←  → hoặc bấm vào hai bên giá trị để đổi.",1401,799,18,FOG)
+	right("Thay đổi bằng phím trái và phải hoặc bấm hai bên giá trị.",1401,799,18,FOG)
 	footer()
 
 func phone():
@@ -361,7 +392,7 @@ func timetable():
 		txt(rows[i][0],424,y,23,INK,FONT)
 		right(rows[i][1],1170,y,24,STAMP if i in [1,3] else INK,BOLD)
 		line(422,y+16,1174,y+16,Color(DUST,.49))
-	txt("Thi được 9,9 thôi nghen. Dư 0,1 để còn hên.",424,674,21,STAMP,BOOK)
+	txt("Thi được 9,9 thôi nghen. Dư 0,1 để còn hên.",424,674,27,STAMP,Type.HAND)
 	close_note("Đóng lại",820)
 
 func cracked_phone():
@@ -441,12 +472,12 @@ func draw_note():
 		tag("A5-401    •    CA TỐI",381,226,DUST)
 		txt("Phiếu bàn giao bài thi",379,326,53,INK,BOOK)
 		line(381,355,1210,355,DUST,2.)
-		txt("Machine Learning    /    Giữa kỳ",382,424,27,INK)
+		txt("Machine Learning    ·    Giữa kỳ",382,424,27,INK)
 		txt("Số bài thực nhận",382,498,27,INK)
 		right("39",1201,499,44,STAMP,BOLD)
 		line(381,542,1210,542,DUST,1.)
-		txt("Lớp trực nhật nhớ kê lại ghế, trả máy chiếu.",382,607,24,DUST,BOOK)
-		if game.memory.linked():txt("Một người có mặt mà không nộp bài.",382,665,24,STAMP,BOOK)
+		txt("Lớp trực nhật nhớ kê lại ghế, trả máy chiếu.",382,607,29,DUST,Type.HAND)
+		if game.memory.linked():txt("Một người có mặt mà không nộp bài.",382,665,31,STAMP,Type.HAND)
 		close_note("Gấp lại",818)
 	elif game.note_key=="register":
 		rect(287,146,1038,591,Color("15120f"))
@@ -457,11 +488,11 @@ func draw_note():
 		line(381,371,1211,371,DUST,2.)
 		var rows=[["Sĩ số","41"],["Có mặt","40/41"],["Vắng","1"]]
 		if game.memory.seen.has("papers"):rows.append(["Bài đã nộp  ·  Đối chiếu phiếu bàn giao","39/41"])
-		else:txt("Phiếu bàn giao kẹp trên xấp bài bên cạnh.",385,649,24,DUST,BOOK)
+		else:txt("Phiếu bàn giao kẹp trên xấp bài bên cạnh.",385,649,30,DUST,Type.HAND)
 		for i in rows.size():
 			var y=435+i*68
 			txt(rows[i][0],385,y,25,INK,FONT)
-			right(rows[i][1],1200,y,31,STAMP if i==3 else INK,BOLD)
+			right(rows[i][1],1200,y,39,STAMP if i>=2 else INK,Type.HAND)
 			line(382,y+17,1213,y+17,Color(DUST,.49))
 		if game.note_return=="play" and game.narration_time>0.:subtitle(game.narration,776)
 		close_note("Khép sổ",851)
@@ -661,7 +692,7 @@ func wiring_note():
 	line(345,311,1248,311,Color(DUST,.54),2)
 	draw_routes(358,364,1.76,INK)
 	line(345,592,1248,592,Color(DUST,.54),2)
-	paragraph("Ghi chú trực nhật   /   Trần dột xuống Q4. Đã kê thau hứng nước.",348,651,879,24,DUST,BOOK)
+	paragraph("Ghi chú trực nhật     Trần dột xuống Q4. Đã kê thau hứng nước.",348,651,879,24,DUST,BOOK)
 	close_note("Khép lại",829)
 
 # The same crossed wires appear on the corridor plan and its journal copy.
@@ -743,10 +774,10 @@ func reticle(focus_key,label_text):
 		draw_circle(Vector2(800,450),2.,WHITE)
 		var caption: String = label_text
 		var baseline:=624 if focus_key in ["pen","clock","register","broken","heel","diagram"] else 549
-		var w: float = BOLD.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+104
+		var w: float = Type.CONDENSED.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,26).x+104
 		rect(800-w*.5,baseline-38,w,58,Color(.018,.029,.029,.85))
 		keycap("E",816-w*.5,baseline,35,GOLD)
-		txt(caption,867-w*.5,baseline-1,22,WHITE,BOLD)
+		txt(caption,867-w*.5,baseline-1,26,WHITE,Type.CONDENSED)
 	else:
 		draw_circle(Vector2(800,450),3.2,Color(0,0,0,.57))
 		draw_circle(Vector2(800,450),1.95,Color(WHITE,.88))
@@ -774,40 +805,20 @@ func shortcuts():
 	keycap("TAB",1383,825,63,FOG)
 	txt("SỔ TAY",1460,823,14,FOG,wide)
 
-func plea_caption(elapsed: float) -> String:
-	if elapsed<.44:return ""
-	if elapsed<1.36:return "Nếu…"
-	if elapsed<3.29:return "Nếu là anh…"
-	if elapsed<3.96:return "Nếu là anh… cứu…"
-	return Case.LINES.plea
-
 func subtitle(text: String,y:=727,col:=WHITE,replay_time: float=-1.):
 	if not game.settings.subtitles or text.is_empty():return
-	var whisper: bool = replay_time>=0. or game.spoken_id in Case.FEMALE
-	# Let the player hear the breath before revealing the next phrase.
-	if replay_time>=0.:
-		text=plea_caption(replay_time)
-	elif game.spoken_id in ["plea","window","clock","broken","rest","answer"]:
-		var elapsed: float=game.dialogue.duration-game.narration_time
-		match game.spoken_id:
-			"plea":
-				text=plea_caption(elapsed)
-			"answer":
-				if elapsed<.26:text="Ai…"
-			"window":
-				if elapsed<1.85:return
-			"clock":
-				if elapsed<2.02:text=text.get_slice("?",0)+"?"
-			"broken":
-				if elapsed<1.54:text=text.get_slice("…",0)+"…"
-			"rest":
-				if elapsed<2.06:text=text.get_slice("…",0)+"…"
+	var id:String="plea" if replay_time>=0. else game.spoken_id
+	var whisper:bool=id in Case.FEMALE
+	if id in Case.CUES:
+		var elapsed:float=replay_time if replay_time>=0. else game.dialogue.duration-game.narration_time
+		var stream:AudioStream=game.audio.streams["vo_"+id]
+		text=Case.caption(id,elapsed,stream.get_length())
 	if text.is_empty():return
-	var face: Font=BOOK if whisper else FONT
-	var size_px := 26 if whisper else 23
+	var face: Font=Type.HAND if whisper else FONT
+	var size_px := 32 if whisper else 23
 	var limit := 880 if OS.has_feature("mobile") else 1050
 	var w:=face.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size_px).x
-	var tint:=Color("080e10cd")
+	var tint:=Color("080e10e2")
 	if w<=limit:
 		panel(Rect2(776-w*.5,y-36,w+48,54),tint,9)
 		center(text,800,y,size_px,Color("e1e8dd") if whisper else col,face)
@@ -845,7 +856,7 @@ func hud():
 		txt(game.location_title(),79,72,14,FOG,wide)
 		objective(self,game.goal_text())
 		if hint or automatic:
-			paragraph(game.goal_tip(),78,154,606,19,GOLD,BOLD)
+			paragraph(game.goal_tip(),78,154,626,26,GOLD,Type.HAND,1.18)
 	if game.stage==15:
 		if hint or (game.progress_clock>3.7 and game.progress_clock<10.):
 			panel(Rect2(1102,783,438,72),Color("081012cb"),9)

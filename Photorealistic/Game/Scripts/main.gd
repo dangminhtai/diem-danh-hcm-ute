@@ -122,7 +122,7 @@ func _ready() -> void:
 	audio.silent = qa_mode not in ["","soundcheck","sample"]
 	audio.init()
 	player.step.connect(on_step)
-	player.breathe.connect(func():audio.play("breath",-14.,1.04))
+	player.breathe.connect(func():audio.effort("breath",lerpf(-3.,-11.,player.energy/.53)))
 	var film_layer := CanvasLayer.new()
 	film_layer.layer = 3
 	add_child(film_layer)
@@ -701,6 +701,7 @@ func interact() -> void:
 	match key:
 		"alarm":
 			alarm_on=false
+			audio.stop_alarm()
 			audio.play("click",-8.,1.25)
 			save_progress()
 			say("alarm")
@@ -785,7 +786,7 @@ func interact() -> void:
 			rest_from=player.position
 			rest_yaw=player.rotation.y
 			rest_pitch=player.pitch
-			audio.play("breath",-16.,.94,true)
+			audio.effort("sigh",-5.)
 		"hammer":
 			items.hammer=true
 			audio.play("key",-5.,.686,true)
@@ -795,7 +796,7 @@ func interact() -> void:
 			strike=.87
 			hit_glass=false
 			enemy.hurt=1.2
-			audio.play("breath",-6.,1.129,true)
+			audio.effort("exertion",-2.)
 
 func power() -> void:
 	if not memory.diagram_read:
@@ -1117,7 +1118,7 @@ func begin_lift() -> void:
 	fade=0.
 	cabin.board(menu_eye,lift_floor)
 	input_delay=.1
-	audio.play("bell",-8.,.72,true)
+	audio.play("lift_bell",-9.,.94,true)
 	audio.play("sliding_door",-10.,1.17,true)
 	player.hand.hide()
 	player.torch.hide()
@@ -1148,6 +1149,7 @@ func ride_loop(dt: float) -> void:
 	menu_eye.rotation=Vector3(lerpf(pitch,-.051,leave),lerp_angle(heading,.18,smoothstep(.55,1.,leave)),0.)
 	var opening: float=smoothstep(.03,.751,t)-smoothstep(1.869,2.605,t)+smoothstep(5.542,6.172,t)
 	opening=director.lift(self,dt,opening)
+	audio.lift_door(opening)
 	world.move_lift(lift_floor if t<3. else 3,opening)
 	var floor_index:=lift.displayed
 	if floor_index!=last_lift and t>=2.55 and t<5.54:
@@ -1158,7 +1160,7 @@ func ride_loop(dt: float) -> void:
 		audio.play("three",-8.,.81,true)
 	if t>=5.472 and t<5.472+dt:
 		audio.motor.stop()
-		audio.play("bell",-9.,.741,true)
+		audio.play("lift_bell",-10.,.94,true)
 		audio.play("sliding_door",-12.,1.147,true)
 	var number:=lift.displayed
 	cabin.ride(menu_eye,t,y,opening,number,lift.overload,settings.reduced)
@@ -1447,7 +1449,7 @@ func _process(dt: float) -> void:
 		alarm_ring-=dt
 		if alarm_ring<=0.:
 			alarm_ring=.95
-			audio.located("bell",Vector3(18.56,.93,-307.33),-11.,1.78,14.)
+			audio.ring_alarm()
 	if showing_menu:
 		menu_camera(dt)
 	elif mode=="catch":catching(dt)

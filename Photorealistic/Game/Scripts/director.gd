@@ -171,7 +171,7 @@ func classroom(g,dt: float,p: Vector3) -> void:
 		if plea_wait>0.:
 			plea_wait-=dt
 			if plea_wait<=0.:
-				g.audio.located("pen_drop",g.world.interact.search.p,-4.,1.,16.)
+				g.audio.located("pen_drop",g.world.interact.search.p,-8.,1.,16.)
 				if g.story_once("answer"):g.say("answer")
 		elif g.memory.seen.has("search") and not g.memory.seen.has("crossing"):
 			# Only consume the apparition on a clear view of the aisle above the coat.

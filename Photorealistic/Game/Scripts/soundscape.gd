@@ -5,6 +5,7 @@ var rain: AudioStreamPlayer
 var motor: AudioStreamPlayer
 var drone: AudioStreamPlayer
 var danger: AudioStreamPlayer
+var alarm_source: AudioStreamPlayer3D
 var sources: Node3D
 var last_step := 0
 var beat_clock := 1.
@@ -16,12 +17,18 @@ var silent := false
 var soft := false
 var zone:="room"
 var hush := 0.
+var duck_db := 0.
+var voice_id := ""
+var door_filter: AudioEffectLowPassFilter
+const PROJECTED = ["class","room","guard","run"]
 var level_ref: Node3D
 var ambience := []
 const Case = preload("res://Scripts/case.gd")
 
 func init() -> void:
 	prepare_voices()
+	for key in ["alarm_pulse","lift_bell"]:
+		streams[key]=load("res://Audio/"+key+".ogg")
 	for key in ["murmur","vibration","heel","clock_tick","overload","pen_drop","underfloor","drip","glass_break","caster","lift_motor","sliding_door","bell","beat","breaker","breath","click","flash","key","knock","loop_buzz","loop_danger","loop_drone","loop_rain","page","scream","slam","static","three","thunder","whisper","wrong"]:
 		streams[key] = load("res://Audio/"+key+".ogg")
 	for i in range(6):
@@ -52,6 +59,16 @@ func init() -> void:
 
 func wind_lift() -> void:
 	if not silent:motor.play()
+
+func ring_alarm() -> void:
+	if is_instance_valid(alarm_source) and alarm_source.playing:return
+	alarm_source=located("alarm_pulse",Vector3(18.56,.93,-307.33),-22. if speaking() else -16.,1.,14.)
+
+func stop_alarm() -> void:
+	if is_instance_valid(alarm_source):
+		alarm_source.stop()
+		alarm_source.queue_free()
+	alarm_source=null
 
 func volume(amount: int, gentle: bool, voice_level: int) -> void:
 	var voice_bus := AudioServer.get_bus_index("Dialogue")
@@ -150,15 +167,36 @@ func set_space(next:String) -> void:
 	if fx:
 		fx.room_size={"dorm":.21,"yard":.13,"stairs":.93,"class":.53,"car":.18}.get(zone,.74)
 		fx.wet={"dorm":.09,"yard":.04,"stairs":.34,"class":.19,"car":.13}.get(zone,.23)
+	# Only projected lines get reflections. Tài's inner voice stays at the listener.
+	var room:=AudioServer.get_bus_effect(AudioServer.get_bus_index("HallVoice"),0) as AudioEffectReverb
+	room.room_size={"dorm":.23,"yard":.34,"stairs":.85,"class":.62,"car":.38}.get(zone,.74)
+	room.wet={"dorm":.06,"yard":.035,"stairs":.27,"class":.21,"car":.13}.get(zone,.23)
+
+func lift_door(opening:float) -> void:
+	if voice_id!="hold_door" or not is_instance_valid(student):return
+	# The call remains on the landing. The last words come through the metal doors.
+	door_filter.cutoff_hz=lerpf(1750.,14500.,opening*opening)
+	student.volume_db=lerpf(-6.,-2.,opening)
+
+func duck_ambience(dt:float) -> void:
+	var target:=0.
+	if recall.playing:target=-6.
+	elif speaking():
+		if voice_id in ["gasp","winded"]:target=-1.5
+		elif voice_id in PROJECTED:target=-3.
+		elif voice_id in ["plea","inside","reply","window","near"]:target=-7.
+		else:target=-5.
+	# Let the rain return between sentences, never between two syllables.
+	duck_db=move_toward(duck_db,target,dt*(47. if target<duck_db else 9.))
 
 func tick(dt: float,stress: float,hidden: bool,quiet: bool,eye: Vector3,active: bool) -> void:
 	if not rain:
 		return
 	var bg:float={"dorm":-24.,"yard":-13.,"stairs":-25.,"class":-20.,"car":-33.}.get(zone,-22.)
 	var muffled := (-8. if quiet else (-4.5 if hidden else 0.))
-	var speech := speaker.playing or recall.playing or is_instance_valid(student)
-	var duck := -8. if speech else 0.
-	motor.volume_db=move_toward(motor.volume_db,-27. if speech else -16.,dt*52.)
+	duck_ambience(dt)
+	var duck:=duck_db
+	motor.volume_db=move_toward(motor.volume_db,-16.+duck*1.5,dt*52.)
 	rain.volume_db = move_toward(rain.volume_db,bg+muffled+duck-hush*47.,dt*39.)
 	drone.volume_db = move_toward(drone.volume_db,-36.+stress*12.+duck-hush*35.,dt*22.)
 	danger.volume_db = move_toward(danger.volume_db,lerpf(-63.,-11.,stress)+muffled+duck-hush*32.,dt*37.)
@@ -188,11 +226,19 @@ func stop_all() -> void:
 var speaker: AudioStreamPlayer
 var recall: AudioStreamPlayer
 var student: AudioStreamPlayer3D
+var lungs: AudioStreamPlayer
+
+func effort(key:String,gain:float) -> void:
+	if silent or speaking() or recall.playing:return
+	if lungs.playing and key=="breath":return
+	lungs.stream=streams[key]
+	lungs.volume_db=gain
+	lungs.play()
 
 func prepare_voices() -> void:
 	for id in Case.LINES:
 		streams["vo_"+id]=load("res://Audio/Voice/"+id+".ogg")
-	for name_ in ["Dialogue","HallVoice"]:
+	for name_ in ["Dialogue","HallVoice","DoorVoice"]:
 		if AudioServer.get_bus_index(name_)>=0:continue
 		AudioServer.add_bus()
 		var idx := AudioServer.bus_count-1
@@ -205,9 +251,18 @@ func prepare_voices() -> void:
 			reverb.wet=.29
 			reverb.dry=.94
 			AudioServer.add_bus_effect(idx,reverb)
+		elif name_=="DoorVoice":
+			AudioServer.set_bus_send(idx,"HallVoice")
+			AudioServer.add_bus_effect(idx,AudioEffectLowPassFilter.new())
+	door_filter=AudioServer.get_bus_effect(AudioServer.get_bus_index("DoorVoice"),0)
 	speaker=AudioStreamPlayer.new()
 	speaker.bus="Dialogue"
 	add_child(speaker)
+	for key in ["sigh","exertion"]:
+		streams[key]=load("res://Audio/"+key+".ogg")
+	lungs=AudioStreamPlayer.new()
+	lungs.bus="Dialogue"
+	add_child(lungs)
 	# A journal replay must not replace or unpause the line in the world.
 	recall=AudioStreamPlayer.new()
 	recall.bus="Dialogue"
@@ -221,6 +276,8 @@ func speaking() -> bool:
 func speak(id: String, origin: Variant=null) -> float:
 	# Dialogue.dispatch already checked the channel. Never stomp the previous take.
 	assert(not speaking())
+	voice_id=id
+	if lungs.playing:lungs.volume_db=-20.
 	var stream: AudioStream = streams["vo_"+id]
 	if origin is Vector3:
 		var gain: float={"near":-5.,"far":-1.5,"teacher":-1.,"reply":-7.}.get(id,-3.)
@@ -229,8 +286,10 @@ func speak(id: String, origin: Variant=null) -> float:
 		if id in ["near","reply","inside"]:
 			student.bus="Dialogue"
 		elif id=="hold_door":
-			student.attenuation_filter_cutoff_hz=3900
+			student.bus="DoorVoice"
+			door_filter.cutoff_hz=14500.
 	else:
+		speaker.bus="HallVoice" if id in PROJECTED else "Dialogue"
 		speaker.stream=stream
 		speaker.volume_db=-3. if id in ["plea","winded"] else -1.5
 		if not silent:speaker.play()
@@ -238,12 +297,15 @@ func speak(id: String, origin: Variant=null) -> float:
 
 func pause_speech(paused: bool) -> void:
 	if speaker:speaker.stream_paused=paused
+	if lungs:lungs.stream_paused=paused
 	if is_instance_valid(student):student.stream_paused=paused
 	if sources:
 		for p in sources.get_children():
 			if p is AudioStreamPlayer3D and p!=student and not p.stream.loop:p.stream_paused=paused
 
 func end_speech() -> void:
+	voice_id=""
+	if lungs:lungs.stop()
 	if speaker:
 		speaker.stop()
 		speaker.stream_paused=false
@@ -254,9 +316,11 @@ func end_speech() -> void:
 
 func reset_scene() -> void:
 	motor.stream_paused=false
+	stop_alarm()
 	set_space("dorm")
 	recall.stop()
 	end_speech()
+	duck_db=0.
 	hush=0.
 	storm_clock=-1.
 	if sources:

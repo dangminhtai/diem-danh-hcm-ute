@@ -10,10 +10,10 @@ Các hình ảnh thực địa chỉ dùng khi dựng hình. Xem NGUON.md về m
 
 Godot Engine 4.8. MIT License. https://godotengine.org/license/
 Thông báo bản quyền và giấy phép trong Credits/Godot-LICENSE.txt và Credits/Godot-COPYRIGHT.txt.
-Be Vietnam Pro, Literata và Oswald. Xem các tệp OFL trong Typography.
+Vắng Mặt 401 là bản chỉnh sửa từ Oswald, theo SIL OFL 1.1. Các phông khác gồm Patrick Hand, Be Vietnam Pro, Literata và Oswald. Xem các tệp OFL trong Typography.
 Ảnh hai sinh viên trong phòng D1-104 được dựng và kết xuất bằng Blender Cycles.
 Kính nứt đồng hồ A5-401 và ảnh cận cảnh trong sổ tay được dựng bằng Blender Cycles.
-37 câu thoại tiếng Việt. Hai vai sinh viên được dựng bằng VieNeu-TTS v3 Turbo từ mẫu giọng tham chiếu. Giữ bản thoại gốc của cô Trang.
+29 lượt thoại tiếng Việt và 2 tiếng thở. Hai vai sinh viên được biên tập từ các bản dựng bằng VieNeu-TTS v3 Turbo và Sound. Giữ bản thoại gốc của cô Trang.
 https://github.com/pnnbao97/VieNeu-TTS
 Các bản ghi, âm thanh môi trường và nhạc nền gốc tạo bằng Sound rồi biên tập cho game.
 Âm thanh cơ khí, cầu dao, cuộn băng và hiệu ứng bổ sung được tổng hợp riêng.

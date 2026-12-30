@@ -168,6 +168,7 @@ func reset_at(p: Vector3,yaw: float,looking: float=0.) -> void:
 	velocity = Vector3.ZERO
 	view.position = Vector3(0,1.645,0)
 	energy = 1.
+	breath = 0.
 	charge = 1.
 	exhausted = false
 	flash_timer = 0.
@@ -224,7 +225,6 @@ func tick(dt: float, fear: float, can_move: bool, simulated=false, vector=Vector
 		energy = maxf(0.,energy-dt*drain)
 		if energy <= .014:
 			exhausted = true
-			breathe.emit()
 	else:
 		var regen := (.22 if not moving else .165) if outdoor_rush else (.139 if not moving else .104)
 		energy = minf(1.,energy+dt*regen)
@@ -249,7 +249,7 @@ func tick(dt: float, fear: float, can_move: bool, simulated=false, vector=Vector
 			step.emit(1. if running else (.6 if standing else .16))
 	breath -= dt
 	if energy<.53 and breath<0:
-		breath = 2.29
+		breath = lerpf(1.59,2.62,energy/.53)
 		breathe.emit()
 	visual(dt,fear,can_move)
 
