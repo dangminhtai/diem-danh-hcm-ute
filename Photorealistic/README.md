@@ -1,6 +1,6 @@
 # Điểm Danh
 
-**v1.0.2 (`v1.0.2-d1-104`)** · [Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.2-d1-104/DiemDanh.exe) · [Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.2-d1-104/DiemDanh-v1.0.2-d1-104-Windows-x64.zip) · [Mở mã nguồn và build](BUILD.md)
+**v1.0.3 (`v1.0.3-d1-104`)** · [Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.3-d1-104/DiemDanh.exe) · [Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.3-d1-104/DiemDanh-v1.0.3-d1-104-Windows-x64.zip) · [Mở mã nguồn và build](BUILD.md)
 
 **22:00 · Ngày 01/04.** Tài tỉnh dậy trên giường tầng phòng **D1-104** khi tiếng đồng hồ báo thức vang lên giữa căn phòng cúp điện. 14 cuộc gọi nhỡ, loạt tin nhắn từ *"Kẻ phiền phức"*, và tờ thời khóa biểu treo tường nhắc buổi kiểm tra giữa kỳ môn **Machine Learning** tại **A5-401**. Trong cơn vội vã sợ rớt môn, Tài lấy đèn pin và áo mưa lao ra mưa — bỏ quên điện thoại trên bàn.
 

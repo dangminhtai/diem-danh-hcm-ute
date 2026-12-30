@@ -2,7 +2,7 @@
 
 **22:00 · Ngày 01/04 · KTX Khu D (D1-104) → Phòng học A5-401.**
 
-**v1.0.2** &nbsp; · &nbsp; **[Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.2-d1-104/DiemDanh.exe)** &nbsp; · &nbsp; **[Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.2-d1-104/DiemDanh-v1.0.2-d1-104-Windows-x64.zip)** &nbsp; · &nbsp; [GitHub Releases](https://github.com/dangminhtai/diem-danh-hcm-ute/releases) &nbsp; · &nbsp; [Trạng thái build Windows](https://github.com/dangminhtai/diem-danh-hcm-ute/actions/workflows/release.yml)
+**v1.0.3** &nbsp; · &nbsp; **[Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.3-d1-104/DiemDanh.exe)** &nbsp; · &nbsp; **[Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.3-d1-104/DiemDanh-v1.0.3-d1-104-Windows-x64.zip)** &nbsp; · &nbsp; [GitHub Releases](https://github.com/dangminhtai/diem-danh-hcm-ute/releases) &nbsp; · &nbsp; [Trạng thái build Windows](https://github.com/dangminhtai/diem-danh-hcm-ute/actions/workflows/release.yml)
 
 *Điểm Danh* là game kinh dị sinh tồn góc nhìn thứ nhất bằng tiếng Việt, chơi đơn và ngoại tuyến, lấy cảm hứng từ khuôn viên HCM-UTE về đêm.
 
@@ -26,7 +26,7 @@ Trong phòng D1-104, nhấn **E** để xem chiếc [điện thoại dựng bằ
 
 ## Bắt đầu chơi (Windows x64)
 
-1. Tải **DiemDanh.exe** (hoặc giải nén gói **DiemDanh-v1.0.2-d1-104-Windows-x64.zip**) rồi mở trực tiếp — không cần cài Godot hay Python.
+1. Tải **DiemDanh.exe** (hoặc giải nén gói **DiemDanh-v1.0.3-d1-104-Windows-x64.zip**) rồi mở trực tiếp — không cần cài Godot hay Python.
 2. Chọn **Bắt đầu cùng Tài**. Tắt đồng hồ báo thức trên bàn, xem điện thoại rồi nhấn **E** để đặt máy xuống. Lấy **đèn pin** trên bàn và **áo mưa** cạnh cửa.
 3. Nhấn **M** để mở bản đồ, **Tab / J** để mở sổ tay và túi đồ, **H** để xem gợi ý. Khi bị truy đuổi, giữ **Shift** để chạy và nhấn **R** để chớp đèn làm khựng thực thể.
 
@@ -36,11 +36,11 @@ Trong phòng D1-104, nhấn **E** để xem chiếc [điện thoại dựng bằ
 
 ## Kiểm tra bản tải
 
-Bản Windows chưa ký số. Trong PowerShell, đối chiếu mã băm với [SHA256SUMS.txt](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.2-d1-104/SHA256SUMS.txt):
+Bản Windows chưa ký số. Trong PowerShell, đối chiếu mã băm với [SHA256SUMS.txt](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.3-d1-104/SHA256SUMS.txt):
 
 ```powershell
 Get-FileHash .\DiemDanh.exe -Algorithm SHA256
-Get-FileHash .\DiemDanh-v1.0.2-d1-104-Windows-x64.zip -Algorithm SHA256
+Get-FileHash .\DiemDanh-v1.0.3-d1-104-Windows-x64.zip -Algorithm SHA256
 ```
 
 ## Mở dự án
