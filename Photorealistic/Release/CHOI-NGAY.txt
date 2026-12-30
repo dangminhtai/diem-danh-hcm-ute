@@ -1,4 +1,4 @@
-ĐIỂM DANH    /    D1-104 → A5-401                               v1.0.1
+ĐIỂM DANH    /    D1-104 → A5-401                               v1.0.2
 HCM-UTE    •    Windows 64-bit    •    Một người chơi    •    Tiếng Việt
 
 22:00 · NGÀY 01/04 · KÝ TÚC XÁ KHU D
@@ -14,6 +14,8 @@ Giải nén thư mục rồi mở DiemDanh.exe. Trò chơi chạy ngoại tuyế
 Tắt báo thức rồi mở điện thoại trên bàn. Nhấn E để đặt máy xuống.
 Lấy đèn pin trên bàn và áo mưa cạnh cửa. Đi bộ qua thư viện tới A5.
 Đeo tai nghe để định hướng tiếng động trong lớp.
+Mở Thiết lập → Âm thanh để chỉnh riêng giọng nói và phụ đề.
+Trong Sổ tay, một số ghi chú thay đổi khi Tài tìm được manh mối mới.
 
 Có máu, tiếng động bất ngờ, truy đuổi và đèn chớp. Trước khi chơi có thể
 chỉnh âm lượng hoặc bật Giảm rung và chớp sáng trong Thiết lập.
@@ -22,7 +24,7 @@ chỉnh âm lượng hoặc bật Giảm rung và chớp sáng trong Thiết l�
 
   W A S D        Đi bộ                  Chuột         Nhìn quanh
   Shift          Giữ để chạy            Ctrl hoặc C   Cúi người
-  E              Đọc / tương tác   F             Bật, tắt đèn pin
+  E              Đọc / tương tác         F             Bật, tắt đèn pin
   R              Chớp đèn cản thực thể  H             Xem gợi ý
   M              Bản đồ                 Tab / J       Sổ tay và túi đồ
   1–4            Gạt cần tủ điện        Enter         Cấp điện
@@ -39,7 +41,7 @@ thư mục game và thử:
 Bản phát hành chưa ký số. Đối chiếu SHA-256 với SHA256SUMS.txt trên trang
 phát hành. Xem thư mục Credits và Typography để biết nguồn và giấy phép.
 
-https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.0.1-d1-104
+https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.0.2-d1-104
 https://github.com/dangminhtai/diem-danh-hcm-ute/issues
 
 Các nhân vật, sự kiện và nội thất từng phòng đều hư cấu. Đây là dự án độc lập.

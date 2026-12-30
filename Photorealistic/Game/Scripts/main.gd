@@ -56,6 +56,9 @@ var blink := 0.
 var catching_time := 0.
 var game_clock := .0
 var progress_clock := .0
+var best_distance := INF
+var last_goal := Vector3.INF
+var stalled := 0.
 var memory:=StoryMemory.new()
 var scare_flags := {}
 var reply_wait:=0.
@@ -276,14 +279,17 @@ func set_mode(next: String,index: int=0) -> void:
 	if next in ["title","catch","lift","death"]:
 		audio.end_speech()
 		narration_time=0.
-	audio.pause_speech(next not in ["play","wake","lift"] and not (next=="note" and note_key in ["register","plea"]))
+	if next!="note":audio.recall.stop()
+	var live_page:=next=="note" and note_return=="play" and note_key in ["register","plea"]
+	audio.pause_speech(next not in ["play","wake","lift"] and not live_page)
 	interface.focus(index)
 	input_delay = .078
 	toast_time = 0.
 	if qa_mode=="":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if next in ["play","catch"] else Input.MOUSE_MODE_VISIBLE
 	if next=="play":
-		player.camera.current = true
+		if director.inspect_time>0.:menu_eye.current=true
+		else:player.camera.current=true
 		nearest = ""
 		save_clock = maxf(save_clock,0)
 	if next!="play" and next!="catch":
@@ -374,7 +380,7 @@ func new_game() -> void:
 	guide.select_place(-1)
 	hint_time=0.
 	objective_time=7.
-	progress_clock=0.
+	reset_guidance()
 	stress=0.
 	blink=0.
 	shock=0.
@@ -432,10 +438,11 @@ func start_from_save() -> void:
 	player.visual(0.,0.,player.flashlight)
 	guide.reset(p)
 	memory.restore(c,p)
+	world.restore_traces(memory.seen)
 	last_outdoor=guide.street_stop
 	scare_flags.clear()
 	narration_time=0.
-	progress_clock=0.
+	reset_guidance()
 	objective_time=7.
 	hint_time=0.
 	marker_timer=0.
@@ -456,7 +463,7 @@ func start_from_save() -> void:
 
 func progress(next: int) -> void:
 	stage=next
-	progress_clock=0.
+	reset_guidance()
 	objective_time=7.4
 	hint_time=0.
 	marker_timer=0.
@@ -531,6 +538,7 @@ func goal_text() -> String:
 		if player.position.z> -121:return "Đi qua nhà vòm đến A5"
 		if player.position.z> -215:return "Đi men theo bên hông thư viện"
 		if player.position.z> -266:return "Đi qua sân B về phía thư viện"
+	if stage==8 and player.position.y<1.61:return "Quay lại chiếu nghỉ thang bộ A5"
 	if stage==8 and player.position.y<4.62:return "Kiểm tra ánh sáng trên chiếu nghỉ"
 	return Case.TASKS[stage]
 
@@ -542,6 +550,7 @@ func goal_tip() -> String:
 	if stage==0 and alarm_on:return "Nhìn đồng hồ cạnh laptop. Nhấn E để tắt chuông."
 	if stage==0 and not phone_seen:return "Màn hình điện thoại còn sáng. Nhấn E để xem."
 	if stage==0 and items.has("torch"):return "Áo mưa vàng treo cạnh giường tầng, bên trái cửa."
+	if stage==8 and player.position.y<1.61:return "Mình vừa đi ngang cái gì sáng lên thì phải. Lên lại nửa tầng xem thử."
 	if stage==14 and player.position.z< -9.:return "Đến sát cửa sổ phía trước và nhấn E để đập kính."
 	return Case.HINTS[stage]
 
@@ -575,13 +584,33 @@ func project_marker(location: Vector3, final: bool) -> Array:
 		screen = get_viewport().get_visible_rect().size*Vector2(-.3 if eye_local.x<0 else 1.3,.5)
 	return [screen,player.camera.global_position.distance_to(location),final]
 
+func reset_guidance() -> void:
+	progress_clock=0.
+	best_distance=INF
+	last_goal=Vector3.INF
+	stalled=0.
+
+func track_guidance(dt: float) -> void:
+	# An outdoor waypoint or a flight of stairs is progress, even on a long walk.
+	var goal:=guide.goal
+	if stage in [3,8,9] and player.position.x>53. and player.position.z< -8.:
+		goal=guide.stair_marks[guide.next_step]
+	var d:=player.position.distance_to(goal)
+	if goal!=last_goal or d<best_distance-1.:
+		last_goal=goal
+		best_distance=d
+		stalled=0.
+	else:stalled+=dt
+
 func marker() -> Array:
-	if stage==15 or nearest!="" or not player.camera.current:return []
+	if stage==15 or (nearest!="" and nearest==target_key()) or not player.camera.current:return []
 	return project_marker(next_mark,next_mark.is_equal_approx(guide.goal))
 
 func usable(key: String) -> bool:
 	if key=="class":return false
-	if key=="register":return stage in [4,5,6,7] and reply_cooldown<=0. and reply_wait<=0.
+	if key=="register":return stage in [4,5,6,7] and in_class() and reply_cooldown<=0. and reply_wait<=0.
+	if key in ["pen","clock"] and (reply_wait>0. or reply_cooldown>0.):return false
+	if key=="heel":return stage==9 and not memory.seen.has("heel") and absf(player.position.y-2.125)<.55 and player.position.z< -13.5
 	if key=="diagram":return stage==6 and player.position.z> -8.05
 	if key=="switch":return stage==6 and player.position.z> -8.05
 	if key=="locked_402":return stage in [4,5,6,7,8,12]
@@ -606,9 +635,10 @@ func find_target() -> String:
 		var dot:=(-player.camera.global_basis.z).dot(delta.normalized())
 		var need:=.57 if stage in [0,1,5,8,13,14] else .712
 		if dot<need and (delta.length()>1.51 or dot<.219):continue
-		if key=="pen" and player.position.z> -8.38:continue
+		if key=="pen" and not in_class():continue
 		if key=="clock" and player.position.z> -8.361:continue
 		if key=="broken" and absf(player.position.y-2.125)>.705:continue
+		if key=="heel" and dot<.944:continue
 		if key=="stop" and player.position.z> -6.13:continue
 		var score:=dot-delta.length()*.18
 		if score>best:
@@ -624,8 +654,10 @@ func read(key: String,back: String="play") -> void:
 	note_return=back
 	set_mode("note")
 	if key not in ["alarm","wakeup","plea"]:audio.play("page",-11.,.87)
+	if back=="journal":
+		if key=="plea" and not audio.silent:audio.recall.play()
+		return
 	if key=="plea":
-		reply_wait=0.
 		say("plea")
 	elif key=="register" and in_class() and memory.answers==0 and not memory.seen.has("count"):
 		audio.end_speech()
@@ -636,7 +668,7 @@ func interact() -> void:
 	var key:=find_target()
 	if key=="":
 		if stage==15:hint_time=4.
-		else:hint_time=maxf(hint_time,2.3)
+		elif settings.assist and reply_wait<=0. and reply_cooldown<=0.:hint_time=maxf(hint_time,2.3)
 		return
 	match key:
 		"alarm":
@@ -648,7 +680,7 @@ func interact() -> void:
 			marker_timer=0.
 		"phone":
 			read("wakeup")
-			input_delay=.9
+			input_delay=.14 if phone_seen else .9
 		"schedule":
 			read("schedule")
 		"locked_402":
@@ -697,6 +729,11 @@ func interact() -> void:
 			items.broken=true
 			progress(9)
 			read("broken")
+		"heel":
+			if story_once("heel"):
+				director.inspect_time=2.72
+				director.inspect_heel(self,0.)
+				save_memory()
 		"guard":
 			progress(10)
 			audio.located("knock",Vector3(19.66,1.35,-1.25),-8.1,.711)
@@ -769,7 +806,7 @@ func command(id: String) -> void:
 			set_mode("atlas")
 		"read":back_out()
 		"power":power()
-		"register","plea","broken","schedule","diagram":read(id,"journal")
+		"register","plea","broken","schedule","diagram","clock_note":read(id,"journal")
 		"find_diagram":back_out()
 		"retry_chase":
 			if stage==15:
@@ -799,15 +836,16 @@ func in_class() -> bool:
 
 func close_register() -> void:
 	if stage not in [5,6,7] or not in_class():return
+	if note_return=="journal" and journal_return!="play":return
 	# Re-reading from the desk or the notebook counts. Away from 401 it is just a copy.
 	if reply_wait>0. or reply_cooldown>0.:return
 	if memory.answers>=2:
-		if story_once("scrape"):
+		if not memory.seen.has("scrape") and director.scrape_wait<=0.:
 			set_mode("play")
 			director.scrape_wait=1.9
 		return
 	set_mode("play")
-	var remaining: float=narration_time if spoken_id=="count" else 0.
+	var remaining:=narration_time
 	if remaining==0.:
 		narration_time=0.
 		audio.end_speech()
@@ -817,14 +855,15 @@ func answer_roll(dt: float) -> void:
 	reply_cooldown=maxf(0.,reply_cooldown-dt)
 	if reply_wait<=0.:return
 	reply_wait-=dt
-	if reply_wait>0.:return
+	if reply_wait>0. or not in_class():return
+	director.quiet=.71
 	var close:=memory.answers==1
 	var far_seat:=Vector3(35.11,TOP+1.28,-16.45)
 	var ear:=player.camera.global_position
 	var source:=ear.direction_to(far_seat)*2.05+ear if close else far_seat
 	say("near" if close else "far",source)
 	memory.answers+=1
-	reply_cooldown=1.36
+	reply_cooldown=maxf(1.36,narration_time-.2)
 	save_memory()
 
 func back_out() -> void:
@@ -845,9 +884,6 @@ func back_out() -> void:
 					"plea":
 						director.plea_wait=narration_time+.26
 					"broken":say("broken")
-			elif note_key=="plea":
-				audio.end_speech()
-				narration_time=0.
 		"play":set_mode("pause")
 		"pause":set_mode("play")
 		"switch":
@@ -895,6 +931,7 @@ func _input(event: InputEvent) -> void:
 			back_out()
 			return
 		if mode=="play":
+			if director.inspect_time>0. or resting>0.:return
 			match key:
 				KEY_E:interact()
 				KEY_H:
@@ -954,7 +991,7 @@ func _input(event: InputEvent) -> void:
 			else:back_out()
 
 func flash() -> void:
-	if not items.has("torch"):return
+	if not items.has("torch") or resting>0. or director.inspect_time>0.:return
 	if player.fire():
 		audio.play("flash",-8.9)
 		var hit: bool = enemy.stun(player.camera.global_position,-player.camera.global_basis.z)
@@ -1083,6 +1120,7 @@ func chase(dt: float) -> void:
 		caught()
 
 func shadows(dt: float) -> void:
+	if shadow_wait>0. and (stage!=6 or not in_class()):shadow_wait=-1.
 	if shadow_wait>0.:
 		shadow_wait-=dt
 		var to_door:=Vector3(34.65,TOP+1.561,-9.24)-player.camera.global_position
@@ -1098,6 +1136,8 @@ func shadows(dt: float) -> void:
 	if enemy.visible and (was_shadow or early_ghost_dir!=Vector3.ZERO):
 		enemy.position+=early_ghost_dir*dt
 	enemy.tick(dt,player,0,0)
+	# Apply the glance after the rig has reset the head pose for this frame.
+	director.watch(self,dt)
 	if not enemy.visible:
 		was_shadow=false
 		early_ghost_dir=Vector3.ZERO
@@ -1257,11 +1297,12 @@ func _physics_process(dt: float) -> void:
 	if mode!="play":return
 	hammer(dt)
 	world.tick(dt,player.camera.global_position)
-	nearest=find_target() if resting<=0. and strike<=0. else ""
+	nearest=find_target() if resting<=0. and strike<=0. and director.inspect_time<=0. else ""
 	marker_timer-=dt
 	if marker_timer<=0. and stage!=15:
 		next_mark=guide.aim(self)
 		marker_timer=.097
+	if stage<13:track_guidance(dt)
 	narration_time=maxf(0.,narration_time-dt)
 	hint_time=maxf(0.,hint_time-dt)
 	objective_time=maxf(0.,objective_time-dt)
@@ -1302,7 +1343,7 @@ func _process(dt: float) -> void:
 	input_delay = maxf(.0,input_delay-dt)
 	toast_time = maxf(.0,toast_time-dt)
 	shock = move_toward(shock,.0,dt*1.8)
-	if mode=="note" and note_key in ["register","plea"]:
+	if mode=="note" and note_return=="play" and note_key in ["register","plea"]:
 		narration_time=maxf(0.,narration_time-dt)
 		if note_key=="register" and in_class() and memory.answers==0 and interface.anim>.66 and story_once("count"):
 			say("count")

@@ -1,5 +1,6 @@
 extends Control
 # All layouts share a 1600 x 900 logical canvas. Drawing in one layer keeps text crisp above 3D scaling.
+const CLOCK_DETAIL = preload("res://UI/clock_detail.jpg")
 const LAST_LINE = preload("res://UI/last_line.svg")
 const DESK = preload("res://Materials/oak_diff.jpg")
 const Type = preload("res://Scripts/finishes.gd")
@@ -139,7 +140,7 @@ func zone(id,x,y,w,h) -> bool:
 func tag(t,x,y,col=FOG):
 	txt(t,x,y,15,col,wide)
 func choice(id,title,x,y,w=381,small=false) -> void:
-	var active = zone(id,x-22,y-38,w,53)
+	var active = zone(id,x-22,y-35,w,48 if game.mode=="title" else 53)
 	menu_row(self,title,x,y,active,23 if small else 27)
 
 static func menu_row(ui,title,x,y,active,size_px):
@@ -235,7 +236,7 @@ func controls():
 		txt(rows[i][1],281,295+i*49,22,WHITE)
 	line(789,247,789,764,Color(FOG,.31))
 	tag("DỌC ĐƯỜNG",852,296,GOLD)
-	var y=paragraph("Nhìn vào đồ vật cho đến khi hiện phím E. Hình thoi đánh dấu lối đi. Dùng H để gọi lại hướng dẫn nếu đã ẩn chỉ dẫn.",852,357,576,23)
+	var y=paragraph("Nhìn vào đồ vật đến khi thấy phím E. Chấm vàng chỉ lối đi. Nhấn H nếu cần xem lại hướng dẫn.",852,357,576,23)
 	y=paragraph("Mỗi khi tìm được manh mối, trò chơi lưu lại đồ đang mang. Nếu chết, chọn thử lại để trở về mốc gần nhất.",852,y+39,572,23)
 	paragraph("Trong Thiết lập, bạn có thể giảm rung và chớp sáng hoặc chỉnh độ khó.",852,y+39,579,21,FOG)
 	footer()
@@ -294,6 +295,14 @@ func phone():
 	paragraph("Kiểm tra giữa kỳ cuối buổi. Giờ chạy qua còn kịp.",122,590,538,24,FOG,BOOK)
 	var picture: Texture2D=game.world.handset.picture
 	if picture:draw_texture_rect(picture,Rect2(842,0,600,900),false)
+	else:
+		panel(Rect2(863,105,604,643),NIGHT,24,Color(FOG,.3),2)
+		tag("22:00    /    01.04",906,186,TEAL)
+		txt("14 cuộc gọi nhỡ",904,268,42,WHITE,BOLD)
+		line(906,309,1419,309,Color(FOG,.32))
+		txt("Kẻ phiền phức",905,371,27,GOLD,BOLD)
+		var y:=433.
+		for msg in Case.MESSAGES:y=paragraph(msg,906,y,498,22,WHITE,FONT,1.25)+14.
 	if game.input_delay<=0.:
 		keycap("E",123,721,47,TEAL)
 		txt("Đặt điện thoại xuống",193,722,22,WHITE,BOLD)
@@ -340,6 +349,20 @@ func cracked_phone():
 		var x:=rng.randf_range(642.,971.)
 		line(x,152,x,715,Color(TEAL,.101),rng.randf_range(.3,2.))
 
+func clock_note() -> void:
+	rect(227,154,1168,591,Color("080907"))
+	rect(215,144,1168,591,PAPER)
+	draw_texture_rect(page_texture,Rect2(215,144,1168,591),false,Color(.57,.46,.372,.18))
+	draw_texture_rect(CLOCK_DETAIL,Rect2(249,178,522,522),false)
+	tag("A5-401   /   TRÊN BẢNG",825,248,DUST)
+	txt("02:14",819,348,72,INK,BOOK)
+	line(825,384,1318,384,Color(DUST,.6),2.)
+	paragraph("Kính nứt ngay số mười. Kim giây cứ nhích lên một cái rồi giật về.",825,442,482,24,INK,BOOK,1.36)
+	if game.items.has("broken"):
+		tag("CHIẾU NGHỈ THANG BỘ",825,570,STAMP)
+		paragraph("Mà sao cái điện thoại dưới đó cũng chỉ mới 02:15?",825,626,475,24,INK,BOOK,1.36)
+	close_note("Khép lại",823)
+
 func draw_note():
 	if game.note_key=="wakeup":
 		phone()
@@ -347,9 +370,11 @@ func draw_note():
 		timetable()
 	elif game.note_key=="diagram":
 		wiring_note()
+	elif game.note_key=="clock_note":
+		clock_note()
 	elif game.note_key=="broken":
 		cracked_phone()
-		close_note("Cất vào túi",835)
+		close_note("Cất vào túi" if game.note_return=="play" else "Khép lại",835)
 	elif game.note_key=="register":
 		rect(287,146,1038,591,Color("15120f"))
 		rect(299,133,1001,588,PAPER)
@@ -357,13 +382,13 @@ func draw_note():
 		tag("MACHINE LEARNING    A5-401",384,226,DUST)
 		txt("Sổ điểm danh",377,334,64,INK,BOOK)
 		line(381,371,1211,371,DUST,2.)
-		var rows=[["Sĩ số","41"],["Có mặt","40"],["Vắng","1"],["Bài kiểm tra giữa kỳ đã nộp","39"]]
+		var rows=[["Sĩ số","41"],["Có mặt","40/41"],["Vắng","1"],["Bài kiểm tra giữa kỳ đã nộp","39/41"]]
 		for i in rows.size():
 			var y=435+i*68
 			txt(rows[i][0],385,y,25,INK,FONT)
 			right(rows[i][1],1200,y,31,STAMP if i==3 else INK,BOLD)
 			line(382,y+17,1213,y+17,Color(DUST,.49))
-		if game.spoken_id=="count" and game.narration_time>0.:subtitle(game.narration,776)
+		if game.note_return=="play" and game.spoken_id=="count" and game.narration_time>0.:subtitle(game.narration,776)
 		close_note("Khép sổ",851)
 	else:
 		# Same incomplete handwriting that is physically on the desk in room 401.
@@ -372,7 +397,9 @@ func draw_note():
 		rect(187,185,1222,461,Color("eac89532"))
 		draw_texture_rect(LAST_LINE,Rect2(218,207,1134,378),false)
 		tag("DÃY GIỮA PHÒNG A5-401",189,145,GOLD)
-		if game.narration_time>0.:subtitle(game.narration,722)
+		if game.note_return=="journal":
+			if anim<game.audio.recall.stream.get_length()+.26:subtitle(Case.LINES.plea,722,WHITE,anim)
+		elif game.narration_time>0.:subtitle(game.narration,722)
 		close_note("Cất bút" if game.note_return=="play" else "Khép lại",812)
 	zone("read",0,0,1600,900)
 
@@ -438,16 +465,18 @@ func journal():
 	if game.stage>=5:docs.append(["register","Sổ điểm danh"])
 	if game.stage>=6:docs.append(["plea","Nét chữ trên bàn"])
 	if game.memory.diagram_read:docs.append(["diagram","Sơ đồ dây tầng 4"])
+	if game.stage>=8:docs.append(["clock_note","Đồng hồ trên bảng"])
 	if game.stage>=9:docs.append(["broken","Màn hình điện thoại"])
 	if not docs.is_empty():
 		tag("GHI CHÉP",106,505,TEAL)
 		for i in docs.size():
 			var row=docs[i]
-			var yy=554+48*i
-			var active=zone(row[0],100,yy-32,592,46)
+			var pitch:=43 if docs.size()>5 else 48
+			var yy=552+pitch*i
+			var active=zone(row[0],100,yy-30,592,pitch-2)
 			if active:
-				rect(100,yy-31,590,44,Color("162324"))
-				rect(100,yy-31,3,44,GOLD)
+				rect(100,yy-29,590,pitch-4,Color("162324"))
+				rect(100,yy-29,3,pitch-4,GOLD)
 			txt("%02d"%(i+1),120,yy,16,GOLD if active else ASH,BOLD)
 			txt(row[1],179,yy,22,WHITE if active else FOG,BOLD if active else FONT)
 	line(746,78,746,767,Color(FOG,.22))
@@ -480,7 +509,10 @@ func journal():
 		draw_texture_rect(item_icons[selected_item],Rect2(808,546,160,160),false)
 		tag(detail[2],990,552,GOLD)
 		txt(detail[0],987,605,33,WHITE,BOOK)
-		paragraph(detail[3],990,652,492,20,WHITE,FONT,1.4)
+		var observation: String=detail[3]
+		if selected_item=="broken" and game.memory.seen.has("heel"):
+			observation="02:15. Cái ốp quen quá. Gần đó có một cái gót giày gãy, hai cây đinh còn chìa ra."
+		paragraph(observation,990,652,492,20,WHITE,FONT,1.4)
 	line(104,788,1490,788,Color(FOG,.23))
 	footer()
 	var map_active:=zone("campus",1295,803,207,61)
@@ -526,7 +558,7 @@ func hall_plan(area: Rect2):
 	locator(proj*Vector2(p.x,p.z),proj*Vector2(pos.x,pos.z))
 
 func atlas() -> void:
-	rect(0,0,1600,900,NIGHT)
+	rect(-off.x/ratio,-off.y/ratio,size.x/ratio,size.y/ratio,NIGHT)
 	tag("SƠ ĐỒ TRƯỜNG",109,97,TEAL)
 	var area:=Rect2(107,144,782,618)
 	if game.stage==2:
@@ -619,7 +651,11 @@ func final_page():
 	var electric: bool=game.death_reason=="Tủ điện"
 	tag(game.death_reason.to_upper(),119,211,RED)
 	txt("Chập điện" if electric else "Nó bắt được tôi",109,343,74,WHITE,BOOK)
-	paragraph("Lần này, thử dò dây Q4 trên sơ đồ. Quạt vẫn còn ngấm nước." if electric else game.goal_tip(),121,445,651,24,FOG)
+	var clue: String=game.goal_tip()
+	if electric:
+		clue="Mạch IV dẫn tới ổ cắm bị ướt." if game.toggles[3] else "Hai đường dây cắt nhau. Dò lại xem dây nào dẫn tới quạt Q4."
+		if game.toggles[1] and game.toggles[3]:clue="Cả quạt lẫn ổ cắm đều bị ngấm nước. Chỉ bật hai mạch đèn."
+	paragraph(clue,121,445,651,24,FOG)
 	choice("checkpoint","Thử lại từ mốc đã lưu",123,626,650)
 	choice("title","Về màn hình chính",123,695,610)
 
@@ -628,7 +664,7 @@ func reticle(focus_key,label_text):
 		draw_arc(Vector2(800,450),10,0,TAU,32,Color(WHITE,.91),1.76,true)
 		draw_circle(Vector2(800,450),2.,WHITE)
 		var caption: String = label_text
-		var baseline:=624 if focus_key in ["pen","clock","register","broken","diagram"] else 549
+		var baseline:=624 if focus_key in ["pen","clock","register","broken","heel","diagram"] else 549
 		var w: float = BOLD.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+104
 		rect(800-w*.5,baseline-38,w,58,Color(.018,.029,.029,.85))
 		keycap("E",816-w*.5,baseline,35,GOLD)
@@ -660,11 +696,13 @@ func shortcuts():
 	keycap("TAB",1383,825,63,FOG)
 	txt("SỔ TAY",1460,823,14,FOG,wide)
 
-func subtitle(text: String,y:=727,col:=WHITE):
+func subtitle(text: String,y:=727,col:=WHITE,replay_time: float=-1.):
 	if not game.settings.subtitles or text.is_empty():return
 	var whisper: bool = text in [Case.LINES.near,Case.LINES.plea,Case.LINES.reply]
 	# Let the player hear the breath before revealing the next phrase.
-	if game.spoken_id in ["plea","window","clock","broken","rest"]:
+	if replay_time>=0.:
+		if replay_time<1.92:text=text.get_slice("…",0)+"…"
+	elif game.spoken_id in ["plea","window","clock","broken","rest"]:
 		var elapsed: float=game.audio.streams["vo_"+game.spoken_id].get_length()+.26-game.narration_time
 		match game.spoken_id:
 			"plea":
@@ -704,7 +742,12 @@ func lift_display():
 	for i in 4:
 		var x:=749+i*34
 		rect(x,524,21,4,led if i==stop else Color("462921"))
-	center(labels[stop],800,474,89,led,title_font)
+	# The requested direction stays lit when the display returns to 04.
+	var direction:=1. if game.lift_floor!=0 else -1.
+	var tip:=Vector2(706,441+direction*13.)
+	draw_polyline(PackedVector2Array([tip+Vector2(-12,-direction*13.),tip,tip+Vector2(12,-direction*13.)]),led,4.,true)
+	draw_line(tip,tip+Vector2(0.,-direction*30.),led,4.,true)
+	center(labels[stop],816,474,89,led,title_font)
 	if game.director.variant==1 and game.lift_time>3.1 and game.lift_time<4.9:
 		center("QUÁ TẢI",800,603,22,led,wide)
 
@@ -713,7 +756,7 @@ func waypoint(goal: Array,clr: Color,danger: bool):
 		var m: Vector2 = (goal[0]-off)/ratio
 		var d: float = goal[1]
 		if d>1.19 or not goal[2]:
-			var pin := Vector2(clampf(m.x,63,1537),clampf(m.y,157,721))
+			var pin := Vector2(clampf(m.x,63,1537),clampf(m.y,218 if m.x<694 else 157,656))
 			var alpha = .88 if danger else .72
 			draw_circle(pin,6.,Color(clr,alpha),false,2.,true)
 			draw_circle(pin,2.,Color(clr,alpha))
@@ -725,9 +768,13 @@ func hud():
 		return
 	var chase: bool=game.stage in [13,14]
 	var hint: bool=game.hint_time>0.
-	var automatic: bool = game.settings.assist and game.progress_clock>38. and fmod(game.progress_clock-38.,48.)<6.5 and not chase
-	var walking: bool = game.stage in [2,3,8] and game.settings.assist
-	var guided: bool = game.settings.assist and (game.objective_time>0. or chase or walking)
+	# Do not stamp directions or a save toast over a clue the player can miss.
+	if not chase and not hint and game.director.close_listening(game):
+		if game.narration_time>0.:subtitle(game.narration)
+		return
+	var automatic: bool=game.settings.assist and game.stalled>28. and fmod(game.stalled-28.,42.)<6.5 and not chase
+	var walking: bool=game.stage in [2,3,8] and game.settings.assist
+	var guided: bool=game.settings.assist and (game.objective_time>0. or chase or walking)
 	if game.stage<15 and (hint or automatic or game.objective_time>0. or chase) and game.resting<=0. and game.strike<=0.:
 		rect(56,57,3,56,RED if chase else GOLD)
 		txt(game.location_title(),79,72,14,FOG,wide)

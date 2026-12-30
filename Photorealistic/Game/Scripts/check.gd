@@ -20,6 +20,9 @@ func run(game,qa_mode: String,output: String) -> void:
 	g.simulation_active=true
 	await frames(10)
 	if not require(g.mode=="title" and g.profile.location=="user://qa-tai-d104.cfg","boot/profile"):return
+	if test_name=="tai-layout":
+		await test_layout()
+		return
 	if test_name=="tai-sound":
 		await test_sound()
 		return
@@ -162,17 +165,28 @@ func route():
 	await frames(45)
 	if not check_disk():return
 	# Walk until the library line has played. Reload the previous safe pavement waypoint.
+	var checked_glance:=false
 	for i in 4400:
 		if g.memory.seen.has("library"):break
+		if g.director.court_time>=0. and not checked_glance:
+			halt()
+			h.flashlight=false
+			look(g.director.COURT+Vector3.UP*1.52)
+			await frames(79)
+			if not require(g.enemy.visible and absf(g.enemy.head.rotation.y)>1.3,"courtyard glance survives base animation"):return
+			checked_glance=true
+			h.flashlight=true
 		await step_toward(g.next_mark)
 	halt()
 	await frames(65)
 	if not require(g.memory.seen.has("courtyard") and g.narration==g.Case.LINES.library,"library voice"):return
 	if not check_disk():return
+	if not require(checked_glance and g.world.wet_prints.visible,"wet prints after the courtyard encounter"):return
 	var before: Dictionary=g.memory.seen.duplicate()
 	g.command("checkpoint")
 	await frames(15)
 	if not require(g.memory.seen==before and not g.enemy.visible and g.pocket_time<=0. and not g.story_once("library"),"mid-route cue memory"):return
+	if not require(g.world.wet_prints.visible,"the trace remains after a reload"):return
 	var old=g.profile.checkpoint.duplicate(true)
 	old.erase("memory")
 	var migrated=g.StoryMemory.new()
@@ -187,8 +201,16 @@ func route():
 	if not require(g.stage==4,"reach class"):return
 	if not require(g.memory.seen.has("teacher") and g.memory.seen.has("lecture") and g.memory.seen.has("pen_heard"),"heard the classroom while climbing"):return
 	await follow(-1,"register")
-	await act("register",5,"note")
-	await frames(148)
+	# Leave the register open long enough to hear Tài count, then close mid-line.
+	look(g.world.interact.register.p)
+	await press(KEY_E)
+	await frames(57)
+	if not require(g.mode=="note" and g.spoken_id=="count","read 40/41 and 39/41"):return
+	await press(KEY_E)
+	if not require(g.reply_wait>g.narration_time and not g.usable("pen"),"finish counting before the reply"):return
+	await frames(ceili(g.reply_wait*60.)+6)
+	if not require(g.spoken_id=="far" and g.reply_cooldown>0.,"first reply has priority over the pen"):return
+	await frames(97)
 	if not require(g.memory.answers==1 and g.narration=="Dạ.","back row answers"):return
 	if not check_disk():return
 	g.command("checkpoint")
@@ -201,6 +223,10 @@ func route():
 	if not require(g.memory.answers==2 and g.reply_wait<=0. and g.narration_time<=0.,"empty third reading"):return
 	await frames(89)
 	if not require(g.world.seat.position.distance_to(g.world.seat_base.origin)>.3 and g.memory.seen.has("scrape"),"the third reading moves the chair without a voice"):return
+	var moved: Transform3D=g.world.seat.transform
+	g.command("checkpoint")
+	await frames(20)
+	if not require(moved.is_equal_approx(g.world.seat.transform) and g.director.scrape_wait<0.,"chair stays moved silently"):return
 	await follow(-1,"pen")
 	await act("pen",6,"note")
 	if not require(g.spoken_id=="plea" and g.narration_time>3. and g.mode=="play","message audible through early close"):return
@@ -229,15 +255,53 @@ func route():
 	await press(KEY_3)
 	await press(KEY_ENTER)
 	if not require(g.mode=="play" and g.stage==7 and g.world.powered and g.world.wall_clock.visible and g.world.second_hand.visible and g.world.wall_clock is MeshInstance3D,"power"):return
+	if not require(g.world.tubes.size()==5,"two lit classroom fittings, three corridor fittings"):return
+	if not require(g.world.examinees.get_child_count()==39,"39 shadows with two places missing and the coat left alone"):return
+	var crystal: MeshInstance3D=g.world.wall_clock.get_node("ClockGlass/Crystal")
+	var plate:=crystal.get_aabb()
+	if not require(crystal.is_visible_in_tree() and plate.position.z>g.world.second_hand.get_aabb().end.z and plate.end.x<.10,"fractures sit above the seconds hand and clear 2 and 3"):return
+	var display: Label3D=g.world.detail_scene.get_node("BrokenPhone/DisplayTime")
+	if not require(display.is_visible_in_tree() and display.text=="02:15","phone lit before pickup"):return
 	await follow(-1,"clock")
+	if not require(g.memory.seen.has("class_return") and not g.world.examinees.visible,"doorway shadows vanish before the clock"):return
 	await act("clock",8)
 	if not require(g.menu_eye.current and g.director.inspect_time>0. and g.spoken_id=="clock","clock close-up"):return
-	await frames(346)
+	await press(KEY_ESCAPE)
+	if not require(g.mode=="pause","pause in clock close-up"):return
+	var remaining: float=g.director.inspect_time
+	await press(KEY_ESCAPE)
+	if not require(g.menu_eye.current and g.director.inspect_time>=remaining-.05,"resume at the cracked dial"):return
+	var seen_moving:=false
+	var held_frames:=0
+	var longest_hold:=0
+	for i in 116:
+		await frames(1)
+		if not g.world.second_hand.basis.is_equal_approx(g.world.hand_basis):
+			seen_moving=true
+			held_frames=0
+		elif seen_moving:
+			held_frames+=1
+			longest_hold=maxi(longest_hold,held_frames)
+	if not require(longest_hold>=24,"the seconds hand returns and holds its notch"):return
+	await frames(230)
 	if not require(h.camera.current and g.director.inspect_time<=0.,"clock returns camera"):return
 	if not require(g.narration.contains("bảo vệ"),"clock dialogue"):return
+	g.command("journal")
+	g.command("clock_note")
+	if not require(g.mode=="note" and g.note_key=="clock_note" and not g.items.has("broken"),"clock note without the phone"):return
+	g.back_out()
+	g.back_out()
 	await follow(-1,"broken")
 	await act("broken",9,"note")
+	if not require(not display.is_visible_in_tree() and g.target_key()=="guard","phone and time leave the landing together"):return
 	if not check_disk():return
+	await act("heel",9)
+	if not require(g.world.heel_fill.visible and g.menu_eye.current and g.memory.seen.has("heel"),"optional heel insert"):return
+	await frames(266)
+	if not require(not g.world.heel_fill.visible and h.camera.current and not g.usable("heel") and g.director.landing_step<=0.,"a single heel sound after Tài speaks"):return
+	g.command("checkpoint")
+	await frames(18)
+	if not require(g.memory.seen.has("heel") and not display.is_visible_in_tree() and g.director.landing_step<0. and g.items.size()==4,"landing stays silent after reload"):return
 	await follow(-1,"guard")
 	await act("guard",10)
 	await follow(-1,"blocked")
@@ -259,14 +323,22 @@ func route():
 		if not require(g.loops==trip and g.mode=="play" and g.stage==12 and not g.world.fingers.visible and not g.enemy.visible,"safe lift exit "+str(trip)):return
 	await follow(-1,"stop")
 	await act("stop",12)
-	await frames(90)
+	await press(KEY_TAB)
+	if not require(g.mode=="play","no journal interruption at the bench"):return
+	await frames(83)
 	if not require(g.narration==g.Case.LINES.rest and not g.enemy.visible,"rest dialogue before ghost"):return
 	await frames(199)
 	if not require(g.spoken_id=="reply","whisper at the empty bench"):return
 	await frames(ceil(g.REST_DURATION*60.)-279)
 	if not require(g.stage==13 and g.enemy.visible and g.enemy.hunting,"chase"):return
+	# Wait until the initial 314 ms blackout has passed.
+	await frames(24)
+	var darkened:=0
+	for tube in g.world.tubes:
+		if tube.position.z> -8. and not tube.visible:darkened+=1
+	if not require(darkened==1,"the first corridor light goes out behind the ghost"):return
 	if not check_disk():return
-	await frames(371)
+	await frames(347)
 	if not require(g.mode=="death","caught"):return
 	g.command("checkpoint")
 	if not require(g.mode=="play" and g.stage==13 and g.enemy.visible,"chase retry"):return
@@ -308,7 +380,7 @@ func route():
 	if not require(g.mode=="play" and g.stage==15 and g.world.broken_glass and g.loops==5 and g.items.size()==5 and g.toast_time<=0.,"resume at window without draft overlay"):return
 	g.command("journal")
 	g.command("plea")
-	if not require(g.spoken_id=="plea" and g.audio.speaker.stream==g.audio.streams.vo_plea and not g.settings.subtitles,"journal replays the plea with captions off"):return
+	if not require(g.note_key=="plea" and g.audio.recall.stream==g.audio.streams.vo_plea and not g.settings.subtitles,"journal replays the plea with captions off"):return
 	await press(KEY_E)
 	g.command("register")
 	await press(KEY_E)
@@ -406,6 +478,8 @@ func screenshots():
 	g.say("clock")
 	await photo("21-inspect")
 	g.director.inspect_clock(g,3.)
+	g.read("clock_note","journal")
+	await photo("21-clock-note")
 	await view("21-door",7,Vector3(25.48,12.78,-6.58),Vector3(28.53,14.04,-11.73),false)
 	g.world.examinees.show()
 	await photo("21-occupied")
@@ -413,6 +487,15 @@ func screenshots():
 	await view("22-phone",8,Vector3(57.985,2.21,-13.67),Vector3(56.94,2.17,-15.08))
 	g.read("broken")
 	await photo("23-glass")
+	g.set_mode("play")
+	g.stage=9
+	g.items.broken=true
+	g.world.set_progress(9,g.items)
+	g.director.inspect_time=2.72
+	g.director.inspect_heel(g,.64)
+	h.visual(0.,0.,false)
+	await photo("23-heel")
+	g.director.inspect_heel(g,3.)
 	await view("24-guard",9,Vector3(24.12,.01,-2.21),Vector3(23.38,1.216,-4.17))
 	await view("25-shut",10,Vector3(54.89,.01,-1.31),Vector3(61.31,1.646,-1.21))
 	await view("26-lift",11,Vector3(23.313,.01,-2.26),Vector3(20.41,1.46,-1.39))
@@ -464,6 +547,67 @@ func screenshots():
 	print("D104 FRAMES PASS ",steps)
 	g.shutdown()
 
+func refresh_ui():
+	await get_tree().process_frame
+	await get_tree().process_frame
+	RenderingServer.force_draw(false)
+
+func test_layout():
+	# Headless draws still build real click targets and use the game's font metrics.
+	g.simulation_active=false
+	g.showing_menu=false
+	g.can_continue=true
+	g.stage=15
+	g.items={"coat":true,"torch":true,"pen":true,"broken":true,"hammer":true}
+	g.phone_seen=true
+	g.memory.diagram_read=true
+	g.memory.seen.heel=true
+	h.reset_at(Vector3(50.39,12.76,-16.51),0.)
+	var ui=g.interface
+	var root:=get_tree().root
+	for dim in [Vector2i(1280,720),Vector2i(1366,768),Vector2i(1440,900),Vector2i(1600,900),
+			Vector2i(1920,1080),Vector2i(2560,1080),Vector2i(1024,768)]:
+		root.size=dim
+		for screen in ["title","pause","settings","help","sound","switch","journal","atlas","credits","confirm","death"]:
+			g.set_mode(screen)
+			await refresh_ui()
+			var bounds:=Rect2(Vector2.ZERO,Vector2(dim)).grow(1.)
+			for i in ui.targets.size():
+				var box: Rect2=ui.targets[i][0]
+				var area:=root.get_stretch_transform()*Rect2(ui.off+box.position*ui.ratio,box.size*ui.ratio)
+				if not require(bounds.encloses(area),screen+" target off screen"):return
+				for j in i:
+					if not require(not box.intersects(ui.targets[j][0]),screen+" target overlap "+ui.targets[i][1]):return
+		g.set_mode("settings")
+		await refresh_ui()
+		if not require(ui.targets.size()==10,"settings options"):return
+		ui.option_click(ui.off+Vector2(1193,450)*ui.ratio)
+		await refresh_ui()
+		if not require(g.mode=="sound","sound menu by mouse"):return
+		ui.option_click(ui.off+Vector2(1367,338)*ui.ratio)
+		if not require(not g.settings.subtitles,"mouse subtitles"):return
+		await press(KEY_RIGHT)
+		if not require(g.settings.subtitles,"keyboard subtitles"):return
+		for i in 3:
+			g.change_option("quality",1)
+			if not require(is_equal_approx(root.scaling_3d_scale,[.72,.86,1.][g.settings.detail]),"3D scale"):return
+		g.set_mode("play")
+		g.command("journal")
+		await refresh_ui()
+		if not require(ui.targets.size()==13,"six notes, five items, map and back"):return
+		for target in ui.targets:
+			if target[1]=="clock_note":
+				ui.click(ui.off+target[0].get_center()*ui.ratio)
+				break
+		if not require(g.note_key=="clock_note" and g.mode=="note","clock by mouse"):return
+		for key in ["clock_note","broken","diagram","wakeup","register","plea","schedule"]:
+			g.read(key,"journal")
+			await refresh_ui()
+			if not require(ui.targets.size()==1,"close "+key):return
+		print("SCREEN ",dim," logical ",ui.size)
+	print("D104 LAYOUT PASS ",steps)
+	g.shutdown()
+
 func test_sound():
 	g.simulation_active=false
 	g.audio.silent=false
@@ -495,6 +639,12 @@ func test_sound():
 	g.back_out()
 	g.back_out()
 	if not require(g.mode=="play" and not g.audio.speaker.stream_paused and not g.settings.subtitles,"resume with captions off"):return
+	g.command("journal")
+	g.command("plea")
+	if not require(g.audio.speaker.stream_paused and g.audio.recall.playing and g.audio.recall.bus=="Dialogue","recall is isolated from the paused voice"):return
+	g.back_out()
+	g.back_out()
+	if not require(not g.audio.recall.playing and g.audio.speaker.playing and not g.audio.speaker.stream_paused,"resume the paused line after replay"):return
 	g.audio.end_speech()
 	g.say("near",h.camera.global_position+Vector3(.15,0.,-1.4))
 	if not require(is_instance_valid(g.audio.student) and g.audio.student.bus=="HallVoice","spatial speech routed"):return

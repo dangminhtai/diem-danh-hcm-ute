@@ -14,7 +14,6 @@ var idle := 0.
 var echo_delay := -1.
 var echo_tail := 0
 var stride := .42
-var turned := false
 var behind := Vector3.ZERO
 var quiet := 0.
 var class_wait := -1.
@@ -26,12 +25,18 @@ var panel_step := 0
 var panel_time := 0.
 var clock_time := -1
 var stair_delay := -1.
+var landing_step := -1.
 var lecture: AudioStreamPlayer3D
 var outside: AudioStreamPlayer3D
 var lift_time := 0.
 var variant := 0
 var after_turn := 0.
+var wet_steps := 0
 var fast_steps := 0
+
+func close_listening(g) -> bool:
+	return (g.reply_wait>0. or g.reply_cooldown>0. or court_time>=0. or shadow_time>=0.
+		or landing_step>0. or scrape_wait>0. or scrape_time>=0.)
 
 func mute_world(g,dt: float) -> void:
 	quiet=maxf(0.,quiet-dt)
@@ -75,11 +80,15 @@ func footfall(g,strength: float) -> void:
 	if g.mode!="play":return
 	if strength>.85:fast_steps=mini(12,fast_steps+1)
 	else:fast_steps=maxi(0,fast_steps-1)
-	if g.stage==2 and echoing and strength>.35 and not turned:
-		stride=.305 if strength>.85 else .508
-		echo_delay=.136 if fast_steps>2 else .202
-		echo_tail=2
-		behind=g.player.camera.global_basis.z
+	if g.stage==2 and echoing and strength>.35 and after_turn<=0.:
+		# A brief second gait, followed by two extra steps if the player stops.
+		# Keep the source on the path, even when the camera turns or looks up.
+		wet_steps+=1
+		if wet_steps<=12:
+			stride=.305 if strength>.85 else .508
+			echo_delay=.136 if fast_steps>2 else .202
+			echo_tail=2
+			behind=-Vector3(g.player.velocity.x,0.,g.player.velocity.z).normalized()
 	if g.stage==8 and g.player.position.x>53. and g.player.position.z< -8. and g.player.position.y>2.84 and strength>.32:
 		stair_delay=.173 if strength>.85 else .274
 
@@ -117,10 +126,10 @@ func road(g,dt: float,p: Vector3) -> void:
 	if after_turn>0.:
 		after_turn-=dt
 		if behind.dot(-camera.global_basis.z)>.55:
-			turned=true
 			after_turn=0.
 			g.audio.located("heel",p-behind*2.38,-3.,.9,14.)
 			quiet=.65
+		if after_turn<=0.:echoing=false
 
 func enter_class(g) -> void:
 	if is_instance_valid(lecture):
@@ -136,44 +145,42 @@ func classroom(g,dt: float,p: Vector3) -> void:
 	if class_wait>0.:
 		class_wait-=dt
 		if class_wait<=0. and g.stage==4:g.say("class")
-	if scrape_wait>0.:
+	if scrape_wait>0. and g.narration_time<=0.:
 		scrape_wait-=dt
-		if scrape_wait<=0.:
+		if scrape_wait<=0. and g.in_class() and g.story_once("scrape"):
 			scrape_time=0.
 			g.audio.located("caster",g.world.seat.position,-2.5,.83,22.)
 	if scrape_time>=0.:
 		scrape_time+=dt
-		var s:=smoothstep(.0,.77,scrape_time)
-		g.world.seat.position=g.world.seat_base.origin+Vector3(.326,0.,-.176)*s
-		g.world.seat.rotation.y=-PI*.5-.093+.31*s
+		g.world.move_seat(smoothstep(.0,.77,scrape_time))
 		if scrape_time>=.8:scrape_time=-1.
 	if plea_wait>0.:
 		plea_wait-=dt
 		if plea_wait<=0. and g.stage==6 and g.in_class():
 			g.audio.located("pen_drop",Vector3(34.51,TOP+.05,-10.3),-4.,1.,16.)
 			g.shadow_wait=3.8
-	if g.stage==6 and g.in_class() and p.x>27.:
+	if g.stage==6 and g.in_class() and p.x>27. and g.narration_time<=0. and plea_wait<=0. and g.shadow_wait<=0. and not g.enemy.visible:
 		var chair: Vector3=g.world.chair.position
 		if not g.player.camera.is_position_in_frustum(chair+Vector3.UP*.75) and g.story_once("empty_seat"):
 			g.world.chair.rotate_y(-1.31)
 			g.audio.located("caster",chair,-7.,.56,20.)
 	if g.stage==7:
 		# They only materialize in the doorway. Never spawn on top of the player.
-		if p.x>23.27 and p.z> -8.21 and p.x<31.1 and not g.memory.seen.has("class_return"):
-			var focus:=Vector3(27.51,TOP+1.25,-10.59)
+		if p.x>23.27 and p.z> -8.21 and p.x<36.54 and not g.memory.seen.has("class_return"):
+			var focus:=Vector3(27.51 if p.x<30. else 34.12,TOP+1.25,-10.59)
 			if g.player.camera.is_position_in_frustum(focus) and g.world.clear_between(eye,focus):
 				g.story_once("class_return")
 				shadow_time=0.
 				g.world.examinees.show()
 				quiet=1.18
 				g.audio.located("page",focus,-10.,.71,18.)
-		if shadow_time>=0.:
-			shadow_time+=dt
-			if g.in_class() or shadow_time>1.51:
-				shadow_time=-1.
-				g.world.examinees.hide()
-				g.world.blackout=.19
-				g.audio.located("breaker",Vector3(26.36,TOP+3.2,-13.63),-10.,.72,16.)
+	if shadow_time>=0.:
+		shadow_time+=dt
+		if g.stage!=7 or g.in_class() or shadow_time>1.51:
+			shadow_time=-1.
+			g.world.examinees.hide()
+			g.world.blackout=.19
+			g.audio.located("breaker",Vector3(26.36,TOP+3.2,-13.63),-10.,.72,16.)
 	if g.stage>=7 and eye.distance_to(g.world.wall_clock.position)<7.6 and clock_time!=floori(g.world.time):
 		clock_time=floori(g.world.time)
 		g.audio.located("clock_tick",g.world.wall_clock.position,-11.,1.,9.)
@@ -182,7 +189,7 @@ func reading(g,dt: float) -> void:
 	if g.mode=="note" and g.note_key=="plea":
 		g.audio.hush=move_toward(g.audio.hush,.75,dt*2.)
 	if g.mode!="switch" and not (g.note_key=="diagram" and g.note_return=="play"):return
-	if g.memory.seen.has("approach"):return
+	if g.memory.seen.has("approach") or g.narration_time>0.:return
 	panel_time+=dt
 	if panel_time>1.14+.74*panel_step:
 		var d:=5.89-panel_step*1.179
@@ -206,17 +213,40 @@ func inspect_clock(g,dt: float) -> void:
 	var centre: Vector3=g.world.wall_clock.global_position
 	var focus: Camera3D=g.menu_eye
 	focus.current=true
-	focus.global_position=centre+Vector3(1.46,-.062,.07)
-	focus.look_at(centre+Vector3(0.,-.071,0.))
-	focus.fov=54. if g.settings.reduced else lerpf(60.,52.,smoothstep(0.,2.35,2.65-inspect_time))
+	# Begin on the impact and settle on the hands as Tài reads the time.
+	var settle:=1. if g.settings.reduced else smoothstep(0.,1.72,2.65-inspect_time)
+	focus.global_position=centre+Vector3(1.46,-.062,lerpf(.19,.07,settle))
+	focus.look_at(centre+Vector3(0.,-.064,lerpf(.082,0.,settle)))
+	focus.fov=lerpf(56.,49.,settle)
+
+func inspect_heel(g,dt: float) -> void:
+	# The player can miss this object completely. It is never the route marker.
+	inspect_time=maxf(0.,inspect_time-dt)
+	g.world.heel_fill.visible=inspect_time>0.
+	if inspect_time<=0.:
+		g.player.camera.current=true
+		landing_step=maxf(.34,g.narration_time+.22)
+		return
+	var centre: Vector3=g.world.interact.heel.p
+	var focus: Camera3D=g.menu_eye
+	focus.current=true
+	focus.global_position=centre+Vector3(.17,.252,.059)
+	focus.look_at(centre)
+	focus.fov=43. if g.settings.reduced else lerpf(48.,41.,smoothstep(0.,1.83,2.72-inspect_time))
 
 func walk(g,dt: float) -> void:
-	if inspect_time>0.:inspect_clock(g,dt)
+	if inspect_time>0.:
+		if g.stage==9:inspect_heel(g,dt)
+		else:inspect_clock(g,dt)
+	if landing_step>0.:
+		landing_step-=dt
+		if landing_step<=0. and g.stage==9:
+			quiet=.76
+			g.audio.located("heel",Vector3(58.01,4.27,-9.12),-2.,.91,14.)
 	var p: Vector3=g.player.position
 	var v: Vector3=g.player.velocity
 	idle=idle+dt if Vector2(v.x,v.z).length()<.19 else 0.
 	mute_world(g,dt)
-	watch(g,dt)
 	match g.stage:
 		0,1:
 			if g.alarm_on and g.once("vibrate"):

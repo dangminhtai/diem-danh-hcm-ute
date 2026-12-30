@@ -16,7 +16,6 @@ var detail := 1
 var interact: Dictionary = {}
 var props: Dictionary = {}
 var fixtures: Array = []
-var fans: Array = []
 var solids: Array = []
 var room_sources: Array = []
 var drips: Array = []
@@ -55,6 +54,8 @@ var lift_panels: Array = []
 var handset:=preload("res://Scripts/handset.gd").new()
 var after_hours: Node3D
 var wet_prints: MeshInstance3D
+var heel: MeshInstance3D
+var heel_fill: OmniLight3D
 var wall_clock: MeshInstance3D
 var second_hand: MeshInstance3D
 var hand_basis: Basis
@@ -120,7 +121,11 @@ func prepare(preference: int, brightness: float, gentle: bool) -> void:
 		box_collider(static_world,desc)
 	box_collider(static_world,[0,.645,27.148,15.212,.243,3.93,0],deg_to_rad(23.05))
 	for desc in data.sign:
-		paint.sign(self,desc)
+		var sign_label:=paint.sign(self,desc)
+		if desc[0]=="02:15":
+			# This text is on the glass, not on the landing.
+			sign_label.name="DisplayTime"
+			sign_label.reparent(detail_scene.get_node("BrokenPhone"))
 	for desc in data.light:
 		create_light(desc)
 	for desc in data.use:
@@ -155,8 +160,21 @@ func prepare(preference: int, brightness: float, gentle: bool) -> void:
 	place_after_hours()
 	add_child(handset)
 	handset.install(self)
-	for p in [Vector3(26.36,TOP+3.349,-13.634),Vector3(34.23,TOP+3.349,-9.878),Vector3(39.734,TOP+3.785,-6.78)]:
-		tubes.append(box(self,p-Vector3.UP*.031,Vector3(1.484,.041,.143),"lampcold"))
+	# Align each pool and strip with an existing housing (geometry.py atrium).
+	var corridor_bays:={26:22.,40:32.66,49:43.74}
+	for row in fixtures:
+		if row[2]!="circuit":continue
+		var bulb: Light3D=row[0]
+		var strip:=bulb.position
+		if strip.z> -8.:
+			if not corridor_bays.has(roundi(strip.x)):continue
+			bulb.position.x=corridor_bays[roundi(strip.x)]
+			bulb.position.z=-6.632
+			strip=Vector3(bulb.position.x,TOP+3.756,bulb.position.z)
+		elif strip.x>25.:
+			strip.y=TOP+3.318
+		else:continue # The small lamp over the dial has no fluorescent strip.
+		tubes.append(box(self,strip,Vector3(1.484,.041,.143),"lampcold"))
 	for row in fixtures:
 		var pt: Vector3=row[0].position
 		if pt.z< -298 and absf(pt.x-34.)<.01:row[1]=.14
@@ -331,7 +349,8 @@ func create_prop(desc: Array) -> void:
 				wing.rotation.y = i*TAU/3.0
 				pivot.add_child(wing)
 				box(wing,Vector3(.409,-.364,.012),Vector3(.697,.02,.127),"enamel").rotation.x = .141
-			fans.append(pivot)
+			# Q4 stays disconnected when only the lights have power.
+			pivot.rotation.y=sin(pivot.position.x*2.+pivot.position.z)
 
 func set_quality(preset: int, brightness: float, gentle: bool) -> void:
 	detail = preset
@@ -419,7 +438,16 @@ func tick(dt: float,eye: Vector3) -> void:
 	if powered and eye.distance_squared_to(wall_clock.position)<144.:
 		# The seconds gear tries to advance, then springs back to the same second.
 		var phase_ := fmod(time,1.)
-		second_hand.basis = hand_basis*Basis(Vector3.FORWARD,.083*sin(phase_*PI/.15)*exp(-phase_*7.))
+		# Three damped half-swings. Hold exactly on the notch for the rest
+		# of each second, independent of the time the close-up is entered.
+		second_hand.basis=hand_basis
+		if phase_<.45:
+			var offset:=.083*sin(phase_*PI/.15)*exp(-phase_*7.)
+			second_hand.basis=hand_basis*Basis(Vector3.FORWARD,offset)
+	# The luminous strip must go out with the pool of light behind the pursuer.
+	for tube in tubes:
+		var behind: bool=dark_edge>=0. and tube.position.z> -8.05 and tube.position.x<dark_edge
+		tube.visible=powered and (soft or (blackout<=0. and not behind))
 	var pulse := .632+.368*sin(time*3.8)
 	for row in fixtures:
 		var bulb: Light3D = row[0]
@@ -443,8 +471,6 @@ func tick(dt: float,eye: Vector3) -> void:
 		if dark_edge>=0. and bulb.position.y>TOP and bulb.position.z> -8.05 and bulb.position.z< -3.:
 			amount*=lerpf(.36 if soft else .025,1.,smoothstep(dark_edge-.75,dark_edge+.75,bulb.position.x))
 		bulb.light_energy = amount
-	for fan in fans:
-		fan.rotation.y += dt*(1.224 if powered else .152)
 	var inside: bool=eye.z< -301.28 and eye.z> -311.4 and eye.x>2.4 and eye.x<65.6 or eye.x>17.58 and eye.x<62.39 and eye.z> -19. and eye.z<17.1
 	dark=move_toward(dark,1. if inside else 0.,dt*1.86)
 	weather.env.ambient_light_energy=lerpf(.187,.069,dark)
@@ -524,7 +550,24 @@ func looking_at_print(camera: Camera3D) -> bool:
 func place_after_hours() -> void:
 	after_hours=preload("res://Models/AfterHours.glb").instantiate()
 	add_child(after_hours)
+	heel=after_hours.get_node("Heel")
+	var centre:=heel.to_global(heel.get_aabb().get_center())
+	interact.heel={"p":centre,"radius":2.52,"yaw":0.}
+	heel_fill=OmniLight3D.new()
+	heel_fill.light_color=Color("e4f4f2")
+	heel_fill.position=centre+Vector3(-.12,.29,.11)
+	heel_fill.omni_range=.73
+	heel_fill.light_energy=.115
+	heel_fill.light_volumetric_fog_energy=0.
+	heel_fill.hide()
+	add_child(heel_fill)
 	wall_clock=after_hours.get_node("WallClock")
+	var glass := preload("res://Models/ClockGlass.glb").instantiate()
+	glass.name="ClockGlass"
+	wall_clock.add_child(glass)
+	var crystal: MeshInstance3D=glass.get_node("Crystal")
+	crystal.visibility_range_end=16.
+	crystal.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	second_hand=after_hours.get_node("SecondHand")
 	hand_basis=second_hand.basis
 	seat=after_hours.get_node("Scrape")
@@ -539,18 +582,43 @@ func place_after_hours() -> void:
 	add_child(examinees)
 	var student: MeshInstance3D=after_hours.get_node("Examinee")
 	student.reparent(examinees)
-	for row in [0,1,2,4,5,6]:
-		for z in [-10.674,-13.54,-16.573]:
-			var shadow := student.duplicate() as MeshInstance3D
-			examinees.add_child(shadow)
-			shadow.position=Vector3(27.52+row*1.322,TOP,z+(.392 if row%2 else -.392))
-			shadow.rotation.y+=.082*sin(row*43.+z)
-			shadow.scale.y=.98+.045*cos(row+z)
+	# Reconstruct the class before the chairs fell. Source/tai/geometry.py desk()
+	# stores each desk's yaw in its collider. Two places at the stained desk
+	# are empty, and the hanging coat already occupies one more place.
+	var jacket: Vector3=after_hours.get_node("LeftBehind").position
+	var pen: Vector3=interact.pen.p
+	var occupied:=0
+	for box in chapter.solid:
+		if box[3]!=1.531 or box[4]!=.79 or box[5]!=.56:continue
+		var desk:=Vector3(box[0],TOP,box[2])
+		if desk.distance_squared_to(Vector3(pen.x,TOP,pen.z))<.6:continue
+		for side in [-1,1]:
+			var spot:=desk+Vector3(.392*side,0.,.545).rotated(Vector3.UP,box[6])
+			if spot.distance_squared_to(jacket)<.09:continue
+			var shadow:=student if occupied==0 else student.duplicate() as MeshInstance3D
+			if occupied>0:examinees.add_child(shadow)
+			shadow.position=spot
+			shadow.rotation.y=box[6]-PI+.09*sin(spot.x*43.+spot.z)
+			shadow.scale.y=.98+.045*cos(spot.x+spot.z)
+			shadow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			occupied+=1
 	wet_prints=trace([10.86,.013,-246.42,.716,.485,"wet",0,.054])
 	reset_apparitions()
 
+func move_seat(amount: float) -> void:
+	seat.transform=seat_base
+	seat.position+=Vector3(.326,0.,-.176)*amount
+	seat.rotate_y(.31*amount)
+
+func restore_traces(seen: Dictionary) -> void:
+	# A checkpoint remembers the result, never the animation or its sound.
+	wet_prints.visible=seen.has("courtyard")
+	if seen.has("scrape"):move_seat(1.)
+	if seen.has("empty_seat"):chair.rotate_y(-1.31)
+
 func reset_apparitions() -> void:
 	wet_prints.hide()
+	heel_fill.hide()
 	seat.transform=seat_base
 	chair.transform=chair_base
 	examinees.hide()

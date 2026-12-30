@@ -178,6 +178,8 @@ func aim(game) -> Vector3:
 		8:
 			if p.y>TOP-.26 and (p.z> -7.32 or p.x<53.64 or p.x>59.5):return floor_path(p,Vector3(58.014,TOP+1.12,-7.724))
 			if p.y>2.66 or p.z> -13. and p.y>2.2:return staircase(p,false)
+			if p.y<.31 and (p.z> -7.19 or p.x<54. or p.x>59.5):
+				return floor_path(p,Vector3(55.98,1.212,-7.67))
 			if p.y<1.65:return staircase(p,true)
 			return goal
 		9:

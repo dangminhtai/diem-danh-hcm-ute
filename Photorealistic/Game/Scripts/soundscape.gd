@@ -115,7 +115,9 @@ func located(key: String, pos: Vector3, gain: float=-8., pitch: float=1., span: 
 			p.max_db-=5.
 			p.attenuation_filter_cutoff_hz=1900
 			p.attenuation_filter_db=-22.
-	if not is_outside:
+	if key.begins_with("vo_"):
+		p.bus="HallVoice"
+	elif not is_outside:
 		p.bus = "Wing"
 	sources.add_child(p)
 	p.finished.connect(p.queue_free)
@@ -144,7 +146,7 @@ func tick(dt: float,stress: float,hidden: bool,quiet: bool,eye: Vector3,active: 
 		return
 	var bg := -13. if is_outside else -22.
 	var muffled := (-8. if quiet else (-4.5 if hidden else 0.))
-	var speech := speaker.playing or is_instance_valid(student)
+	var speech := speaker.playing or recall.playing or is_instance_valid(student)
 	var duck := -8. if speech else 0.
 	rain.volume_db = move_toward(rain.volume_db,bg+muffled+duck-hush*47.,dt*39.)
 	drone.volume_db = move_toward(drone.volume_db,-36.+stress*12.+duck-hush*35.,dt*22.)
@@ -173,6 +175,7 @@ func stop_all() -> void:
 				if a is AudioStreamPlayer3D:a.stop()
 
 var speaker: AudioStreamPlayer
+var recall: AudioStreamPlayer
 var student: AudioStreamPlayer3D
 
 func prepare_voices() -> void:
@@ -194,6 +197,12 @@ func prepare_voices() -> void:
 	speaker=AudioStreamPlayer.new()
 	speaker.bus="Dialogue"
 	add_child(speaker)
+	# A journal replay must not replace or unpause the line in the world.
+	recall=AudioStreamPlayer.new()
+	recall.bus="Dialogue"
+	recall.volume_db=-3.
+	recall.stream=streams.vo_plea
+	add_child(recall)
 
 func speak(id: String, origin: Variant=null) -> float:
 	end_speech()
@@ -202,7 +211,6 @@ func speak(id: String, origin: Variant=null) -> float:
 		var gain: float={"near":-5.,"far":-1.5,"teacher":-1.,"reply":-7.}.get(id,-3.)
 		student=located("vo_"+id,origin,gain,1.,30.)
 		student.unit_size=7.8 if id in ["teacher","far"] else 3.4
-		student.bus="HallVoice"
 	else:
 		speaker.stream=stream
 		speaker.volume_db=-1.5 if id!="plea" else -3.
@@ -226,6 +234,7 @@ func end_speech() -> void:
 	student=null
 
 func reset_scene() -> void:
+	recall.stop()
 	end_speech()
 	hush=0.
 	storm_clock=-1.

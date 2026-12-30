@@ -1,6 +1,6 @@
 # Điểm Danh
 
-**v1.0.1 (`v1.0.1-d1-104`)** · [Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.1-d1-104/DiemDanh.exe) · [Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.1-d1-104/DiemDanh-v1.0.1-d1-104-Windows-x64.zip) · [Mở mã nguồn và build](BUILD.md)
+**v1.0.2 (`v1.0.2-d1-104`)** · [Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.2-d1-104/DiemDanh.exe) · [Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.2-d1-104/DiemDanh-v1.0.2-d1-104-Windows-x64.zip) · [Mở mã nguồn và build](BUILD.md)
 
 **22:00 · Ngày 01/04.** Tài tỉnh dậy trên giường tầng phòng **D1-104** khi tiếng đồng hồ báo thức vang lên giữa căn phòng cúp điện. 14 cuộc gọi nhỡ, loạt tin nhắn từ *"Kẻ phiền phức"*, và tờ thời khóa biểu treo tường nhắc buổi kiểm tra giữa kỳ môn **Machine Learning** tại **A5-401**. Trong cơn vội vã sợ rớt môn, Tài lấy đèn pin và áo mưa lao ra mưa — bỏ quên điện thoại trên bàn.
 
@@ -12,11 +12,11 @@
 2. Chọn **Bắt đầu cùng Tài**. Lượt chạy đầu có thể cần vài giây để tạo bộ nhớ đệm shader.
 3. Sau khi bước xuống giường, nhìn vào đồng hồ báo thức trên bàn và nhấn **E** để tắt, xem điện thoại rồi nhấn **E** để đặt máy xuống. Lấy **đèn pin** trên bàn và **áo mưa** cạnh cửa.
 
-Trong bản mã nguồn hiện tại, mở **Thiết lập**, chọn **Âm thanh** để chỉnh riêng giọng nói và phụ đề. Phụ đề mặc định bật. Chữ viết trên bàn và màn hình điện thoại vẫn nhìn thấy khi tắt phụ đề.
+Mở **Thiết lập**, chọn **Âm thanh** để chỉnh riêng giọng nói và phụ đề. Phụ đề mặc định bật. Chữ viết trên bàn và màn hình điện thoại vẫn nhìn thấy khi tắt phụ đề.
 
 Game có máu, tiếng động đột ngột, cảnh truy đuổi và đèn chớp. Có thể chỉnh âm lượng hoặc bật **Giảm rung và chớp sáng** trong **Thiết lập**.
 
-Khi mở tủ điện, đối chiếu phiếu bảo trì với sơ đồ ngoài hành lang. Những gì Tài đã chép lại nằm trong **Sổ tay**.
+Khi mở tủ điện, đối chiếu phiếu bảo trì với sơ đồ ngoài hành lang. Nhấn **Tab** để xem lại sơ đồ. Sau khi nhìn kỹ đồng hồ trên bảng, thử đọc lại ghi chú của Tài ở những chỗ khác nhau.
 
 ## Điều khiển
 
@@ -52,7 +52,7 @@ Game tự lưu khi tìm được manh mối hoặc sang chặng mới. Khi tải
 
 ## Nguồn và giấy phép
 
-Ảnh kỷ niệm trong phòng D1-104 được dựng và kết xuất bằng Blender Cycles. Điện thoại và đồng hồ kim được dựng bằng Blender. Game phát ngoại tuyến 26 câu thoại tiếng Việt đã biên tập từ Sound và [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS). Tại bàn học và trong sổ tay, lời cầu cứu khớp với hai dòng chữ trên bàn. Tắt phụ đề vẫn giữ nguyên nét chữ và âm thanh.
+Ảnh kỷ niệm trong phòng D1-104 được dựng và kết xuất bằng Blender Cycles. Điện thoại, đồng hồ kim và lớp kính nứt được dựng bằng Blender. Game phát ngoại tuyến 26 câu thoại tiếng Việt đã biên tập từ Sound và [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS). Tại bàn học và trong sổ tay, lời cầu cứu khớp với hai dòng chữ trên bàn. Tắt phụ đề vẫn giữ nguyên nét chữ và âm thanh.
 
 - Engine: [Godot Engine 4.8](Game/Credits/Godot-LICENSE.txt) (MIT)
 - Vật liệu & đạo cụ bổ sung: [Poly Haven CC0](Game/Credits/DiemDanh.txt)

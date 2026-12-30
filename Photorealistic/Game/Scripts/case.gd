@@ -30,7 +30,7 @@ const ACTION = {
 	"alarm":"Tắt báo thức","phone":"Xem điện thoại","schedule":"Xem lịch học",
 	"bag":"Lấy đèn pin","coat":"Lấy áo mưa","exit":"Mở cửa","register":"Mở sổ điểm danh",
 	"pen":"Xem ngăn bàn","switch":"Mở tủ điện","diagram":"Đọc sơ đồ dây","clock":"Xem đồng hồ",
-	"broken":"Nhặt điện thoại","guard":"Gọi bác bảo vệ","blocked":"Kéo cửa cuốn",
+	"broken":"Nhặt điện thoại","heel":"Nhìn kỹ mảnh vỡ","guard":"Gọi bác bảo vệ","blocked":"Kéo cửa cuốn",
 	"lift":"Gọi thang máy","repeat":"Thử xuống tầng 1","stop":"Ngồi nghỉ",
 	"hammer":"Lấy búa","window":"Đập kính",
 	"locked_402":"Thử cửa A5-402","locked_tech":"Thử cửa phòng kỹ thuật"
@@ -42,7 +42,7 @@ const ITEMS = {
 		"Hồi mua chê màu vàng chói quá. Cổ bảo vậy mới dễ kiếm mình trong đám đông."],
 	"pen":["Bút bi","Dưới mặt bàn","A5-401",
 		"Ngòi bút còn dính máu. Viết tới chữ cuối, nét bút trượt hẳn sang một bên."],
-	"broken":["Điện thoại vỡ","Chiếu nghỉ tầng 2","THANG BỘ",
+	"broken":["Điện thoại vỡ","Giữa tầng 1 và 2","THANG BỘ",
 		"Cái ốp này nhìn quen quá. Màn hình chỉ còn sáng một góc. 02:15."],
 	"hammer":["Búa thoát hiểm","Hộp đỏ ngoài lớp","TẦNG 4",
 		"Tay ướt quá, suýt tuột mất. Phải nắm sát đầu cán."]
