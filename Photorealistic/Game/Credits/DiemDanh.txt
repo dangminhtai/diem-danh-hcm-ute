@@ -1,5 +1,5 @@
 ĐIỂM DANH  ·  HCM-UTE  ·  D1-104 → A5-401
-Windows x64 · D1-104 · 1.0.2
+Windows x64 · D1-104 · 1.0.4
 
 Cốt truyện, nhân vật, sự kiện và cách sắp xếp phòng trong trò chơi là hư cấu.
 Trò chơi độc lập sử dụng bộ mô hình HCM_UTE.glb do chủ dự án cung cấp.
