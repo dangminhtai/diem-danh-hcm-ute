@@ -46,7 +46,9 @@ const ITEMS = {
 	"broken":["Điện thoại vỡ","Giữa tầng 1 và 2","THANG BỘ",
 		"Cái ốp này nhìn quen quá. Màn hình chỉ còn sáng một góc. 02:15."],
 	"hammer":["Búa thoát hiểm","Hộp đỏ ngoài lớp","TẦNG 4",
-		"Tay ướt quá, suýt tuột mất. Phải nắm sát đầu cán."]
+		"Tay ướt quá, suýt tuột mất. Phải nắm sát đầu cán."],
+	"seal":["Lá bùa vàng","Bốn cột sân mái vòm","TRẬN PHÁP",
+		"Giấy vàng vẽ chu sa của thầy pháp. Dán lên đúng bốn cây cột có dấu son quanh sân mái vòm."]
 }
 const MESSAGES = [
 	"Dậy đi học kìa",

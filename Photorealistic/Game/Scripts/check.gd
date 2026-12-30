@@ -953,18 +953,19 @@ func court_walk(expected:String):
 func court_route():
 	if not require(g.ritual and g.ritual.script_lines.size()==17,"screenplay packaged"):return
 	var page:=FileAccess.get_file_as_string(g.Ritual.SCRIPT_TEXT)
-	var rewrite:Dictionary=g.Ritual.parse_text(page.replace("Anh còn nặng nữa.","Anh nặng quá."))
-	if not require(g.Ritual.compatible(g.ritual.script_lines,rewrite) and rewrite[11][-1][1].ends_with("Anh nặng quá."),"editable subtitle copy"):return
+	var rewrite:Dictionary=g.Ritual.parse_text(page.replace("Lúc nãy liều thật… Hên quá.","Lúc nãy liều mạng thật."))
+	if not require(g.Ritual.compatible(g.ritual.script_lines,rewrite) and rewrite[2][-1][1].ends_with("liều mạng thật."),"editable subtitle copy"):return
 	if not require(not g.Ritual.compatible(rewrite,g.Ritual.parse_text(page.replace("[12]","[92]"))),"invalid text falls back"):return
 	var invalid=g.profile.checkpoint.duplicate(true)
 	invalid.court=12
 	if not require(not g.profile.valid(invalid),"reject impossible court mark"):return
 	await court_wait("torch")
 	if failed:return
-	if not require(h.position.y<.3 and not h.flashlight and g.ritual.stage_set.torch.visible,"landing and lost torch"):return
+	if not require(h.position.y<.3 and not h.flashlight and g.ritual.stage_set.torch.visible and not g.ritual.stage_set.master.visible,"landing, lost torch and master not yet revealed"):return
 	if not check_disk():return
 	await court_walk("torch")
 	await court_walk("approach")
+	if not require(g.ritual.stage_set.master.visible,"master revealed on path"):return
 	await court_walk("escort")
 	for i in 4:
 		await court_walk("posts")
@@ -974,14 +975,14 @@ func court_route():
 			g.command("title")
 			g.command("continue")
 			await frames(30)
-			if not require(g.ritual.mark==6 and g.ritual.stage_set.darkened and g.ritual.stage_set.papers[1].visible,"restore two seals"):return
+			if not require(g.ritual.mark==6 and g.ritual.stage_set.darkened and g.ritual.stage_set.papers[1].visible and g.ritual.active_seals_left()==2,"restore two seals"):return
 	if not require(g.ritual.phase=="dropped" and g.ritual.stage_set.reflection.visible,"dropped seal"):return
 	await court_walk("posts")
 	await court_walk("seat")
 	if failed:return
 	await court_wait("mind")
 	if failed:return
-	if not require(g.ritual.stage_set.pupils.visible and g.ritual.stage_set.faces.size()==32 and g.audio.hush>.5,"apparition on fifth second"):return
+	if not require(g.ritual.stage_set.pupils.visible and g.ritual.stage_set.faces.size()==39 and g.audio.hush>.5,"39 apparitions on fifth second"):return
 	g.back_out()
 	var left:float=g.ritual.remaining
 	await frames(45)
@@ -992,7 +993,10 @@ func court_route():
 	if not check_disk():return
 	await press(KEY_2)
 	if not require(g.ritual.phase=="keep","keep seal"):return
-	await court_wait("choice")
+	await court_wait("end_keep",600)
+	if failed:return
+	await press(KEY_1)
+	if not require(g.ritual.phase=="choice","retry from Ending B back to choice"):return
 	g.command("title")
 	if not require(g.audio.hush==0. and not g.ritual,"menu releases stage"):return
 	g.command("continue")

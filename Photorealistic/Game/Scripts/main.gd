@@ -114,9 +114,13 @@ func _ready() -> void:
 	if headless and qa_mode.is_empty():
 		qa_mode = "check"
 	if at_window and qa_mode.is_empty():
-		# The playtest shortcut must never unlock scenes in the actual profile.
+		# Inherit user's graphics/audio/accessibility settings from main profile first!
+		profile.load_data(false)
+		var main_settings:=profile.settings.duplicate()
 		profile.location="user://tai-d104-san.cfg"
 		profile.read_file()
+		if not FileAccess.file_exists(profile.location):
+			profile.settings=main_settings
 		if not profile.saved or profile.checkpoint.stage!=15:
 			profile.unlocked=15
 			profile.record(profile.scene_start(15))
@@ -299,7 +303,8 @@ func set_mode(next: String,index: int=0) -> void:
 	input_delay = .078
 	toast_time = 0.
 	if qa_mode=="":
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if next in ["play","catch","lift"] else Input.MOUSE_MODE_VISIBLE
+		var ritual_menu:=ritual!=null and next=="play" and ritual.phase in ["choice","end_keep"]
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if (next in ["play","catch","lift"] and not ritual_menu) else Input.MOUSE_MODE_VISIBLE
 	if next=="play":
 		if director.inspect_time>0.:menu_eye.current=true
 		else:player.camera.current=true
@@ -880,7 +885,7 @@ func command(id: String) -> void:
 			set_mode("atlas")
 		"read":back_out()
 		"power":power()
-		"papers":read(id,"journal")
+		"papers","fall_note","ritual_note":read(id,"journal")
 		"register","plea","pen","broken","schedule","diagram","clock_note":read(id,"journal")
 		"find_diagram":back_out()
 		"retry_chase":
@@ -903,7 +908,7 @@ func command(id: String) -> void:
 			elif mode in ["settings","sound"]:change_option(id,1)
 
 func replay_from(step: int) -> void:
-	var c:=profile.scene_start(step)
+	var c:Dictionary=profile.scene_start(step) if step<Profile.STARTS.size() else profile.court_scene_start(step-Profile.STARTS.size())
 	if not profile.valid(c):return
 	profile.replay=c
 	if step==0:new_game()
@@ -1036,7 +1041,13 @@ func _input(event: InputEvent) -> void:
 	if (resting>0. or director.inspect_time>0.) and mode=="play" and event is InputEventMouseMotion:return
 	if event is InputEventMouseMotion:
 		if mode=="play":
-			if ritual and not ritual.movable():return
+			if ritual and ritual.phase in ["choice","end_keep"]:
+				ritual.hover_mouse(event.position)
+				return
+			if ritual and not ritual.movable():
+				if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED or auto_walk:
+					ritual.aim_look(event.screen_relative)
+				return
 			if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED or auto_walk:
 				player.aim(event.screen_relative)
 		else:interface.hover(event.position)
@@ -1099,9 +1110,10 @@ func _input(event: InputEvent) -> void:
 			KEY_DOWN,KEY_S:interface.advance(1)
 			KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D:
 				var dir := 1 if key in [KEY_RIGHT,KEY_D] else -1
-				if mode=="chapters" and interface.selection<=profile.unlocked:
-					var dest:=interface.selection+dir*8
-					if dest>=0 and dest<=profile.unlocked:
+				var max_open:int=(15+Profile.COURT_STARTS.size()) if profile.unlocked>=15 else profile.unlocked
+				if mode=="chapters" and interface.selection<=max_open:
+					var dest:=interface.selection+dir*10
+					if dest>=0 and dest<=max_open:
 						interface.selection=dest
 						ui_sound()
 				elif mode in ["settings","sound"] and interface.selection<interface.targets.size():
@@ -1110,6 +1122,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and input_delay<=0.:
 		if event.button_index==MOUSE_BUTTON_LEFT:
 			if mode=="play":
+				if ritual and ritual.click_mouse(event.position):return
 				if Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED and qa_mode=="":
 					Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 				else:interact()
@@ -1121,7 +1134,7 @@ func _input(event: InputEvent) -> void:
 			else:back_out()
 
 func flash() -> void:
-	if ritual and (not ritual.movable() or ritual.phase=="torch"):return
+	if ritual:return
 	if not items.has("torch") or resting>0. or director.inspect_time>0.:return
 	if player.fire():
 		audio.play("flash",-8.9)
@@ -1495,9 +1508,9 @@ func _process(dt: float) -> void:
 		var zone:="hall"
 		if mode=="lift":zone="car"
 		elif stage<2:zone="dorm"
-		elif audio.is_outside:zone="yard"
+		elif audio.is_outside or (ritual and player.position.y<2.):zone="yard"
 		elif in_class():zone="class"
-		elif player.position.x>53. and player.position.z< -8.:zone="stairs"
+		elif player.position.x>53. and player.position.z< -8. and player.position.z> -19.5:zone="stairs"
 		audio.set_space(zone)
 		audio.tick(dt,stress,false,mode!="play",player.camera.global_position,mode=="play")
 	interface.update_fx(dt)

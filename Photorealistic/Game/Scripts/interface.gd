@@ -49,7 +49,7 @@ func setup(controller) -> void:
 	wide.spacing_glyph = 3
 	page_texture = load("res://Materials/grit_diff.jpg")
 	source_texture = load("res://Materials/plaster_diff.jpg")
-	for id in ["torch","coat","pen","broken","hammer"]:
+	for id in ["torch","coat","pen","broken","hammer","seal"]:
 		item_icons[id] = load("res://UI/Items/"+id+".png")
 
 func update_fx(dt: float) -> void:
@@ -273,21 +273,29 @@ func chapters():
 	rect(0,0,1600,900,Color("040909be"))
 	tag("ĐIỂM DANH",116,107,RED)
 	txt("Chọn mốc",108,201,72,WHITE,BOOK)
-	right("%d mốc đã mở"%(game.profile.unlocked+1),1480,197,21,TEAL,BOLD)
+	var total_unlocked:int=game.profile.unlocked+1+(game.Profile.COURT_STARTS.size() if game.profile.unlocked>=15 else 0)
+	right("%d mốc đã mở"%total_unlocked,1480,197,21,TEAL,BOLD)
 	line(115,239,1484,239,Color(ASH,.34))
-	for i in range(game.Profile.STARTS.size()):
-		var x:=116+int(i/8)*708
-		var y:=301+(i%8)*58
-		var open:bool=i<=game.profile.unlocked
-		var active:bool=open and zone("scene_"+str(i),x-7,y-35,655,52)
+	var base_count:int=game.Profile.STARTS.size()
+	var total_slots:int=base_count+game.Profile.COURT_STARTS.size()
+	var main_slot:int=game.profile.checkpoint.get("stage",-1)
+	if main_slot==15 and game.profile.checkpoint.has("court"):
+		var cm:int=int(game.profile.checkpoint.court)
+		main_slot=16 if cm<=1 else (17 if cm<=3 else (18 if cm<=9 else 19))
+	for i in range(total_slots):
+		var x:=116+int(i/10)*708
+		var y:=284+(i%10)*48
+		var open:bool=(i<=game.profile.unlocked) if i<base_count else (game.profile.unlocked>=15)
+		var active:bool=open and zone("scene_"+str(i),x-7,y-31,655,44)
 		if active:
-			rect(x-7,y-35,655,52,Color("192222"))
-			rect(x-7,y-35,3,52,RED)
-		txt("%02d"%(i+1),x+18,y,17,GOLD if open else ASH,BOLD)
+			rect(x-7,y-31,655,44,Color("192222"))
+			rect(x-7,y-31,3,44,RED)
+		txt("%02d"%(i+1),x+18,y,16,GOLD if open else ASH,BOLD)
 		if open:
-			txt(game.Profile.STARTS[i][0],x+81,y,23,WHITE if active else FOG,BOLD if active else FONT)
-			if i==game.profile.checkpoint.get("stage",-1):right("Bản lưu chính",x+625,y,17,TEAL)
-		else:txt("Chưa mở",x+81,y,20,ASH)
+			var label_title:String=game.Profile.STARTS[i][0] if i<base_count else game.Profile.COURT_STARTS[i-base_count][0]
+			txt(label_title,x+81,y,22,WHITE if active else FOG,BOLD if active else FONT)
+			if i==main_slot:right("Bản lưu chính",x+625,y,16,TEAL)
+		else:txt("Chưa mở",x+81,y,19,ASH)
 	line(115,769,1484,769,Color(ASH,.34))
 	footer()
 	right("Chơi lại từ đầu mốc. Tiến độ chính và các mốc đã mở được giữ nguyên.",1481,842,19,FOG)
@@ -348,6 +356,8 @@ func options():
 		center("‹",1011,y-1,32,RED if active else ASH)
 		center(rows[i][2],1193,y,26,WHITE,Type.CONDENSED)
 		center("›",1367,y-1,32,RED if active else ASH)
+	if sound:
+		txt("Các đoạn hội thoại chưa lồng tiếng ở phần sau luôn hiển thị chữ để giữ mạch truyện.",186,445,18,ASH)
 	right("Thay đổi bằng phím trái và phải hoặc bấm hai bên giá trị.",1401,799,18,FOG)
 	footer()
 
@@ -467,6 +477,24 @@ func draw_note():
 	elif game.note_key=="broken":
 		cracked_phone()
 		close_note("Cất vào túi" if game.note_return=="play" else "Khép lại",835)
+	elif game.note_key=="fall_note":
+		rect(308,141,984,574,PAPER)
+		draw_texture_rect(page_texture,Rect2(308,141,984,574),false,Color(.57,.46,.372,.18))
+		tag("SÂN SAU TÒA A5    ·    DƯỚI MƯA",381,226,DUST)
+		txt("Sau cú rơi tầng bốn",379,326,53,INK,BOOK)
+		line(381,355,1210,355,DUST,2.)
+		paragraph("Nhảy từ cửa sổ tầng bốn xuống nền sân mà người không một vết xước. Dưới lưng có một vệt máu loãng bị nước mưa rửa trôi, góc áo mưa phía sau cũng thấm đỏ.",382,426,810,25,INK,BOOK,1.42)
+		paragraph("Có tiếng chân trần giẫm nước đi sát ngay sau gáy mỗi khi mình bước đi.",382,584,810,27,STAMP,Type.HAND,1.34)
+		close_note("Gấp lại",818)
+	elif game.note_key=="ritual_note":
+		rect(308,141,984,574,PAPER)
+		draw_texture_rect(page_texture,Rect2(308,141,984,574),false,Color(.57,.46,.372,.18))
+		tag("SÂN MÁI VÒM    ·    BỐN LÁ BÙA",381,226,DUST)
+		txt("Lời dặn của thầy pháp",379,326,53,INK,BOOK)
+		line(381,355,1210,355,DUST,2.)
+		paragraph("Dán bốn lá bùa vàng lên đúng bốn cây cột có đánh dấu son quanh sân mái vòm, rồi ngồi vào giữa vòng tròn.",382,426,810,25,INK,BOOK,1.42)
+		paragraph("Dù nghe thấy bất cứ điều gì cũng không được tự ý gỡ bùa xuống. Có nghe giọng người quen gọi tên cũng không được trả lời.",382,556,810,27,STAMP,Type.HAND,1.34)
+		close_note("Gấp lại",818)
 	elif game.note_key=="papers":
 		rect(308,141,984,574,PAPER)
 		tag("A5-401    •    CA TỐI",381,226,DUST)
@@ -577,12 +605,17 @@ func journal():
 	if game.memory.diagram_read:docs.append(["diagram","Sơ đồ dây tầng 4"])
 	if game.stage>=8:docs.append(["clock_note","Đồng hồ trên bảng"])
 	if game.stage>=9:docs.append(["broken","Màn hình điện thoại"])
+	if game.ritual:
+		if game.ritual.mark>=1 or game.ritual.phase not in ["ledge","fall"]:
+			docs.append(["fall_note","Sau cú rơi tầng bốn"])
+		if game.ritual.mark>=4:
+			docs.append(["ritual_note","Lời dặn ở sân mái vòm"])
 	if not docs.is_empty():
 		tag("GHI CHÉP",106,505,TEAL)
 		for i in docs.size():
 			var row=docs[i]
-			var pitch:=37 if docs.size()>6 else (43 if docs.size()>5 else 48)
-			var yy=552+pitch*i
+			var pitch:=31 if docs.size()>7 else (37 if docs.size()>6 else (43 if docs.size()>5 else 48))
+			var yy=548+pitch*i
 			var active=zone(row[0],100,yy-30,592,pitch-2)
 			if active:
 				rect(100,yy-29,590,pitch-4,Color("162324"))
@@ -591,29 +624,39 @@ func journal():
 			txt(row[1],179,yy,22,WHITE if active else FOG,BOLD if active else FONT)
 	line(746,78,746,767,Color(FOG,.22))
 	var owned: Array=[]
-	for id in Case.ITEMS:
-		if game.items.has(id):owned.append(id)
+	for id in ["torch","coat","pen","broken","hammer"]:
+		if not game.items.has(id):continue
+		if game.ritual:
+			# Dropped torch during fall until picked back up; hammer was left behind at 4th-floor window.
+			if id=="torch" and not game.ritual.carrying_torch():continue
+			if id=="hammer" and game.ritual.phase!="ledge":continue
+		owned.append(id)
+	if game.ritual and game.ritual.active_seals_left()>0:
+		owned.append("seal")
 	tag("TÚI ĐỒ",806,96,TEAL)
 	right("%d vật dụng"%owned.size(),1489,96,18,FOG,BOLD)
 	if owned.is_empty():
 		txt("Chưa có gì trong túi.",807,208,30,FOG,BOOK)
 	else:
-		if not game.items.has(selected_item):selected_item=owned[-1]
+		if selected_item not in owned:selected_item=owned[-1]
 		for idx in owned.size():
 			var id: String=owned[idx]
 			var info: Array=Case.ITEMS[id]
+			var sub_line: String=info[1]
+			if id=="seal" and game.ritual:
+				sub_line="Còn %d / 4 lá cần dán"%game.ritual.active_seals_left()
 			var cx:=806+(idx%2)*350
 			var cy:=132+(idx/2)*113
 			var action_id:="broken" if id=="broken" else ("pen" if id=="pen" else "item_"+id)
 			var active:=zone(action_id,cx,cy,334,100)
 			if active:selected_item=id
 			var chosen: bool=selected_item==id
-			var accent: Color=GOLD if id in ["pen","broken"] else TEAL
+			var accent: Color=GOLD if id in ["pen","broken","seal"] else TEAL
 			panel(Rect2(cx,cy,334,100),Color("152223") if chosen else Color("0d1819"),8,accent if active else Color(FOG,.22),2 if active else 1)
 			if chosen:rect(cx+3,cy+22,3,56,accent)
 			draw_texture_rect(item_icons[id],Rect2(cx+12,cy+10,80,80),false)
 			txt(info[0],cx+103,cy+43,22,WHITE,BOOK)
-			txt(info[1],cx+104,cy+73,16,FOG,FONT)
+			txt(sub_line,cx+104,cy+73,16,FOG,FONT)
 		var detail: Array=Case.ITEMS[selected_item]
 		line(806,507,1490,507,Color(FOG,.27))
 		draw_texture_rect(item_icons[selected_item],Rect2(808,546,160,160),false)

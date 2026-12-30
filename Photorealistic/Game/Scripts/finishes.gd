@@ -24,6 +24,7 @@ const PAINT = {
 	"lit":"ffd494","lampwarm":"ffd8a0","lampcold":"c8eeed","lit_red":"ff3322",
 	"terminal":"154b43","exitlight":"066355","ghost_eye":"e6e3db","ghost_void":"080406",
 	"ghost_mouth":"2b0807","ghost_hair":"120f0e","tooth":"968767","bone":"b8afa0",
+	"master_lip":"884c3e","girl_skin":"dfd4ce","girl_lip":"a87c7a","girl_hair":"0c0b0f",
 }
 const GLOW = {"lit":3.6,"lit_red":3.3,"lampwarm":4.2,"lampcold":4.35,
 	"terminal":1.14,"window":1.63,"exitlight":1.81,"ghost_eye":2.15}
@@ -58,6 +59,11 @@ const SCANS = {
 	"plastic":["stucco","cfc9a7",1.12,.77,0,.91,.155,.024,.79,false],
 	"flesh":["plaster","a09982",1.21,.66,.11,.78,.35,0,1.05,false],
 	"blouse":["glass","d4d4c9",1.04,.72,0,.87,.4,0,1,false],
+	"robe_silk":["fabric","e2a428",1.38,.12,.16,.64,.82,0,2.8,false],
+	"robe_gilt":["fabric","efd06e",1.45,.15,.08,.38,.65,.42,3.2,false],
+	"master_skin":["plaster","be8360",1.15,.24,.12,.72,.28,0,1.1,false],
+	"girl_blouse":["fabric","dae2e6",1.38,.35,.32,.62,.58,0,3.2,false],
+	"girl_skirt":["fabric","1d242e",.82,.30,.28,.72,.78,0,3.0,false],
 	"M_pave":["pave","c2c4bd",1.06,.47,.99,.62,.77,.097,.62,false],
 	"M_clay":["pave","c8aa91",1.17,.41,1,.43,.54,.125,.65,false],
 	"M_floor":["tile","cecdc8",2.68,.8,.85,.54,.66,0,.83,false],
@@ -130,11 +136,13 @@ func material(raw: String, fallback: Color = Color.WHITE) -> Material:
 	var mat := StandardMaterial3D.new()
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.albedo_color = Color(PAINT[key]) if PAINT.has(key) else fallback.lerp(Color(fallback.v,fallback.v,fallback.v),.16).darkened(.19)
-	mat.roughness = .77
-	if key in ["glass","chrome","M_letters","ghost_hair","ghost_mouth","tooth"]:
+	mat.roughness = .39 if key=="girl_skin" else (.44 if key=="girl_lip" else .77)
+	if key=="girl_skin":
+		mat.metallic_specular = .26
+	if key in ["glass","chrome","M_letters","ghost_hair","girl_hair","ghost_mouth","tooth"]:
 		mat.metallic = .54 if key in ["chrome","M_letters","glass"] else .05
-		mat.roughness = .36 if key!="ghost_hair" else .685
-		if key=="ghost_hair":mat.metallic_specular=.148
+		mat.roughness = .31 if key=="girl_hair" else (.36 if key!="ghost_hair" else .685)
+		if key in ["ghost_hair","girl_hair"]:mat.metallic_specular=.29 if key=="girl_hair" else .148
 		if key == "glass":
 			mat.metallic = .21
 			mat.metallic_specular = .23

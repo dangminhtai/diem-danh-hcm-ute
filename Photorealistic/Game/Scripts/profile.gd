@@ -29,6 +29,12 @@ const STARTS = [
 	["Búa thoát hiểm",[3812,1279,-656,-1221,-59]],
 	["Sau lớp kính",[5039,1279,-1668,11,11]],
 ]
+const COURT_STARTS = [
+	["Dưới sân mưa A5",1,[5034,6,-2212,210,-520]],
+	["Người cầm đèn dầu",2,[5034,6,-2212,180,-60]],
+	["Bốn cột sân mái vòm",4,[4600,6,-4100,0,0]],
+	["Gỡ bùa hay giữ nguyên",10,[4600,6,-5600,0,14]],
+]
 var unlocked := -1
 var replay := {}
 
@@ -50,6 +56,14 @@ func scene_start(step: int) -> Dictionary:
 	if step>=10:mem.seen["heel"]=true
 	return {"schema":1,"stage":step,"items":bag,"at":STARTS[step][1].duplicate(),
 		"loops":2 if step>12 else (1 if step==12 else 0),"memory":mem.snapshot(step==0,step>0)}
+
+func court_scene_start(index: int) -> Dictionary:
+	if unlocked<15 or index<0 or index>=COURT_STARTS.size():return {}
+	var base:=scene_start(15)
+	if base.is_empty():return {}
+	base.court=COURT_STARTS[index][1]
+	base.at=COURT_STARTS[index][2].duplicate()
+	return base
 
 func record(data: Dictionary) -> bool:
 	if not valid(data):return false

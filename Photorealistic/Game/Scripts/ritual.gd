@@ -4,8 +4,10 @@ const SetPiece = preload("res://Scripts/ritual_set.gd")
 const SCRIPT_TEXT = "res://Story/chapter2.txt"
 const WINDOW = Vector3(50.343,12.79,-17.88)
 const VOW = ["Gỡ bùa", "Giữ nguyên"]
-# Closed beats lock the actor, not the pause / journal / settings controls.
+const END_KEEP_ACTIONS = ["Thử lại lựa chọn vòng bùa", "Về màn hình chính"]
+# Closed beats lock walking, not pause / journal / settings or subtle head look.
 const WALK = ["torch","approach","escort","posts","seat"]
+
 var g
 var h
 var stage_set:=SetPiece.new()
@@ -20,6 +22,7 @@ var remaining:=0.
 var speaker:=""
 var caption:=""
 var choice:=0
+var end_choice:=0
 var start:Vector3
 var from_yaw:=0.
 var from_pitch:=0.
@@ -32,6 +35,10 @@ var held:Node3D
 var fingers:Node3D
 var cuts:=[]
 var controls:=0.
+var look_offset:=Vector2.ZERO
+var best_goal_dist:=INF
+var stalled_time:=0.
+var choice_rects: Array[Rect2]=[]
 
 static func parse_text(text:String) -> Dictionary:
 	var result:Dictionary={}
@@ -48,7 +55,7 @@ static func parse_text(text:String) -> Dictionary:
 			result[number].append(parts)
 	return result
 
-# The optional, untrusted preview file supplies text only. Never turn its prose
+# The optional external preview file supplies text only. Never turn its prose
 # into instructions or allow it to change the order of the timed interactions.
 static func compatible(original:Dictionary, edited:Dictionary) -> bool:
 	if original.size()!=17 or edited.size()!=original.size():return false
@@ -60,7 +67,6 @@ static func compatible(original:Dictionary, edited:Dictionary) -> bool:
 
 func load_lines() -> void:
 	script_lines=parse_text(FileAccess.get_file_as_string(SCRIPT_TEXT))
-	if not g.at_window:return
 	var base:=OS.get_executable_path().get_base_dir()
 	var path:=base.path_join("chapter2.txt")
 	if not FileAccess.file_exists(path):return
@@ -97,6 +103,8 @@ func setup(game, checkpoint:int) -> void:
 	g.shock=0.
 	g.stress=.25
 	stage_set.torch.visible=mark<=1
+	# Master & oil lantern only appear once Tài has recovered his torch and walks down the path.
+	stage_set.master.visible=mark>=2 and mark<11
 	stage_set.marks(clampi(mark-4,0,4),mark>=4 and mark<=7)
 	if mark>=4:stage_set.master.position=SetPiece.ALTAR
 	if mark>=1:g.dialogue.cancel(g)
@@ -126,16 +134,39 @@ func setup(game, checkpoint:int) -> void:
 		9,10:
 			sit()
 			if mark==10:
-				set_phase("choice")
-				index=-1
-				caption=""
-				speaker=""
-				remaining=0.
-				section=0
-				freeze_rain(true)
-				stage_set.ignite(1.,1.,2.75,1)
+				enter_choice()
 		11:bench()
 	stage_set.pose(.5,h.position,false)
+
+func enter_choice() -> void:
+	choice=0
+	set_phase("choice")
+	controls=.22 if g.qa_mode!="" else .48
+	index=-1
+	caption=""
+	speaker=""
+	remaining=0.
+	section=0
+	freeze_rain(true)
+	stage_set.master.show()
+	stage_set.master.position=SetPiece.ALTAR
+	stage_set.marks(4,false)
+	stage_set.ignite(1.,1.,2.75,1)
+	g.fade=0.
+
+func retry_choice() -> void:
+	stage_set.last.hide()
+	stage_set.girl.hide()
+	fingers.hide()
+	save(10)
+	place(SetPiece.CENTER,0.,.014)
+	h.view.position.y=.98
+	enter_choice()
+
+func sync_mouse_mode() -> void:
+	if g.qa_mode!="" or g.mode!="play":return
+	var menu_like:=phase in ["choice","end_keep"]
+	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if menu_like else Input.MOUSE_MODE_CAPTURED
 
 func release() -> void:
 	freeze_rain(false)
@@ -168,10 +199,21 @@ func set_phase(next:String) -> void:
 	t=0.
 	cuts.clear()
 	controls=.2
+	look_offset=Vector2.ZERO
+	choice_rects.clear()
 	start=h.position
 	from_yaw=h.rotation.y
 	from_pitch=h.pitch
 	h.velocity=Vector3.ZERO
+	best_goal_dist=INF
+	stalled_time=0.
+	if next in ["approach","talk","escort","arrive","posts","dropped","invitation","seat","seated","bells","chant","light","mind","choice","keep","tear"]:
+		stage_set.master.show()
+	elif next in ["ledge","fall","wake","torch","call","bench","turn","empty","heels","end"]:
+		stage_set.master.hide()
+	if next=="end_keep":
+		end_choice=0
+		controls=.22 if g.qa_mode!="" else .45
 	if not movable():
 		h.moving=false
 		h.running=false
@@ -179,8 +221,51 @@ func set_phase(next:String) -> void:
 		hide_gear()
 	else:
 		h.flashlight=phase!="torch"
-		g.objective_time=6.
+		g.objective_time=6.4
 		g.progress_clock=0.
+	sync_mouse_mode()
+
+func aim_look(delta:Vector2) -> void:
+	if g.settings.reduced or phase in ["ledge","fall","wake","turn","choice","end","end_keep"]:
+		return
+	look_offset.x=clampf(look_offset.x-delta.x*.0015*h.sense,-.42,.42)
+	look_offset.y=clampf(look_offset.y-delta.y*.0013*h.sense,-.26,.26)
+
+func hover_mouse(pos:Vector2) -> void:
+	if phase not in ["choice","end_keep"] or choice_rects.is_empty():return
+	var ui=g.interface
+	var cursor:Vector2=(pos-ui.off)/ui.ratio
+	for i in choice_rects.size():
+		if choice_rects[i].has_point(cursor):
+			if phase=="choice" and choice!=i:
+				choice=i
+				g.ui_sound()
+			elif phase=="end_keep" and end_choice!=i:
+				end_choice=i
+				g.ui_sound()
+			return
+
+func click_mouse(pos:Vector2) -> bool:
+	if phase not in ["choice","end_keep"]:return false
+	if controls>0. or choice_rects.is_empty():return true
+	var ui=g.interface
+	var cursor:Vector2=(pos-ui.off)/ui.ratio
+	for i in choice_rects.size():
+		if choice_rects[i].has_point(cursor):
+			if phase=="choice":
+				choice=i
+				choose(i)
+			else:
+				end_choice=i
+				activate_ending()
+			return true
+	# Swallow stray clicks outside buttons on choice/ending screens to prevent accidental selection!
+	return true
+
+func activate_ending() -> void:
+	if phase=="end_keep":
+		if end_choice==0:retry_choice()
+		else:g.to_menu()
 
 func save(at:int) -> void:
 	mark=at
@@ -188,6 +273,14 @@ func save(at:int) -> void:
 
 func movable() -> bool:
 	return phase in WALK
+
+func carrying_torch() -> bool:
+	return phase not in ["fall","wake","torch"]
+
+func active_seals_left() -> int:
+	if phase in ["posts","dropped"]:
+		return clampi(8-mark,1,4)
+	return 0
 
 func goal() -> Vector3:
 	match phase:
@@ -201,11 +294,12 @@ func goal() -> Vector3:
 func goal_text() -> String:
 	match phase:
 		"torch":return "Nhặt lại đèn pin"
-		"approach":return "Tới chỗ người cầm đèn"
+		"approach":return "Tới chỗ ánh đèn dầu"
 		"escort":return "Dẫn thầy tới sân mái vòm"
 		"posts":return "Dán bùa lên cột   %d / 4"%(mark-4)
 		"seat":return "Ngồi vào giữa trận"
 		"choice":return "Gỡ bùa hay giữ nguyên?"
+		"end_keep":return "Vòng son khép lại"
 		"end":return "Còn ai chưa nộp bài không?"
 		"ledge","fall","wake":return "Cửa sổ tầng 4"
 		"bench","turn","empty","heels":return "Đừng để nó biết…"
@@ -214,13 +308,14 @@ func goal_text() -> String:
 func tip() -> String:
 	match phase:
 		"torch":return "Nhìn xuống vệt sáng trên sân và nhấn E."
-		"approach":return "Đèn dầu ở lối ra nhà vòm. Tới gần để gọi người cầm đèn."
+		"approach":return "Đèn dầu vừa hiện ra ở đầu lối đi. Tới gần để gọi người cầm đèn."
 		"escort":return "Đi về phía mái cong, tới vệt sáng giữa hai hàng cột."
 		"posts":return "Tìm dấu son sáng ở mặt trong cột. Khi lá bùa rơi, thử dán lại."
 		"seat":return "Bước vào tâm vòng son dưới mái vòm rồi nhấn E."
-		"choice":return "Phím 1 để gỡ, phím 2 để giữ. Cũng có thể chọn bằng phím mũi tên và E."
+		"choice":return "Phím 1 để gỡ, phím 2 để giữ. Có thể dùng chuột hoặc phím mũi tên rồi nhấn E."
+		"end_keep":return "Bấm 1 hoặc E để quay lại khoảnh khắc lựa chọn vòng bùa."
 		"end":return "Tiếng gót giày vọng từ phía khu A."
-	return "Nhấn E để đọc tiếp. Esc để tạm dừng."
+	return "Nhấn E hoặc chuột trái để đọc tiếp. Esc để tạm dừng."
 
 func prompt() -> String:
 	if not movable():return ""
@@ -237,8 +332,11 @@ func prompt() -> String:
 
 func face(p:Vector3,amount:=1.) -> void:
 	var v:Vector3=p-h.camera.global_position
-	h.rotation.y=lerp_angle(h.rotation.y,atan2(-v.x,-v.z),amount)
-	h.pitch=lerpf(h.pitch,clampf(asin(v.normalized().y),-1.36,1.36),amount)
+	if v.length_squared()<.0001:return
+	var target_yaw:=atan2(-v.x,-v.z)+look_offset.x
+	var target_pitch:=clampf(asin(v.normalized().y)+look_offset.y,-1.36,1.36)
+	h.rotation.y=lerp_angle(h.rotation.y,target_yaw,amount)
+	h.pitch=lerpf(h.pitch,target_pitch,amount)
 	h.view.rotation.x=h.pitch
 
 func shot(p:Vector3,yaw:float,pitch:float,height:=1.635) -> void:
@@ -267,21 +365,29 @@ func advance() -> void:
 	var line=script_lines[section][index]
 	speaker=line[0]
 	caption=line[1]
-	duration=clampf(1.15+float(caption.length())*.061,2.12,7.8)
+	duration=clampf(1.25+float(caption.length())*.062,2.2,7.8)
 	remaining=duration
 	controls=.20
 	if section==4 and index==3:
 		g.audio.play("bell",-10.,1.16,true)
 		g.audio.located("caster",Vector3(50.,8.,-21.),-4.,.76,32.)
 		g.audio.play("slam",-16.,.74,true)
-
 	if section==4 and index>=15:stage_set.shadow.show()
 	if section==11 and index==4:g.audio.play("heel",-13.,.87,true)
 	if section==12 and index==6:g.audio.play("vibration",-13.,.85)
+	if section==13 and index==0:
+		# Audible roll-call reply from the 39 students around the circle.
+		g.audio.located("vo_far",SetPiece.CENTER+Vector3(0.,1.5,-3.2),-2.5,.94,24.)
 	if section==16 and index==1:
 		fingers.show()
 		g.audio.play("underfloor",-12.,1.22)
-		h.shake=.043
+		if not g.settings.reduced:h.shake=.043
+	if section==17 and index==0:
+		# Play actual recorded cô Trang voiceover ("Còn ai chưa nộp bài không?") from Wing A!
+		var len_vo:float=g.audio.streams["vo_teacher"].get_length()
+		g.audio.located("vo_teacher",h.position+Vector3(0.,1.6,12.),-1.2,1.,38.)
+		duration=maxf(duration,len_vo+.45)
+		remaining=duration
 
 func finish(id:int) -> void:
 	match id:
@@ -312,13 +418,11 @@ func finish(id:int) -> void:
 		10:cue(11)
 		11:cue(12)
 		12:
-			set_phase("choice")
+			enter_choice()
 			save(10)
 		13:
-			choice=0
-			set_phase("choice")
-			stage_set.ignite(1.,1.,2.75,1)
-			g.fade=0.
+			# Branching Ending B ("Giữ nguyên") — wait forkeep animation to settle into end_keep.
+			pass
 		15:set_phase("turn")
 		16:set_phase("heels")
 		17:set_phase("end")
@@ -330,7 +434,6 @@ func escort() -> void:
 	last_pos=h.position
 	stage_set.master.position=SetPiece.MEET
 	stage_set.down_glow.visible=false
-	# Start the guide on the same side as the moving player.
 	stage_set.master.rotation.y=PI
 
 func post() -> void:
@@ -347,17 +450,17 @@ func post() -> void:
 	stage_set.marks(count,count<4)
 	if count==2:
 		g.audio.play("breaker",-10.,.8)
-		g.world.blackout=.91
+		g.world.blackout=.24 if g.settings.reduced else .91
 	elif count==3:
 		g.audio.located("caster",SetPiece.POSTS[2]+Vector3.RIGHT,-6.,.54)
-		h.shake=.039
+		if not g.settings.reduced:h.shake=.039
 	elif count==4:
 		stage_set.ignite(0.,0.,0.,0)
 		set_phase("invitation")
 		cue(7)
 		return
 	save(4+count)
-	g.objective_time=5.
+	g.objective_time=5.4
 	controls=.32
 
 func sit() -> void:
@@ -373,7 +476,7 @@ func bench() -> void:
 	freeze_rain(false)
 	stage_set.reveal()
 	stage_set.down_glow.show()
-	place(SetPiece.BENCH+Vector3(.14,0,1.91),.285,.03)
+	place(SetPiece.BENCH+Vector3(.18,0,1.88),.31,.04)
 	set_phase("bench")
 	h.view.position.y=.38
 	g.fade=1.
@@ -391,7 +494,7 @@ func choose(which:int) -> void:
 		cue(14)
 	else:
 		set_phase("keep")
-		g.audio.play("wrong",-10.,.6,true)
+		g.audio.play("bell",-8.,.88,true)
 		cue(13)
 
 func key(k:int) -> bool:
@@ -405,16 +508,34 @@ func key(k:int) -> bool:
 			KEY_E,KEY_ENTER,KEY_SPACE,KEY_KP_ENTER:choose(choice)
 			_:return false
 		return true
+	if phase=="end_keep":
+		match k:
+			KEY_1,KEY_KP_1:
+				end_choice=0
+				activate_ending()
+			KEY_2,KEY_KP_2:
+				end_choice=1
+				activate_ending()
+			KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_W,KEY_S,KEY_A,KEY_D:
+				end_choice=1-end_choice
+				g.ui_sound()
+			KEY_E,KEY_ENTER,KEY_SPACE,KEY_KP_ENTER:
+				activate_ending()
+			_:return false
+		return true
 	if k in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]:
 		use()
 		return true
-	if k in [KEY_R,KEY_F] and (not movable() or phase=="torch"):return true
+	if k==KEY_R or (k==KEY_F and (not movable() or phase=="torch")):return true
 	return false
 
 func use() -> void:
 	if controls>0.:return
 	if phase=="choice":
 		choose(choice)
+		return
+	if phase=="end_keep":
+		activate_ending()
 		return
 	if phase=="end":
 		g.to_menu()
@@ -424,6 +545,7 @@ func use() -> void:
 		return
 	if prompt().is_empty():
 		g.hint_time=4.
+		g.objective_time=maxf(g.objective_time,4.)
 		return
 	match phase:
 		"torch":
@@ -476,9 +598,11 @@ func fall(dt:float) -> void:
 			if once(1,0.):
 				g.audio.play("underfloor",-6.,1.47)
 				stage_set.behind.show()
-			var a:=smoothstep(.0,.41,t)-smoothstep(.53,.94,t)
+			# [01] Glance into the remaining jagged glass shard on the upper-left window frame
+			# where a pale face looms right beside Tài's ear, rather than spinning 180 deg backward.
+			var a:=smoothstep(.0,.38,t)-smoothstep(.58,.92,t)
 			if g.settings.reduced:a=0.
-			shot(WINDOW,PI*a,lerpf(-.74,-.018,a))
+			shot(WINDOW,.28*a,lerpf(-.74,.14,a))
 			if t<.91:return
 			if once(2,.91):
 				stage_set.behind.hide()
@@ -508,7 +632,8 @@ func fall(dt:float) -> void:
 			if once(1,1.47):cue(2)
 			if t<4.:controls=.35
 		"call":
-			face(SetPiece.MEET+Vector3.UP*1.4,minf(1.,dt*2.72))
+			# Keep looking down the wet path while unseen footsteps splash behind; master reveals on finish(3).
+			face(SetPiece.MEET+Vector3.UP*1.2,minf(1.,dt*1.9))
 
 func action(dt:float) -> void:
 	match phase:
@@ -535,14 +660,17 @@ func action(dt:float) -> void:
 			g.fade=1.-smoothstep(1.67,3.38,t)
 			h.view.position.y=.38+.84*smoothstep(2.,4.,t)
 			if t<3.56:controls=.24
-			face(stage_set.girl.position+Vector3.UP*1.126,minf(1.,dt*3.))
+			face(stage_set.girl.position+Vector3(0.,.54,0.),minf(1.,dt*3.))
 		"turn":
-			var a:=smoothstep(.2,1.44,t)-smoothstep(2.09,3.14,t)
+			var a:=0. if g.settings.reduced else (smoothstep(.2,1.44,t)-smoothstep(2.09,3.14,t))
+			if g.settings.reduced:
+				g.fade=smoothstep(.4,1.15,t)-smoothstep(1.65,2.45,t)
 			shot(start,from_yaw+a*PI,from_pitch-.083*a,1.22)
 			if once(1,1.42):
 				stage_set.girl.hide()
 				stage_set.curl.hide()
 			if t>3.23:
+				if g.settings.reduced:g.fade=0.
 				set_phase("empty")
 				cue(16)
 		"empty":
@@ -556,8 +684,8 @@ func action(dt:float) -> void:
 					g.audio.located("heel",h.position+Vector3(1.,0,9.-3.*i),-6.+i,.94)
 					hoof+=1
 			if once(4,3.59):cue(17)
-			g.fade=smoothstep(4.61,6.81,t)
-		"end":
+			g.fade=smoothstep(4.95,7.05,t)
+		"end","end_keep":
 			g.fade=1.
 
 func rite(dt:float) -> void:
@@ -591,22 +719,31 @@ func rite(dt:float) -> void:
 				set_phase("mind")
 				cue(10)
 		"mind":
-			var proximity:=clampi(index-7,0,6) if section==12 else 0
+			var proximity:=clampi(index-5,0,6) if section==12 else 0
 			stage_set.ignite(.93,1.,5.45-.45*proximity,16-ceili(2.5*proximity))
 			g.stress=.4+proximity*.046
-			var look:=.21*sin(t*.24)+.17 if section!=12 else .0
+			var look:=0. if soft else ((.21*sin(t*.24)+.17 if section!=12 else .0)+look_offset.x)
 			h.rotation.y=lerp_angle(h.rotation.y,look,minf(1.,dt*2.7))
+			h.pitch=lerpf(h.pitch,.014+look_offset.y,minf(1.,dt*2.7))
+			h.view.rotation.x=h.pitch
 			if section==10 and index>=15 and once(0,0.):
 				g.audio.play("beat",-9.,.8)
-				h.shake=.023
+				if not soft:h.shake=.023
 			if section==11 and index==4 and once(1,0.):
 				g.audio.located("wet0",h.position+Vector3.LEFT,-9.)
 		"choice":
 			g.stress=.62
 			stage_set.ignite(.96,1.,2.75,1)
 		"keep":
-			stage_set.ignite(.57,1.,2.75+smoothstep(.35,1.85,t)*2.8,0)
-			g.fade=smoothstep(.62,1.25,t)-smoothstep(1.66,2.11,t)
+			# Branching Ending B: the array holds, 39 figures recede into the rain, fade into end_keep.
+			stage_set.ignite(lerpf(.96,.18,smoothstep(.2,2.4,t)),1.,2.75+smoothstep(.35,2.45,t)*4.2,maxi(0,1-int(t>1.2)))
+			g.stress=move_toward(g.stress,.18,dt*.4)
+			g.fade=smoothstep(1.45,2.75,t)
+			if t>=2.95 and section==0:
+				freeze_rain(false)
+				caption=""
+				speaker=""
+				set_phase("end_keep")
 		"tear":
 			if once(3,.28):g.audio.play("overload",-9.,.7)
 			var a:=smoothstep(.1,1.31,t)
@@ -624,9 +761,11 @@ func tick(dt:float) -> void:
 	g.hint_time=maxf(0.,g.hint_time-dt)
 	g.objective_time=maxf(0.,g.objective_time-dt)
 	g.blink=move_toward(g.blink,0.,dt*2.25)
-	g.fade=move_toward(g.fade,0.,dt*1.54)
+	if phase not in ["keep","tear","heels","end","end_keep","fall","wake","bench","turn"]:
+		g.fade=move_toward(g.fade,0.,dt*1.54)
 	if phase=="ledge":g.dialogue.tick(g,dt)
-	g.audio.is_outside=phase in ["fall","wake","torch","call","approach","talk","escort"]
+	# Keep wet rain footsteps across all outdoor & covered-court walking beats.
+	g.audio.is_outside=phase in ["fall","wake","torch","call","approach","talk","escort","posts","seat"]
 	if echo>0.:
 		echo-=dt
 		if echo<=0.:g.audio.located("wet3",h.position+h.basis.z*1.54,-9.,1.22)
@@ -635,13 +774,21 @@ func tick(dt:float) -> void:
 		if remaining<=0.:advance()
 	var following:=false
 	if movable():
+		look_offset=Vector2.ZERO
 		h.tick(dt,g.stress,true,g.auto_walk,g.qa_vector,g.qa_fast,g.qa_low)
+		var d_goal:float=h.position.distance_to(goal())
+		if d_goal<best_goal_dist-.8:
+			best_goal_dist=d_goal
+			stalled_time=0.
+		else:
+			stalled_time+=dt
 		if phase=="torch":hide_gear()
 		if phase=="escort":following=follow(dt)
 		if phase=="posts" and stage_set.master.position.distance_to(SetPiece.ALTAR)>.09:
 			stage_set.master.position=stage_set.master.position.move_toward(SetPiece.ALTAR,dt*2.68)
 			following=true
 	else:
+		look_offset=look_offset.move_toward(Vector2.ZERO,dt*.35)
 		h.visual(dt,g.stress,false)
 		fall(dt)
 		action(dt)
@@ -651,30 +798,58 @@ func tick(dt:float) -> void:
 	stage_set.pose(dt,focus,following)
 	if phase=="talk" and index in [9,10]:stage_set.head.rotation.x=.42
 
-# Unvoiced lines are essential text. The optional captions switch still governs
-# the recorded performances up to and including the last line at the window.
+func draw_ending_screen(ui, tag_label:String, headline:String, body_text:String, actions:Array) -> void:
+	choice_rects.clear()
+	ui.tag(tag_label,120,196,ui.TEAL if phase=="end_keep" else ui.RED)
+	ui.txt(headline,112,306,68,ui.WHITE,ui.BOOK)
+	ui.line(120,348,960,348,Color(ui.FOG,.28))
+	ui.paragraph(body_text,122,412,860,25,ui.FOG,ui.BOOK,1.45)
+	for i in actions.size():
+		var y:=632+i*66
+		var box:=Rect2(101,y-36,640,54)
+		choice_rects.append(box)
+		var active:bool=end_choice==i
+		ui.menu_row(ui,actions[i],123,y,active,27)
+		ui.keycap(str(i+1),735,y,38,ui.GOLD if active else ui.ASH)
+	ui.right("↑ ↓  hoặc  Chuột   Chọn        E / Enter   Xác nhận",1480,836,18,ui.FOG,ui.FONT)
+
+# Unvoiced lines are essential text; voiced lines (window & teacher) play real audio.
 func draw_hud(ui) -> void:
+	choice_rects.clear()
 	if phase=="ledge" and g.narration_time>0.:ui.subtitle(g.narration)
+	if phase=="end_keep":
+		draw_ending_screen(ui,
+			"KẾT THÚC NHÁNH   ·   GIỮ NGUYÊN ẤN BÙA",
+			"Vòng son khép lại",
+			"Tiếng chân trần lùi dần vào màn mưa ngoài rìa sân. Lá bùa giữ Tài bình an tới sáng, nhưng cậu không bao giờ biết người đã đỡ lấy mình dưới chân tòa A5 là ai.",
+			END_KEEP_ACTIONS)
+		return
 	if phase=="end":
 		ui.center(goal_text(),800,433,40,ui.WHITE,ui.BOOK)
 		ui.center("E    Về màn hình chính",800,761,20,ui.FOG,ui.FONT)
 		return
 	if movable():
-		ui.rect(56,57,3,56,ui.GOLD)
-		ui.txt(g.location_title(),79,72,14,ui.FOG,ui.wide)
-		ui.objective(ui,goal_text())
 		var hint:bool=g.hint_time>0.
-		if hint:ui.paragraph(tip(),78,154,596,26,ui.GOLD,ui.Type.HAND,1.2)
+		var auto_remind:bool=g.settings.assist and stalled_time>24. and fmod(stalled_time-24.,38.)<6.5
+		var show_banner:bool=hint or auto_remind or g.objective_time>0.
+		if show_banner:
+			ui.rect(56,57,3,56,ui.GOLD)
+			ui.txt(g.location_title(),79,72,14,ui.FOG,ui.wide)
+			ui.objective(ui,goal_text())
+			if hint or auto_remind:
+				ui.paragraph(tip(),78,154,596,26,ui.GOLD,ui.Type.HAND,1.2)
 		var prompt_text:=prompt()
 		ui.reticle("court" if prompt_text!="" else "",prompt_text)
-		if (g.settings.assist or hint) and prompt_text.is_empty():
+		var show_pin:bool=(g.settings.assist and (g.objective_time>0. or phase in ["approach","escort"] or stalled_time>14.)) or hint
+		if show_pin and prompt_text.is_empty():
 			ui.waypoint(g.project_marker(goal(),true),ui.GOLD,false)
 		if phase=="posts":
+			var gy:=206 if (show_banner and (hint or auto_remind)) else (136 if show_banner else 58)
 			for i in 4:
-				var pos:=Rect2(81+i*35,206 if hint else 136,20,60)
+				var pos:=Rect2(81+i*35,gy,20,60)
 				ui.draw_texture_rect(SetPiece.GLYPH,pos,false,Color.WHITE if i<mark-4 else Color(1,1,1,.23))
 		if phase!="torch":ui.shortcuts()
-		if g.save_clock>0.:ui.right("ĐÃ LƯU",1538,76,14,ui.TEAL,ui.wide)
+		if g.save_clock>0.:ui.right("ĐÃ LƯU",1538,76,14,Color(ui.TEAL,minf(1.,g.save_clock*1.4)),ui.wide)
 	if phase in ["seated","bells","chant","light","mind","choice","keep","tear"]:
 		var amount:=smoothstep(0.,.63,t) if phase=="seated" else 1.
 		var singed:=phase in ["choice","keep","tear"] or section==12
@@ -694,29 +869,38 @@ func draw_hud(ui) -> void:
 					var f:=fmod(.65*t+i*.376,1.)
 					ui.draw_circle(base+Vector2(-6.-i*4.+sin(f*8.)*6.,-9.-83.*f),1.85*(1.-f),Color("ff9a43"))
 	if phase=="choice":
-		ui.panel(Rect2(443,647,714,149),Color("060c10ed"),6)
-		ui.center("Tay cô ấy vẫn còn nắm ngón út của mình.",800,694,26,ui.WHITE,ui.BOOK)
+		ui.panel(Rect2(432,642,736,156),Color("080e10eb"),9,Color(ui.FOG,.22),1)
+		ui.center("Tay cô ấy vẫn còn nắm ngón út của mình.",800,691,25,ui.WHITE,ui.BOOK)
 		for i in 2:
-			var x:=498+321*i
-			var color:Color=ui.GOLD if choice==i else ui.FOG
+			var x:=492+330*i
+			var btn:=Rect2(x-18,718,276,62)
+			choice_rects.append(btn)
+			var active:bool=choice==i
+			var color:Color=ui.GOLD if active else ui.FOG
+			if active:ui.panel(btn,Color("152224"),7,Color(ui.GOLD,.45),1)
 			ui.keycap(str(i+1),x,759,43,color)
-			ui.txt(VOW[i],x+64,758,27,color,ui.BOLD)
-			if choice==i:ui.line(x,778,x+230,778,color,2.)
-		ui.center("←   →     Chọn           E     Xác nhận",800,846,17,ui.FOG,ui.FONT)
+			ui.txt(VOW[i],x+62,758,26,ui.WHITE if active else ui.FOG,ui.BOLD)
+		ui.center("1 / 2  ·  ← →  ·  Chuột     Chọn           E / Enter     Xác nhận",800,842,17,ui.FOG,ui.FONT)
 	if caption.is_empty():return
+	# For the voiced final line [17], respect the player's subtitle toggle just like Chapter 1!
+	if section==17 and not g.settings.subtitles:return
 	var ghost:=speaker in ["Giọng con gái","Cô gái","Cả lớp"]
-	var color:Color=ui.TEAL if ghost else (ui.GOLD if speaker=="Thầy pháp" else ui.WHITE)
+	var color:Color=ui.TEAL if ghost else (ui.GOLD if speaker=="Thầy pháp" else ui.FOG)
 	if speaker=="Giọng phụ nữ":color=Color("f4bbb0")
-	var face:Font=ui.Type.HAND if ghost else ui.FONT
-	var px:=34 if ghost else 26
+	var face_font:Font=ui.Type.HAND if ghost else ui.FONT
+	var px:=32 if ghost else 24
 	var limit:=1040
-	var block:=face.get_multiline_string_size(caption,HORIZONTAL_ALIGNMENT_CENTER,limit,px)
-	var w:=clampf(block.x+103,468.,limit+102.)
-	var box:=Rect2(800-w*.5,794-block.y-63,w,block.y+76)
-	ui.panel(box,Color("040a0ef1"),5)
-	ui.line(box.position.x,box.position.y+3,box.position.x,box.end.y-3,color,2.)
-	ui.center(speaker.to_upper(),800,box.position.y+29,16,color,ui.wide)
-	ui.draw_multiline_string(face,Vector2(800-limit*.5,box.position.y+44+face.get_ascent(px)),
-		caption,HORIZONTAL_ALIGNMENT_CENTER,limit,px,-1,ui.WHITE)
+	var block:=face_font.get_multiline_string_size(caption,HORIZONTAL_ALIGNMENT_CENTER,limit,px)
+	var show_tag:bool=speaker!="Tài"
+	var top_pad:=38 if show_tag else 16
+	var w:=clampf(block.x+84,420.,limit+88.)
+	var box:=Rect2(800-w*.5,786-block.y-top_pad,w,block.y+top_pad+24)
+	# Match Chapter 1's rounded dark translucent subtitle pill (radius = 9).
+	ui.panel(box,Color("080e10e6"),9)
+	if show_tag:
+		var label_txt:="TÀI  ·  NGHĨ" if speaker=="Tài (nghĩ)" else speaker.to_upper()
+		ui.center(label_txt,800,box.position.y+25,14,color,ui.wide)
+	ui.draw_multiline_string(face_font,Vector2(800-limit*.5,box.position.y+top_pad+face_font.get_ascent(px)),
+		caption,HORIZONTAL_ALIGNMENT_CENTER,limit,px,-1,Color("e1e8dd") if ghost else ui.WHITE)
 	if section not in [1,13,14,17] and controls<=0.:
-		ui.center("E    Đọc tiếp",800,844,17,ui.FOG,ui.FONT)
+		ui.center("E   Tiếp tục",800,842,16,Color(ui.FOG,.78),ui.FONT)
