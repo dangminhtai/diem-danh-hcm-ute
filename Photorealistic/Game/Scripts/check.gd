@@ -12,6 +12,7 @@ var test_name: String
 var last_step:=""
 
 func run(game,qa_mode: String,output: String) -> void:
+	seed(104401)
 	g=game
 	h=g.player
 	folder=output
@@ -20,6 +21,12 @@ func run(game,qa_mode: String,output: String) -> void:
 	g.simulation_active=true
 	await frames(10)
 	if not require(g.mode=="title" and g.profile.location=="user://qa-tai-d104.cfg","boot/profile"):return
+	if test_name=="tai-lift":
+		g.profile.unlocked=11
+		g.replay_from(11)
+		await frames(18)
+		await lift_route()
+		return
 	if test_name=="tai-layout":
 		await test_layout()
 		return
@@ -38,13 +45,16 @@ func run(game,qa_mode: String,output: String) -> void:
 			while g.mode=="lift" and g.lift_time<mark:await frames(1)
 			await photo("lift-"+str(mark))
 		while g.mode=="lift":await frames(1)
+		g.loops=2
 		g.begin_lift()
+		await frames(126)
+		g.select_landing()
 		while g.lift_time<3.37:await frames(1)
 		await photo("lift-overload")
 		g.cabin.aim(Vector2(-650,190),1.)
 		await photo("lift-look")
 		while g.mode=="lift":await frames(1)
-		if not require(g.stage==12 and g.loops==2 and not g.cabin.visible and h.camera.current,"leave cabin"):return
+		if not require(g.stage==12 and g.loops==3 and not g.cabin.visible and h.camera.current,"leave cabin"):return
 		print("D104 LIFT PASS ",steps)
 		g.shutdown()
 		return
@@ -151,7 +161,10 @@ func act(key: String,stage: int,mode: String="play"):
 		if key=="pen":
 			if not require(g.note_key=="pen" and g.spoken_id=="ink" and not g.items.has("pen"),"inspect stained pen before pickup"):return
 			await press(KEY_ESCAPE)
-			await frames(162)
+			if not require(g.note_key=="pen","debounce accidental double input"):return
+			await frames(19)
+			await press(KEY_E)
+			await frames(102)
 			if not require(g.note_key=="plea" and g.items.has("pen") and g.stage==6,"pocket pen before the plea"):return
 		if key=="phone":
 			await press(KEY_ESCAPE)
@@ -181,7 +194,7 @@ func route():
 	if not require(g.world.has_node("Keepsake") and not g.world.interact.has("Keepsake"),"silent photo"):return
 	await act("phone",0,"note")
 	if not require(g.phone_seen,"phone seen"):return
-	await frames(110)
+	await frames(8)
 	if not require(g.spoken_id=="missed" and g.narration_time>0.,"missed calls after quick close"):return
 	await frames(ceili(g.narration_time*60.)+6)
 	if not require(g.spoken_id=="exam","exam follows the reaction"):return
@@ -205,6 +218,7 @@ func route():
 			look(g.director.COURT+Vector3.UP*1.52)
 			await frames(79)
 			if not require(g.enemy.visible and absf(g.enemy.head.rotation.y)>1.3,"courtyard glance survives base animation"):return
+			if not require(g.memory.seen.has("first_fright") and g.spoken_id=="gasp","first sight breath"):return
 			checked_glance=true
 			h.flashlight=true
 		await step_toward(g.next_mark)
@@ -232,13 +246,13 @@ func route():
 	if not require(g.stage==4,"reach class"):return
 	if not require(g.memory.seen.has("teacher") and g.memory.seen.has("lecture") and g.memory.seen.has("pen_heard"),"heard the classroom while climbing"):return
 	await follow(-1,"register")
-	# Leave the register open long enough to hear Tài count, then close mid-line.
+	# The book cannot reveal the number of papers before the player looks.
 	look(g.world.interact.register.p)
 	await press(KEY_E)
 	await frames(57)
-	if not require(g.mode=="note" and g.spoken_id=="count","read 40/41 and 39/41"):return
+	if not require(g.mode=="note" and not g.memory.seen.has("papers") and not g.memory.linked(),"read 40/41 only"):return
 	await press(KEY_E)
-	if not require(g.reply_wait>g.narration_time and not g.usable("pen"),"finish counting before the reply"):return
+	if not require(g.reply_wait>g.narration_time and not g.usable("pen"),"room falls silent before the reply"):return
 	await frames(ceili(g.reply_wait*60.)+6)
 	if not require(g.spoken_id=="far" and g.reply_cooldown>0.,"first reply has priority over the pen"):return
 	await frames(97)
@@ -246,9 +260,14 @@ func route():
 	if not check_disk():return
 	g.command("checkpoint")
 	await frames(30)
+	if not require(g.target_key()=="papers" and not g.usable("pen"),"papers before deduction"):return
+	await follow(-1,"papers")
+	await act("papers",5,"note")
+	if not require(g.target_key()=="register" and not g.usable("pen"),"return to the roll"):return
+	await follow(-1,"register")
 	await act("register",5,"note")
 	await frames(158)
-	if not require(g.memory.answers==2 and g.spoken_id=="near" and g.narration==g.Case.LINES.near,"near answer"):return
+	if not require(g.memory.linked() and g.spoken_id=="near" and g.narration==g.Case.LINES.near,"near answer"):return
 	await frames(ceili(g.reply_cooldown*60.)+3)
 	await act("register",5,"note")
 	await frames(90)
@@ -261,10 +280,22 @@ func route():
 	if not require(moved.is_equal_approx(g.world.seat.transform) and g.director.scrape_wait<0.,"chair stays moved silently"):return
 	await follow(-1,"pen")
 	await act("pen",5,"note")
-	if not require(g.spoken_id=="plea" and g.narration_time>3. and g.mode=="play","message audible through early close"):return
+	if not require(g.spoken_id=="plea" and g.narration_time>0. and g.mode=="play","message audible through early close"):return
 	if not check_disk():return
-	await frames(ceili(g.director.plea_wait*60.)+6)
+	await frames(ceili(g.narration_time*60.)+25)
 	if not require(g.spoken_id=="answer" and g.narration_time>0.,"anonymous answer follows broken plea"):return
+	await follow(-1,"search")
+	await act("search",6)
+	look(h.camera.global_position+Vector3.BACK)
+	await frames(245)
+	if not require(not g.memory.seen.has("crossing") and g.target_key()=="search","looking away does not consume the shadow"):return
+	look(g.world.interact.search.p)
+	await frames(12)
+	if not require(g.memory.seen.has("crossing") and g.enemy.visible,"apparition in sight"):return
+	await frames(69)
+	g.command("checkpoint")
+	await frames(9)
+	if not require(not g.enemy.visible and g.target_key()=="switch","shadow already witnessed"):return
 	await follow(-1,"switch")
 	await act("switch",6,"switch")
 	await press(KEY_1)
@@ -280,7 +311,7 @@ func route():
 	await act("switch",6,"switch")
 	await press(KEY_2)
 	await press(KEY_ENTER)
-	if not require(g.mode=="death","shock"):return
+	if not require(g.mode=="play" and g.memory.seen.has("trip") and g.world.blackout>0. and not g.world.powered,"recoverable short"):return
 	g.command("checkpoint")
 	if not require(g.mode=="play" and g.items.has("pen") and g.stage==6 and g.memory.diagram_read and g.memory.answers==2,"shock/retry"):return
 	await follow(-1,"switch")
@@ -319,7 +350,7 @@ func route():
 	if not require(longest_hold>=24,"the seconds hand returns and holds its notch"):return
 	await frames(230)
 	if not require(h.camera.current and g.director.inspect_time<=0.,"clock returns camera"):return
-	if not require(g.narration.contains("bảo vệ"),"clock dialogue"):return
+	if not require(g.narration==g.Case.LINES.clock,"clock dialogue"):return
 	g.command("journal")
 	g.command("clock_note")
 	if not require(g.mode=="note" and g.note_key=="clock_note" and not g.items.has("broken"),"clock note without the phone"):return
@@ -339,40 +370,20 @@ func route():
 	await follow(-1,"guard")
 	await act("guard",10)
 	await frames(ceili(g.narration_time*60.)+70)
-	if not require(g.spoken_id=="guard_answer" and g.narration_time>0.,"voice behind the desk"):return
+	if not require(g.memory.seen.has("guard_answer") and g.narration_time<=0.,"vibration behind the desk"):return
 	await follow(-1,"blocked")
 	await act("blocked",11)
-	await follow(-1,"lift")
-	await act("lift",11,"lift")
-	await frames(135)
-	if not require(g.spoken_id=="hold_door" and g.narration_time>0.,"voice outside lift"):return
-	await frames(83)
-	if not require(g.fade==0. and g.cabin.visible and g.cabin.position.y>0. and g.cabin.position.y<12.75 and g.menu_eye.cull_mask==g.cabin.CAR and g.cabin.display.text=="02","visible moving cabin"):return
-	await frames(264)
-	if not require(g.stage==12 and g.loops==1 and h.is_on_floor() and h.position.y>12.6,"lift→4"):return
-	await act("repeat",12,"lift")
-	await frames(246)
-	if not require(g.spoken_id=="inside" and g.narration_time>0.,"voice inside lift"):return
-	if not require(g.cabin.warning.visible and g.fade==0. and g.cabin.display.text=="02","overload on cabin display"):return
-	await frames(236)
-	if not require(g.stage==12 and g.loops==2 and h.is_on_floor() and h.position.y>12.6,"repeat→4"):return
-	for trip in [3,4,5]:
-		await act("repeat",12,"lift")
-		await frames(77)
-		if not require(g.director.variant==trip-1 and g.enemy.visible==(trip==4),"lift apparition "+str(trip)):return
-		await frames(52)
-		if not require(g.world.fingers.visible==(trip==5),"lift hand "+str(trip)):return
-		await frames(353)
-		if not require(g.loops==trip and g.mode=="play" and g.stage==12 and not g.world.fingers.visible and not g.enemy.visible,"safe lift exit "+str(trip)):return
+	await lift_route()
+	if failed:return
 	await follow(-1,"stop")
 	await act("stop",12)
 	await press(KEY_TAB)
 	if not require(g.mode=="play","no journal interruption at the bench"):return
 	await frames(83)
 	if not require(g.narration==g.Case.LINES.rest and not g.enemy.visible,"rest dialogue before ghost"):return
-	await frames(199)
+	await frames(239)
 	if not require(g.spoken_id=="reply","whisper at the empty bench"):return
-	await frames(ceil(g.REST_DURATION*60.)-279)
+	await frames(ceil(g.REST_DURATION*60.)-319)
 	if not require(g.stage==13 and g.enemy.visible and g.enemy.hunting,"chase"):return
 	# Wait until the initial 314 ms blackout has passed.
 	await frames(24)
@@ -420,7 +431,7 @@ func route():
 	g.command("title")
 	g.command("continue")
 	await frames(25)
-	if not require(g.mode=="play" and g.stage==15 and g.world.broken_glass and g.loops==5 and g.items.size()==5 and g.toast_time<=0.,"resume at window without draft overlay"):return
+	if not require(g.mode=="play" and g.stage==15 and g.world.broken_glass and g.loops==6 and g.items.size()==5 and g.toast_time<=0.,"resume at window without draft overlay"):return
 	g.command("journal")
 	g.command("plea")
 	if not require(g.note_key=="plea" and g.audio.recall.stream==g.audio.streams.vo_plea and not g.settings.subtitles,"journal replays the plea with captions off"):return
@@ -637,7 +648,8 @@ func test_layout():
 	g.items={"coat":true,"torch":true,"pen":true,"broken":true,"hammer":true}
 	g.phone_seen=true
 	g.memory.diagram_read=true
-	g.memory.seen.heel=true
+	g.memory.seen["heel"]=true
+	g.memory.recover(15)
 	h.reset_at(Vector3(50.39,12.76,-16.51),0.)
 	var ui=g.interface
 	var root:=get_tree().root
@@ -670,13 +682,13 @@ func test_layout():
 		g.set_mode("play")
 		g.command("journal")
 		await refresh_ui()
-		if not require(ui.targets.size()==13,"six notes, five items, map and back"):return
+		if not require(ui.targets.size()==14,"seven notes, five items, map and back"):return
 		for target in ui.targets:
 			if target[1]=="clock_note":
 				ui.click(ui.off+target[0].get_center()*ui.ratio)
 				break
 		if not require(g.note_key=="clock_note" and g.mode=="note","clock by mouse"):return
-		for key in ["clock_note","broken","diagram","wakeup","register","plea","pen","schedule"]:
+		for key in ["clock_note","broken","diagram","wakeup","register","papers","plea","pen","schedule"]:
 			g.read(key,"journal")
 			await refresh_ui()
 			if not require(ui.targets.size()==1,"close "+key):return
@@ -703,6 +715,14 @@ func test_sound():
 	g.back_out()
 	g.stage=6
 	g.read("plea")
+	if g.spoken_id=="missed":
+		if not require(g.dialogue.queue.size()==1 and g.dialogue.queue[0].id=="plea","queue behind missed"):return
+	for i in 150:
+		if g.spoken_id=="plea":break
+		await frames(1)
+	g.say("locked")
+	g.say("run")
+	if not require(g.spoken_id=="plea" and g.dialogue.queue.size()==1,"critical cannot be interrupted, reject false emergency"):return
 	if not require(g.Case.LINES.plea=="Nếu là anh… cứu em.","match both lines of the handwriting"):return
 	if not require(g.audio.speaker.playing and g.narration==g.Case.LINES.plea,"speaking on the page"):return
 	await capture(tap,"plea")
@@ -727,9 +747,21 @@ func test_sound():
 	g.back_out()
 	g.back_out()
 	if not require(not g.audio.recall.playing and g.audio.speaker.playing and not g.audio.speaker.stream_paused,"resume the paused line after replay"):return
-	g.audio.end_speech()
+	g.dialogue.cancel(g)
+	g.stage=2
+	g.director.react_to_sight(g)
+	if not require(g.spoken_id=="gasp" and g.memory.seen.has("first_fright"),"first breath"):return
+	await capture(tap,"gasp")
+	g.dialogue.cancel(g)
+	g.director.react_to_sight(g)
+	if not require(g.spoken_id=="","one gasp only"):return
+	g.stage=5
+	g.say("far",h.camera.global_position+Vector3(3.,0.,0.))
+	if not require(g.audio.student.bus=="HallVoice","far reply in room"):return
+	await capture(tap,"far")
+	g.dialogue.cancel(g)
 	g.say("near",h.camera.global_position+Vector3(.15,0.,-1.4))
-	if not require(is_instance_valid(g.audio.student) and g.audio.student.bus=="HallVoice","spatial speech routed"):return
+	if not require(is_instance_valid(g.audio.student) and g.audio.student.bus=="Dialogue","dry near reply, still spatial"):return
 	await capture(tap,"near")
 	if failed:return
 	g.audio.reset_scene()
@@ -753,3 +785,72 @@ func capture(tap: AudioEffectCapture, name_: String):
 				peak=maxf(peak,frame.length())
 	print("Audio capture ",name_," peak ",peak)
 	require(peak>.001,"non-silent dialogue "+name_)
+
+func lift_route():
+	await follow(-1,"lift")
+	await act("lift",11,"lift")
+	await frames(135)
+	if not require(g.spoken_id=="hold_door" and g.narration_time>0.,"voice outside lift"):return
+	await frames(83)
+	if not require(g.fade==0. and g.cabin.visible and g.cabin.position.y>0. and g.cabin.position.y<12.75 and g.menu_eye.cull_mask==g.cabin.CAR and g.cabin.display.text=="02","visible moving cabin"):return
+	await frames(264)
+	if not require(g.stage==12 and g.loops==1 and h.is_on_floor() and h.position.y>12.6,"lift→4"):return
+	if not require(not g.usable("stop") and g.target_key()=="repeat" and g.spoken_id!="lift","bench locked before contradiction"):return
+	g.command("checkpoint")
+	await frames(16)
+	if not require(g.loops==1 and not g.usable("stop"),"first landing checkpoint"):return
+	for trip in [2,3,4,5,6]:
+		if trip==3:g.audio.silent=false
+		await act("repeat",12,"lift")
+		await frames(80)
+		if not require(g.director.variant==trip-1 and g.enemy.visible==(trip==5),"lift apparition "+str(trip)):return
+		await frames(54)
+		if not require(g.world.fingers.visible==(trip==6),"lift hand "+str(trip)):return
+		if not require(g.lift.phase==g.lift.Phase.SELECT and g.lift.requested==0,"wait for human input"):return
+		if trip==2:
+			await press(KEY_4)
+			await frames(38)
+			if not require(g.lift.requested==0 and g.lift_time==1.83,"cannot auto-select"):return
+		await press(KEY_1)
+		if not require(g.lift.requested==1,"button 1"):return
+		if trip==2:await press(KEY_1)
+		var observed:=[]
+		var paused:=false
+		var overload_checked:=false
+		for i in 490:
+			if g.mode!="lift":break
+			var n:int=g.lift.displayed
+			if observed.is_empty() or observed.back()!=n:observed.append(n)
+			if g.lift_time>3.9 and g.lift_time<4.31 and trip==3 and not overload_checked:
+				if not require(g.spoken_id=="inside" and g.narration_time>0.,"voice inside lift"):return
+				if not require(g.cabin.warning.visible and g.fade==0. and g.cabin.display.text=="02","overload on cabin display"):return
+				overload_checked=true
+			if trip==3 and g.lift_time>4.02 and not paused:
+				await press(KEY_ESCAPE)
+				var freeze:float=g.lift_time
+				var voice_left:float=g.narration_time
+				var eye:Transform3D=g.menu_eye.transform
+				await frames(33)
+				print("Cabin paused ", g.lift_time==freeze," ",g.audio.motor.stream_paused," ",g.menu_eye.transform==eye," ",g.narration_time==voice_left)
+				if not require(g.mode=="pause" and g.lift_time==freeze and g.audio.motor.stream_paused and g.menu_eye.transform==eye and g.narration_time==voice_left,"freeze audio/camera/timers"):return
+				await press(KEY_ESCAPE)
+				if not require(g.mode=="lift" and not g.audio.motor.stream_paused,"resume car"):return
+				paused=true
+			await frames(1)
+		if not require(observed==[4,3,2,1,4] and g.lift.actual==4 and g.lift.returns==trip-1,"ordered indicators "+str(observed)):return
+		if trip==3 and not require(overload_checked and paused,"sampled warning during return"):return
+		if trip==3:
+			g.audio.stop_all()
+			var drain_start:=Time.get_ticks_msec()
+			while Time.get_ticks_msec()-drain_start<240:await get_tree().process_frame
+		await frames(20)
+		if not require(g.loops==trip and g.mode=="play" and g.stage==12 and not g.world.fingers.visible and not g.enemy.visible and h.is_on_floor() and h.position.y>12.6 and g.usable("stop"),"safe lift exit "+str(trip)):return
+		if trip==2:
+			if not require(g.spoken_id=="lift","first return reaction"):return
+			g.command("checkpoint")
+			await frames(20)
+			if not require(g.usable("stop") and g.lift.returns==1,"return remembered"):return
+	if test_name=="tai-lift":
+		print("D104 CABIN PASS ",steps)
+		g.shutdown()
+		return

@@ -8,6 +8,7 @@ var display: Label3D
 var warning: Label3D
 var ceiling:=OmniLight3D.new()
 var look:=Vector2.ZERO
+var button_one:Label3D
 var normal_mask:=0
 
 func install(level) -> void:
@@ -41,7 +42,8 @@ func install(level) -> void:
 	for i in 4:
 		var y:=1.611-i*.143
 		level.box(self,Vector3(1.096,y,1.005),Vector3(.028,.092,.092),"rubber")
-		level.paint.sign(self,[str(4-i),1.079,y,1.005,.057,"ffd594",-PI/2,0,"bold",true])
+		var button=level.paint.sign(self,[str(4-i),1.079,y,1.005,.057,"ffd594",-PI/2,0,"bold",true])
+		if i==3:button_one=button
 	for child in find_children("*","GeometryInstance3D",true,false):child.layers=CAR
 	add_child(ceiling)
 	ceiling.position=Vector3(.22,2.354,-.14)
@@ -51,6 +53,7 @@ func install(level) -> void:
 	ceiling.light_cull_mask=CAR
 
 func board(eye: Camera3D,start: int) -> void:
+	button_one.modulate=Color("fff6b4") if start else Color("ffd594")
 	normal_mask=eye.cull_mask
 	look=Vector2.ZERO
 	position=Vector3(19.041,start*4.25,-1.19)

@@ -218,6 +218,13 @@ func message_card():
 	choice("start","Bắt đầu",872,573,279,true)
 
 func paused():
+	if game.lift.paused:
+		tag("A1   /   THANG MÁY",120,139,RED)
+		txt("Tạm dừng",111,256,83,WHITE,BOOK)
+		choice("resume","Chơi tiếp",123,423)
+		choice("checkpoint","Về cửa thang máy",123,489)
+		choice("title","Về màn hình chính",123,555)
+		return
 	tag(game.location_title(),120,139,RED)
 	txt("Tạm dừng",111,256,83,WHITE,BOOK)
 	paragraph(game.goal_text(),123,326,953,24,FOG)
@@ -354,6 +361,7 @@ func timetable():
 		txt(rows[i][0],424,y,23,INK,FONT)
 		right(rows[i][1],1170,y,24,STAMP if i in [1,3] else INK,BOLD)
 		line(422,y+16,1174,y+16,Color(DUST,.49))
+	txt("Thi được 9,9 thôi nghen. Dư 0,1 để còn hên.",424,674,21,STAMP,BOOK)
 	close_note("Đóng lại",820)
 
 func cracked_phone():
@@ -428,6 +436,18 @@ func draw_note():
 	elif game.note_key=="broken":
 		cracked_phone()
 		close_note("Cất vào túi" if game.note_return=="play" else "Khép lại",835)
+	elif game.note_key=="papers":
+		rect(308,141,984,574,PAPER)
+		tag("A5-401    •    CA TỐI",381,226,DUST)
+		txt("Phiếu bàn giao bài thi",379,326,53,INK,BOOK)
+		line(381,355,1210,355,DUST,2.)
+		txt("Machine Learning    /    Giữa kỳ",382,424,27,INK)
+		txt("Số bài thực nhận",382,498,27,INK)
+		right("39",1201,499,44,STAMP,BOLD)
+		line(381,542,1210,542,DUST,1.)
+		txt("Lớp trực nhật nhớ kê lại ghế, trả máy chiếu.",382,607,24,DUST,BOOK)
+		if game.memory.linked():txt("Một người có mặt mà không nộp bài.",382,665,24,STAMP,BOOK)
+		close_note("Gấp lại",818)
 	elif game.note_key=="register":
 		rect(287,146,1038,591,Color("15120f"))
 		rect(299,133,1001,588,PAPER)
@@ -435,13 +455,15 @@ func draw_note():
 		tag("MACHINE LEARNING    A5-401",384,226,DUST)
 		txt("Sổ điểm danh",377,334,64,INK,BOOK)
 		line(381,371,1211,371,DUST,2.)
-		var rows=[["Sĩ số","41"],["Có mặt","40/41"],["Vắng","1"],["Bài kiểm tra giữa kỳ đã nộp","39/41"]]
+		var rows=[["Sĩ số","41"],["Có mặt","40/41"],["Vắng","1"]]
+		if game.memory.seen.has("papers"):rows.append(["Bài đã nộp  ·  Đối chiếu phiếu bàn giao","39/41"])
+		else:txt("Phiếu bàn giao kẹp trên xấp bài bên cạnh.",385,649,24,DUST,BOOK)
 		for i in rows.size():
 			var y=435+i*68
 			txt(rows[i][0],385,y,25,INK,FONT)
 			right(rows[i][1],1200,y,31,STAMP if i==3 else INK,BOLD)
 			line(382,y+17,1213,y+17,Color(DUST,.49))
-		if game.note_return=="play" and game.spoken_id=="count" and game.narration_time>0.:subtitle(game.narration,776)
+		if game.note_return=="play" and game.narration_time>0.:subtitle(game.narration,776)
 		close_note("Khép sổ",851)
 	else:
 		# Same incomplete handwriting that is physically on the desk in room 401.
@@ -517,6 +539,7 @@ func journal():
 	var docs=[]
 	if game.phone_seen or game.stage>=1:docs.append(["schedule","Lịch học tối 01/04"])
 	if game.stage>=5:docs.append(["register","Sổ điểm danh"])
+	if game.memory.seen.has("papers"):docs.append(["papers","Phiếu bàn giao · 39 bài"])
 	if game.stage>=6:docs.append(["plea","Nét chữ trên bàn"])
 	if game.memory.diagram_read:docs.append(["diagram","Sơ đồ dây tầng 4"])
 	if game.stage>=8:docs.append(["clock_note","Đồng hồ trên bảng"])
@@ -525,7 +548,7 @@ func journal():
 		tag("GHI CHÉP",106,505,TEAL)
 		for i in docs.size():
 			var row=docs[i]
-			var pitch:=43 if docs.size()>5 else 48
+			var pitch:=37 if docs.size()>6 else (43 if docs.size()>5 else 48)
 			var yy=552+pitch*i
 			var active=zone(row[0],100,yy-30,592,pitch-2)
 			if active:
@@ -638,10 +661,10 @@ func wiring_note():
 	line(345,311,1248,311,Color(DUST,.54),2)
 	draw_routes(358,364,1.76,INK)
 	line(345,592,1248,592,Color(DUST,.54),2)
-	paragraph("Mã thiết bị ghi trên phiếu bảo trì, bên trong tủ điện.",348,651,879,24,DUST,BOOK)
+	paragraph("Ghi chú trực nhật   /   Trần dột xuống Q4. Đã kê thau hứng nước.",348,651,879,24,DUST,BOOK)
 	close_note("Khép lại",829)
 
-# The same crossed wires appear on the corridor plan and the copy in the cabinet.
+# The same crossed wires appear on the corridor plan and its journal copy.
 func draw_routes(x: float,y: float,k: float,c: Color):
 	for i in 2:
 		var cy:=y+(18+66*i)*k
@@ -673,7 +696,7 @@ func switchboard():
 	line(151,535,631,535,DUST,1.4)
 	txt("Q4     Quạt trần",154,582,20,INK,BOLD)
 	txt("Đ4     Đèn hành lang",154,622,20,INK,BOLD)
-	paragraph("Quạt và ổ cắm bị ngấm nước. Không đóng hai mạch này.",154,675,466,19,STAMP,BOLD,1.3)
+	paragraph("Ổ cắm cuối dãy bị ướt. Xem thêm ghi chú trực nhật ngoài hành lang.",154,675,466,19,STAMP,BOLD,1.3)
 	panel(Rect2(721,231,769,330),Color("172220"),10,Color(FOG,.26),1)
 	for i in 4:
 		var x:=824+i*187
@@ -689,7 +712,7 @@ func switchboard():
 		center("BẬT" if live else "TẮT",x,514,17,TEAL if live else FOG,BOLD)
 	if game.memory.diagram_read:
 		tag("SƠ ĐỒ ĐÃ GHI LẠI",736,614,TEAL)
-		draw_routes(741,638,.98,WHITE)
+		paragraph("Đã chép sơ đồ và ghi chú trực nhật vào sổ tay. Đóng tủ rồi nhấn Tab để xem lại.",736,655,472,20,FOG)
 		var active:=zone("power",1252,634,233,89)
 		panel(Rect2(1252,634,233,89),GOLD if active else Color("bb493b"),6)
 		center("Cấp điện",1368,688,22,INK if active else WHITE,BOLD)
@@ -764,26 +787,21 @@ func subtitle(text: String,y:=727,col:=WHITE,replay_time: float=-1.):
 	# Let the player hear the breath before revealing the next phrase.
 	if replay_time>=0.:
 		text=plea_caption(replay_time)
-	elif game.spoken_id in ["plea","window","clock","broken","rest","missed","answer","reply"]:
-		var elapsed: float=game.audio.streams["vo_"+game.spoken_id].get_length()+.26-game.narration_time
+	elif game.spoken_id in ["plea","window","clock","broken","rest","answer"]:
+		var elapsed: float=game.dialogue.duration-game.narration_time
 		match game.spoken_id:
 			"plea":
 				text=plea_caption(elapsed)
 			"answer":
-				if elapsed<.5:return
-				if elapsed<1.34:text="Ai…"
-			"reply":
-				if elapsed<1.32:text=text.get_slice("…",0)+"…"
+				if elapsed<.26:text="Ai…"
 			"window":
-				if elapsed<.39:return
-			"missed":
-				if elapsed<2.17:text=text.get_slice("?",0)+"?"
+				if elapsed<1.85:return
 			"clock":
-				if elapsed<1.33:text=text.get_slice("?",0)+"?"
+				if elapsed<2.02:text=text.get_slice("?",0)+"?"
 			"broken":
-				if elapsed<1.82:text=text.get_slice("…",0)+"…"
-			"rest":
 				if elapsed<1.54:text=text.get_slice("…",0)+"…"
+			"rest":
+				if elapsed<2.06:text=text.get_slice("…",0)+"…"
 	if text.is_empty():return
 	var face: Font=BOOK if whisper else FONT
 	var size_px := 26 if whisper else 23
@@ -821,7 +839,7 @@ func hud():
 		return
 	var automatic: bool=game.settings.assist and game.stalled>28. and fmod(game.stalled-28.,42.)<6.5 and not chase
 	var walking: bool=game.stage in [2,3,8] and game.settings.assist
-	var guided: bool=game.settings.assist and (game.objective_time>0. or chase or walking)
+	var guided: bool=game.settings.assist and (walking or (game.stage<4 and game.objective_time>0.) or (chase and game.progress_clock>3.5))
 	if game.stage<15 and (hint or automatic or game.objective_time>0. or chase) and game.resting<=0. and game.strike<=0.:
 		rect(56,57,3,56,RED if chase else GOLD)
 		txt(game.location_title(),79,72,14,FOG,wide)
@@ -868,7 +886,13 @@ func _draw():
 		"play": hud()
 		"wake":
 			if game.narration_time>0.:subtitle(game.narration)
-	if game.mode=="lift" and game.narration_time>0.:subtitle(game.narration)
+	if game.mode=="catch" and game.narration_time>0.:subtitle(game.narration)
+	if game.mode=="lift":
+		if game.lift.phase==game.lift.Phase.SELECT:
+			panel(Rect2(589,785,422,59),NIGHT,8)
+			keycap("1",615,823,43,GOLD)
+			txt("Tầng trệt    ·    Bấm nút",682,823,22,WHITE)
+		if game.narration_time>0.:subtitle(game.narration)
 	if game.toast_time>0. and game.mode!="boot":
 		var wd=BOLD.get_string_size(game.toast,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x+52
 		var sy=55 if game.mode!="play" else 222

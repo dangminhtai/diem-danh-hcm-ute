@@ -18,13 +18,13 @@ const STARTS = [
 	["Cầu thang A5",[6218,3,-264,1911,-71]],
 	["Sổ điểm danh",[3480,1279,-846,194,-500]],
 	["Bút bi dính máu",[2999,1279,-1251,-823,-462]],
-	["Tủ điện",[2999,1279,-1251,-823,-462]],
+	["Chiếc áo khoác",[2999,1279,-1251,-823,-462]],
 	["Đồng hồ đứng kim",[2328,1279,-731,1520,-56]],
 	["Xuống tầng trệt",[2512,1279,-960,322,376]],
 	["Điện thoại vỡ",[5773,222,-1375,553,-748]],
 	["Cửa cuốn",[2499,3,-208,754,-160]],
 	["Thang máy",[5807,1,-156,-1635,-82]],
-	["Ghế nghỉ tầng bốn",[2244,1288,-120,180,-51]],
+	["Trở lại tầng bốn",[2244,1288,-120,180,-51]],
 	["Cuộc truy đuổi",[2336,1279,-664,-1571,-71]],
 	["Búa thoát hiểm",[3812,1279,-656,-1221,-59]],
 	["Sau lớp kính",[5039,1279,-1668,11,11]],
@@ -41,14 +41,15 @@ func scene_start(step: int) -> Dictionary:
 	for item in [["torch",1],["coat",1],["pen",6],["broken",9],["hammer",14]]:
 		if step>=item[1]:bag[item[0]]=true
 	var mem:=StoryMemory.new()
-	mem.answers=1 if step==5 else (2 if step>5 else 0)
+	mem.answers=2 if step>=5 else 0
+	mem.recover(step)
 	mem.panel_read=step>=7
 	mem.diagram_read=step>=7
-	if step>=5:mem.seen["count"]=true
+	if step>=5:mem.seen["scrape"]=true
 	if step>=6:mem.seen["answer"]=true
 	if step>=10:mem.seen["heel"]=true
 	return {"schema":1,"stage":step,"items":bag,"at":STARTS[step][1].duplicate(),
-		"loops":1 if step>=12 else 0,"memory":mem.snapshot(step==0,step>0)}
+		"loops":2 if step>12 else (1 if step==12 else 0),"memory":mem.snapshot(step==0,step>0)}
 
 func record(data: Dictionary) -> bool:
 	if not valid(data):return false

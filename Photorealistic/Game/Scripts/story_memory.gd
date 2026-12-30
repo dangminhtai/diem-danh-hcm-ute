@@ -7,6 +7,17 @@ var answers:=0
 var panel_read:=false
 var diagram_read:=false
 
+# Keep deductions derived from evidence. Do not persist a second quest state.
+func linked() -> bool:
+	return answers>=2 and seen.has("papers")
+
+func recover(step:int) -> void:
+	if step>5 or answers==2:seen["papers"]=true
+	if step>5:answers=2
+	if step>6 or panel_read:
+		seen["search"]=true
+		seen["crossing"]=true
+
 func snapshot(alarm: bool, phone: bool) -> Dictionary:
 	return {"alarm":alarm,"phone":phone,"seen":seen.keys(),"answers":answers,
 		"panel":panel_read,"diagram":diagram_read}
@@ -33,10 +44,10 @@ func restore(c: Dictionary,p: Vector3) -> void:
 		for key in OUTDOOR:
 			if p.z>OUTDOOR[key]:seen[key]=true
 	elif c.stage==3:
-		if p.x<57.5 or p.y>.6:seen.atrium_bell=true
-		if p.y>5.8:seen.stair_echo=true
-		if p.y>10.4:seen.stair_top_glimpse=true
-	elif c.stage==8 and p.y<5.:seen.phone=true
+		if p.x<57.5 or p.y>.6:seen["atrium_bell"]=true
+		if p.y>5.8:seen["stair_echo"]=true
+		if p.y>10.4:seen["stair_top_glimpse"]=true
+	elif c.stage==8 and p.y<5.:seen["phone"]=true
 	answers=2 if c.stage>5 else 0
 	panel_read=c.stage>=7
 	diagram_read=c.stage>=7

@@ -8,9 +8,9 @@ var watching := 0.
 var inspect_time := 0.
 var phone_wait := -1.
 var phone_queue := []
-var seat_wait := -1.
+var since_event:=20.
+var sight_time:=0.
 var guard_wait := -1.
-var behind_wait := -1.
 var ring_from := Vector3.ZERO
 var second_ring := -1.
 var echoing := false
@@ -50,7 +50,7 @@ func mute_world(g,dt: float) -> void:
 
 func courtyard(g) -> void:
 	var p: Vector3=g.player.position
-	if p.z< -259. or p.z> -248.4 or absf(p.x-13.2)>7. or g.memory.seen.has("courtyard"):return
+	if since_event<6. or p.z< -259. or p.z> -248.4 or absf(p.x-13.2)>7. or g.memory.seen.has("courtyard"):return
 	var camera: Camera3D=g.player.camera
 	var head := COURT+Vector3.UP*1.51
 	if g.enemy.visible or not camera.is_position_in_frustum(head) or not g.world.clear_between(camera.global_position,head):return
@@ -116,11 +116,6 @@ func road(g,dt: float,p: Vector3) -> void:
 			ring_from=Vector3(p.x-5.8,1.58,p.z+1.86)
 			g.audio.located("vibration",ring_from,-1.5,1.,23.)
 			second_ring=5.65
-			behind_wait=1.21
-	if behind_wait>0.:
-		behind_wait-=dt
-		if behind_wait<=0. and g.narration_time<=0.:
-			g.say("reminder")
 	if second_ring>0.:
 		second_ring-=dt
 		if idle>.68 and second_ring<3.65 and g.once("second_vibration"):
@@ -147,8 +142,7 @@ func road(g,dt: float,p: Vector3) -> void:
 			g.audio.located("heel",p-behind*2.38,-3.,.9,14.)
 			if g.narration_time<=0.:g.say("who")
 			quiet=.65
-		elif after_turn<=0. and g.narration_time<=0.:
-			g.say("footsteps",camera.global_position+behind*2.4)
+		elif after_turn<=0.:quiet=.42
 		if after_turn<=0.:echoing=false
 
 func enter_class(g) -> void:
@@ -156,8 +150,7 @@ func enter_class(g) -> void:
 		lecture.stop()
 		lecture.queue_free()
 		lecture=null
-	g.audio.end_speech()
-	g.narration_time=0.
+	if g.spoken_id=="teacher":g.dialogue.cancel(g)
 	quiet=1.58
 
 func classroom(g,dt: float,p: Vector3) -> void:
@@ -174,13 +167,27 @@ func classroom(g,dt: float,p: Vector3) -> void:
 		scrape_time+=dt
 		g.world.move_seat(smoothstep(.0,.77,scrape_time))
 		if scrape_time>=.8:scrape_time=-1.
-	if plea_wait>0.:
-		plea_wait-=dt
-		if plea_wait<=0. and g.stage==6 and g.in_class():
-			g.audio.located("pen_drop",Vector3(34.51,TOP+.05,-10.3),-4.,1.,16.)
-			g.shadow_wait=3.8
-			if g.narration_time<=0. and g.story_once("answer"):g.say("answer")
-	if g.stage==6 and g.in_class() and p.x>27. and g.narration_time<=0. and plea_wait<=0. and g.shadow_wait<=0. and not g.enemy.visible:
+	if g.stage==6 and g.in_class() and g.narration_time<=0. and g.dialogue.queue.is_empty():
+		if plea_wait>0.:
+			plea_wait-=dt
+			if plea_wait<=0.:
+				g.audio.located("pen_drop",g.world.interact.search.p,-4.,1.,16.)
+				if g.story_once("answer"):g.say("answer")
+		elif g.memory.seen.has("search") and not g.memory.seen.has("crossing"):
+			# Only consume the apparition on a clear view of the aisle above the coat.
+			var cam:Camera3D=g.player.camera
+			var at:Vector3=g.world.interact.search.p
+			var point:=at+Vector3.UP*.43
+			if eye.distance_to(point)<5. and cam.is_position_in_frustum(point) and (-cam.global_basis.z).dot(eye.direction_to(point))>.74 and g.world.clear_between(eye,point):
+				g.story_once("crossing")
+				g.glimpse_figure(Vector3(at.x,TOP+.05,at.z),p,Vector3(2.93,0,0),.94)
+				g.audio.located("whisper",point,-8.,.761,12.)
+				g.marker_timer=0.
+				g.objective_time=6.
+				g.save_memory()
+				quiet=.74
+				since_event=0.
+	if g.stage==6 and g.in_class() and p.x>27. and g.narration_time<=0. and g.memory.seen.has("crossing") and not g.enemy.visible:
 		var chair: Vector3=g.world.chair.position
 		if not g.player.camera.is_position_in_frustum(chair+Vector3.UP*.75) and g.story_once("empty_seat"):
 			g.world.chair.rotate_y(-1.31)
@@ -193,12 +200,9 @@ func classroom(g,dt: float,p: Vector3) -> void:
 				g.story_once("class_return")
 				shadow_time=0.
 				g.world.examinees.show()
-				seat_wait=.58
+				react_to_sight(g)
 				quiet=1.18
 				g.audio.located("page",focus,-10.,.71,18.)
-	if seat_wait>0. and g.stage==7 and g.narration_time<=0.:
-		seat_wait-=dt
-		if seat_wait<=0.:g.say("seat",g.world.seat.global_position+Vector3.UP*.9)
 	if shadow_time>=0.:
 		shadow_time+=dt
 		if g.stage!=7 or g.in_class() or shadow_time>1.51:
@@ -259,7 +263,21 @@ func inspect_heel(g,dt: float) -> void:
 	focus.look_at(centre)
 	focus.fov=43. if g.settings.reduced else lerpf(48.,41.,smoothstep(0.,1.83,2.72-inspect_time))
 
+func react_to_sight(g) -> void:
+	if g.memory.seen.has("first_fright"):return
+	g.say("gasp")
+	since_event=0.
+
 func walk(g,dt: float) -> void:
+	since_event+=dt
+	if not g.memory.seen.has("first_fright") and g.enemy.visible and g.stage in [2,3,6]:
+		var cam:Camera3D=g.player.camera
+		var point:Vector3=g.enemy.global_position+Vector3.UP*1.45
+		var looking:=(-cam.global_basis.z).dot(cam.global_position.direction_to(point))>.78
+		var clear:bool=looking and cam.is_position_in_frustum(point) and g.world.clear_between(cam.global_position,point)
+		sight_time=sight_time+dt if clear else 0.
+		if sight_time>.075:react_to_sight(g)
+	else:sight_time=0.
 	if g.stage<=2 and not phone_queue.is_empty():phone_dialogue(g,false)
 	if inspect_time>0.:
 		if g.stage==9:inspect_heel(g,dt)
@@ -300,16 +318,16 @@ func walk(g,dt: float) -> void:
 			if g.spoken_id=="guard" and g.narration_time<=0.:
 				guard_wait+=dt
 				if guard_wait>=0. and g.story_once("guard_answer"):
-					g.say("guard_answer",Vector3(22.9,1.38,-4.31))
+					g.audio.located("vibration",Vector3(22.9,1.38,-4.31),-5.,.86,12.)
 		13,14:
 			g.world.dark_edge=maxf(g.world.dark_edge,g.enemy.position.x+1.45)
 		15:
 			g.world.dark_edge=-1.
 
 func bench(g,elapsed: float) -> void:
-	if elapsed>4.45 and g.narration_time<=0. and g.once("whispered_reply"):
+	if elapsed>5.36 and g.narration_time<=0. and g.once("whispered_reply"):
 		g.say("reply",Vector3(23.94,TOP+1.146,-6.018))
-	if elapsed>5.87 and g.once("bench_first"):
+	if elapsed>6.38 and g.once("bench_first"):
 		g.enemy.apparate(Vector3(18.13,TOP+.014,-6.635),g.player.position,3.5)
 		g.world.dark_edge=19.
 		g.audio.located("breaker",Vector3(18.7,TOP+2.3,-6.33),-9.,.73,13.)
@@ -330,23 +348,23 @@ func bench(g,elapsed: float) -> void:
 func lift(g,dt: float,opening: float) -> float:
 	var t: float=g.lift_time
 	if lift_time==0.:
-		variant=0 if g.loops==0 else 1+posmod(g.loops-1,4)
+		variant=g.lift.anomaly
 	if variant==0 and lift_time<1.69 and t>=1.69:
 		g.say("hold_door",Vector3(21.97,1.57,-1.2))
-	elif variant==1 and lift_time<3.85 and t>=3.85 and g.story_once("inside"):
+	elif variant==2 and lift_time<3.85 and t>=3.85 and g.story_once("inside"):
 		g.say("inside",Vector3(18.65,g.menu_eye.position.y,-1.08))
-	if variant==1 and lift_time<3.19 and t>=3.19:
+	if variant==2 and lift_time<3.19 and t>=3.19:
 		g.audio.play("overload",-14.,1.,true)
-	elif variant==2 and lift_time<2.14 and t>=2.14:
+	elif variant==3 and lift_time<2.14 and t>=2.14:
 		g.audio.located("murmur",Vector3(18.49,TOP+1.56,-1.26),-5.,.81,9.)
-	elif variant==3:
+	elif variant==4:
 		if lift_time<.27 and t>=.27:
 			g.enemy.apparate(Vector3(18.216,TOP+.02,-1.962),Vector3(17.62,TOP,-2.71),2.39)
 		if t>=.27 and t<2.73:
 			g.enemy.animate(dt)
 			g.enemy.head.rotation.y+=smoothstep(.91,1.68,t)*1.3
 		if t>=2.73:g.enemy.hide()
-	elif variant==4:
+	elif variant==5:
 		if lift_time<1.865 and t>=1.865:
 			g.audio.play("knock",-6.,.6,true)
 		if t>1.73 and t<2.92:

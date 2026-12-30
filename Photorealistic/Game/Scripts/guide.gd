@@ -169,8 +169,11 @@ func aim(game) -> Vector3:
 			if p.y<TOP-.26 or p.z< -8. and p.x>53.:return staircase(p,true)
 			return floor_path(p,Vector3(34.67,TOP+1.22,-9.193))
 		4:return floor_path(p,Vector3(25.38,TOP+1.09,-13.19)) if p.z> -11.91 or p.x>26.3 else goal
-		5:return floor_path(p,Vector3(31.314,TOP+1.06,-12.282)) if p.distance_to(goal)>2.33 else goal
+		5:
+			if key in ["papers","register"]:return floor_path(p,Vector3(25.38,TOP+1.09,-13.34)) if p.distance_to(goal)>2.35 else goal
+			return floor_path(p,Vector3(31.314,TOP+1.06,-12.282)) if p.distance_to(goal)>2.33 else goal
 		6:
+			if key=="search":return floor_path(p,Vector3(28.92,TOP+1.04,-14.52)) if p.distance_to(goal)>2.58 else goal
 			if key=="diagram" and p.z> -8.05:return floor_path(p,Vector3(29.98,TOP+1.44,-6.73)) if absf(p.x-29.98)>1.9 else goal
 			if p.z< -8.05:return floor_path(p,Vector3(25.4,TOP+1.21,-6.68))
 			return floor_path(p,goal)
@@ -188,7 +191,9 @@ func aim(game) -> Vector3:
 			return floor_path(p,Vector3(23.31,1.092,-3.289)) if p.x>25.2 else goal
 		10:return floor_path(p,goal)
 		11:return floor_path(p,Vector3(21.162,1.154,-2.028)) if p.x>22.67 else goal
-		12:return floor_path(p,Vector3(21.746,TOP+1.13,-6.603)) if p.z> -6.18 else goal
+		12:
+			if key=="repeat":return goal
+			return floor_path(p,Vector3(21.746,TOP+1.13,-6.603)) if p.z> -6.18 else goal
 		13:return Vector3(39.98,TOP+1.27,-6.548) if p.x<37.5 else goal
 		14:
 			if p.z> -7.895:return Vector3(50.34,TOP+1.234,-8.11)

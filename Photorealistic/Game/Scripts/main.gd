@@ -1,6 +1,7 @@
 extends Node3D
 
 const Director = preload("res://Scripts/director.gd")
+var dialogue:=preload("res://Scripts/dialogue.gd").new()
 var director := Director.new()
 const StoryMemory = preload("res://Scripts/story_memory.gd")
 const REST_DURATION := 8.88
@@ -81,10 +82,9 @@ var simulation_active := false
 var pending_save := false
 var cabin:=preload("res://Scripts/lift_cabin.gd").new()
 var lift_time := 0.
+var lift:=preload("res://Scripts/lift_state.gd").new()
 var lift_floor := 0
 var last_lift := -1
-var shadow_wait := -1.
-var was_shadow := false
 var chase_path: Array[Vector3] = []
 var resting := 0.
 var rest_from := Vector3.ZERO
@@ -93,7 +93,6 @@ var rest_pitch := 0.
 var strike := 0.
 var marker_timer := 0.
 var next_mark := Vector3.ZERO
-var after_clock := 0.
 var held_hammer: Node3D
 var hit_glass := false
 var alarm_ring := 0.
@@ -279,9 +278,8 @@ func narrate(message: String,seconds: float=4.6) -> void:
 
 func set_mode(next: String,index: int=0) -> void:
 	mode = next
-	if next in ["title","catch","lift","death"]:
-		audio.end_speech()
-		narration_time=0.
+	if next in ["title","catch","death"]:
+		dialogue.cancel(self)
 	if next!="note":audio.recall.stop()
 	var live_page:=next=="note" and note_return=="play" and note_key in ["register","plea","wakeup","pen"]
 	audio.pause_speech(next not in ["play","wake","lift"] and not live_page)
@@ -332,7 +330,13 @@ func to_menu() -> void:
 	menu_camera(0.)
 
 func offstage() -> void:
+	if cabin.visible:
+		cabin.leave(menu_eye)
+		director.exit_lift(self)
+		audio.freeze_car(false)
+	lift.restore(0)
 	audio.reset_scene()
+	dialogue=preload("res://Scripts/dialogue.gd").new()
 	world.reset_apparitions()
 	director=Director.new()
 	spoken_id=""
@@ -352,10 +356,8 @@ func offstage() -> void:
 	enemy.scale=Vector3.ONE
 	chase_path.clear()
 	resting=0.
-	shadow_wait=-1.
-	was_shadow=false
+	# Crossing is restored from the evidence ledger.
 	early_ghost_dir=Vector3.ZERO
-	after_clock=0.
 	strike=0.
 	held_hammer.hide()
 	hit_glass=false
@@ -436,6 +438,7 @@ func start_from_save() -> void:
 	stage=c.stage
 	items=c.items.duplicate()
 	loops=c.loops
+	lift.restore(loops)
 	var a: Array=c.at
 	var p:=Vector3(a[0],a[1],a[2])/100.
 	player.reset_at(p,a[3]*.001,a[4]*.001)
@@ -443,6 +446,7 @@ func start_from_save() -> void:
 	player.visual(0.,0.,player.flashlight)
 	guide.reset(p)
 	memory.restore(c,p)
+	memory.recover(stage)
 	world.restore_traces(memory.seen)
 	last_outdoor=guide.street_stop
 	scare_flags.clear()
@@ -491,7 +495,7 @@ func caught() -> void:
 	player.torch.visible = false
 	player.spill.visible = false
 	player.strobe.visible = false
-	audio.play("scream",-6.7 if not settings.reduced else -12.6,.82,true)
+	audio.play("scream",-16. if not settings.reduced else -21.,.82,true)
 	enemy.hunting = false
 	enemy.visible = true
 	enemy.hurt = 0
@@ -510,9 +514,10 @@ func caught() -> void:
 	menu_eye.add_child(key)
 	stress = 1.
 	shock = .93
-	narration_time = 0.
+	say("run")
 
 func catching(dt: float) -> void:
+	dialogue.tick(self,dt)
 	catching_time+=dt
 	enemy.elapsed+=dt
 	enemy.animate(dt)
@@ -522,7 +527,7 @@ func catching(dt: float) -> void:
 	menu_eye.look_at(enemy.position+Vector3.UP*2.021)
 	menu_eye.rotation.z = -.072+swing*3.71
 	if catching_time>.68:fade = minf(1.,fade+dt*3.5)
-	if catching_time>1.36:
+	if catching_time>1.36 and narration_time<=0.:
 		if menu_eye.has_node("LastLight"):menu_eye.get_node("LastLight").queue_free()
 		fade = .87
 		shock = 0.
@@ -530,6 +535,11 @@ func catching(dt: float) -> void:
 		set_mode("death")
 
 func goal_text() -> String:
+	if stage==5 and not memory.linked():
+		return "Nãy ai vừa trả lời?" if memory.seen.has("papers") else "Cả lớp đi thi hết sao?"
+	if stage==6 and not memory.seen.has("crossing"):
+		return "Cái áo vừa động đậy…" if memory.seen.has("search") else "Còn ai trong lớp không?"
+	if stage==12 and loops<2:return "Thử xuống tầng trệt"
 	if stage==6:
 		if memory.diagram_read:return "Cấp điện cho hai mạch đèn"
 		if memory.panel_read:return "Tìm sơ đồ dây ngoài cửa 401"
@@ -548,6 +558,11 @@ func goal_text() -> String:
 	return Case.TASKS[stage]
 
 func goal_tip() -> String:
+	if stage==5 and not memory.linked():
+		return "Mở lại sổ ở bàn cô hoặc trong sổ tay khi còn ở lớp. Đối chiếu với xấp bài." if memory.seen.has("papers") else "Cạnh cuốn sổ còn một xấp bài kẹp dưới tờ bàn giao."
+	if stage==6 and not memory.seen.has("crossing"):
+		return "Soi lại chiếc áo trên ghế cạnh cửa sổ. Hình như phía sau có người."
+	if stage==12 and loops<2:return "Gọi lại thang máy. Vào cabin và nhấn phím 1."
 	if stage==6:
 		if memory.diagram_read:return "Đối chiếu ký hiệu trên phiếu với đường dây ở sơ đồ. Chỉ bật hai mạch đèn."
 		if memory.panel_read:return "Sơ đồ treo trên cột giữa hai cửa lớp 401, phía hành lang."
@@ -575,6 +590,9 @@ func location_title() -> String:
 	return "TẦNG %d KHU A"%clampi(roundi(p.y/4.25)+1,1,4)
 
 func target_key() -> String:
+	if stage==5 and not memory.linked():return "register" if memory.seen.has("papers") else "papers"
+	if stage==6 and not memory.seen.has("crossing"):return "search"
+	if stage==12 and loops<2:return "repeat"
 	if stage==6 and memory.panel_read and not memory.diagram_read:return "diagram"
 	if stage==0:
 		if alarm_on:return "alarm"
@@ -613,18 +631,20 @@ func marker() -> Array:
 
 func usable(key: String) -> bool:
 	if key=="class":return false
+	if key=="papers":return stage==5 and in_class() and reply_wait<=0. and reply_cooldown<=0. and not memory.seen.has("papers")
+	if key=="search":return stage==6 and in_class() and not memory.seen.has("search")
 	if key=="register":return stage in [4,5,6,7] and in_class() and reply_cooldown<=0. and reply_wait<=0.
 	if key in ["pen","clock"] and (reply_wait>0. or reply_cooldown>0.):return false
 	if key=="heel":return stage==9 and not memory.seen.has("heel") and absf(player.position.y-2.125)<.55 and player.position.z< -13.5
 	if key=="diagram":return stage==6 and player.position.z> -8.05
-	if key=="switch":return stage==6 and player.position.z> -8.05
+	if key=="switch":return stage==6 and memory.seen.has("crossing") and player.position.z> -8.05
 	if key=="locked_402":return stage in [4,5,6,7,8,12]
 	if key=="locked_tech":return stage in [3,9,10,11]
 	if key=="schedule":return stage in [0,1] and not alarm_on
 	if key=="alarm":return stage==0 and alarm_on
 	if key=="phone":return stage in [0,1] and not alarm_on
 	if stage==0:return not alarm_on and phone_seen and ((key=="coat" and not items.has("coat")) or (key=="bag" and not items.has("torch")))
-	if stage==12:return key in ["stop","repeat"]
+	if stage==12:return key=="repeat" or (key=="stop" and loops>=2)
 	return key==target_key()
 
 func find_target() -> String:
@@ -645,7 +665,7 @@ func find_target() -> String:
 		if key=="broken" and absf(player.position.y-2.125)>.705:continue
 		if key=="heel" and dot<.944:continue
 		if key=="stop" and player.position.z> -6.13:continue
-		var score:=dot-delta.length()*.18
+		var score:=dot-delta.length()*.18+(.16 if key==target_key() and dot>.87 else 0.)
 		if score>best:
 			best=score
 			chosen=key
@@ -667,11 +687,9 @@ func read(key: String,back: String="play") -> void:
 	elif key=="pen":
 		audio.play("pen_drop",-13.,.73)
 		say("ink")
+		input_delay=.32
 	elif key=="plea":
 		say("plea")
-	elif key=="register" and in_class() and memory.answers==0 and not memory.seen.has("count"):
-		audio.end_speech()
-		narration_time=0.
 
 func interact() -> void:
 	if mode!="play" or resting>0 or strike>0 or director.inspect_time>0.:return
@@ -709,6 +727,17 @@ func interact() -> void:
 			audio.play("sliding_door",-13.,1.51,true)
 			progress(2)
 			director.phone_queue.append("exit")
+		"papers":
+			story_once("papers")
+			save_memory()
+			marker_timer=0.
+			objective_time=6.
+			read("papers")
+		"search":
+			story_once("search")
+			save_memory()
+			notify("Dưới bàn trống trơn. Khoan…",2.)
+			director.plea_wait=maxf(.47,director.plea_wait)
 		"register":
 			if stage==4:progress(5)
 			read("register")
@@ -731,7 +760,6 @@ func interact() -> void:
 			director.inspect_time=2.65
 			director.inspect_clock(self,0.)
 			say("clock")
-			after_clock=narration_time+.19
 			audio.play("click",-10.,.53,true)
 		"broken":
 			items.broken=true
@@ -757,12 +785,12 @@ func interact() -> void:
 			rest_from=player.position
 			rest_yaw=player.rotation.y
 			rest_pitch=player.pitch
-			narration_time=0.
 			audio.play("breath",-16.,.94,true)
 		"hammer":
 			items.hammer=true
 			audio.play("key",-5.,.686,true)
 			progress(14)
+			audio.located("thunder",world.interact.window.p,-5.,.81,27.)
 		"window":
 			strike=.87
 			hit_glass=false
@@ -778,16 +806,16 @@ func power() -> void:
 		progress(7)
 		world.blackout=.61
 		audio.play("breaker",-5.,.707,true)
-		say("power")
-	elif toggles[1] or toggles[3]:
-		death_reason="Tủ điện"
-		audio.play("wrong",-6.,.569,true)
-		world.blackout=.93
-		shock=.73
-		set_mode("death")
+		audio.located("click",world.wall_clock.position,-14.,.84)
 	else:
-		audio.play("click",-8.,.87)
-		notify("Chưa đủ hai mạch đèn.",3.2)
+		var first:=story_once("trip")
+		toggles.fill(false)
+		set_mode("play")
+		audio.play("wrong",-9.,.69,true)
+		world.blackout=1.55
+		audio.located("heel",player.position+player.camera.global_basis.z*(4.6 if first else 1.4),-6. if first else -2.,.78,16.)
+		notify("Tối thui… Cầu dao tự ngắt rồi." if first else "Có tiếng giày ngay sau lưng.",2.8)
+		save_memory()
 
 func command(id: String) -> void:
 	match id:
@@ -810,7 +838,7 @@ func command(id: String) -> void:
 			set_mode(id)
 		"sound":
 			if mode=="settings":set_mode("sound")
-		"resume":set_mode("play")
+		"resume":resume_game()
 		"back":back_out()
 		"journal":
 			journal_return=mode
@@ -820,6 +848,7 @@ func command(id: String) -> void:
 			set_mode("atlas")
 		"read":back_out()
 		"power":power()
+		"papers":read(id,"journal")
 		"register","plea","pen","broken","schedule","diagram","clock_note":read(id,"journal")
 		"find_diagram":back_out()
 		"retry_chase":
@@ -849,9 +878,7 @@ func replay_from(step: int) -> void:
 	else:start_from_save()
 
 func say(id: String, origin: Variant=null) -> void:
-	spoken_id=id
-	var duration: float=audio.speak(id,origin)
-	narrate(Case.LINES[id],maxf(1.4,duration+.26))
+	dialogue.request(self,id,origin)
 
 func in_class() -> bool:
 	var p:=player.position
@@ -862,6 +889,7 @@ func close_register() -> void:
 	if note_return=="journal" and journal_return!="play":return
 	# Re-reading from the desk or the notebook counts. Away from 401 it is just a copy.
 	if reply_wait>0. or reply_cooldown>0.:return
+	if memory.answers==1 and not memory.seen.has("papers"):return
 	if memory.answers>=2:
 		if not memory.seen.has("scrape") and director.scrape_wait<=0.:
 			set_mode("play")
@@ -869,9 +897,6 @@ func close_register() -> void:
 		return
 	set_mode("play")
 	var remaining:=narration_time
-	if remaining==0.:
-		narration_time=0.
-		audio.end_speech()
 	reply_wait=remaining+(.83 if memory.answers==0 else 1.08)
 
 func answer_roll(dt: float) -> void:
@@ -886,13 +911,26 @@ func answer_roll(dt: float) -> void:
 	var source:=ear.direction_to(far_seat)*2.05+ear if close else far_seat
 	say("near" if close else "far",source)
 	memory.answers+=1
+	marker_timer=0.
+	objective_time=6.
+	if close:director.scrape_wait=2.1
 	reply_cooldown=maxf(1.36,narration_time-.2)
 	save_memory()
+
+func pocket_pen() -> void:
+	if items.has("pen"):return
+	items.pen=true
+	progress(6)
+	interface.selected_item="pen"
+	audio.play("page",-18.,.68)
+	read("plea")
 
 func back_out() -> void:
 	match mode:
 		"note":
-			if note_key=="pen" and note_return=="play":return
+			if note_key=="pen" and note_return=="play":
+				if input_delay<=0.:pocket_pen()
+				return
 			if note_key=="wakeup" and input_delay>0.:return
 			set_mode(note_return)
 			if note_key=="register":close_register()
@@ -906,10 +944,10 @@ func back_out() -> void:
 						objective_time=7.4
 						marker_timer=0.
 					"plea":
-						director.plea_wait=narration_time+.26
+						director.plea_wait=.26
 					"broken":say("broken")
 		"play":set_mode("pause")
-		"pause":set_mode("play")
+		"pause":resume_game()
 		"switch":
 			set_mode("play")
 			marker_timer=0.
@@ -928,14 +966,38 @@ func back_out() -> void:
 		"death":to_menu()
 
 func _notification(what: int) -> void:
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and qa_mode=="" and mode=="lift":pause_car()
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and qa_mode=="" and mode=="play" and is_inside_tree():
 		set_mode("pause")
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_inside_tree():
 		shutdown()
 
+func pause_car() -> void:
+	lift.paused=true
+	set_mode("pause")
+	audio.freeze_car(true)
+
+func resume_game() -> void:
+	if not lift.paused:
+		set_mode("play")
+		return
+	lift.paused=false
+	set_mode("lift")
+	audio.freeze_car(false)
+	menu_eye.current=true
+
 func _input(event: InputEvent) -> void:
 	if mode=="lift":
-		if event is InputEventMouseMotion and lift_time>1.9:
+		if event is InputEventKey and event.pressed and not event.echo:
+			var button:int=event.physical_keycode if event.physical_keycode else event.keycode
+			if button==KEY_ESCAPE:
+				pause_car()
+				return
+			if button in [KEY_1,KEY_KP_1,KEY_E,KEY_ENTER]:select_landing()
+			elif button in [KEY_2,KEY_3,KEY_4] and lift.phase==lift.Phase.SELECT:
+				notify("Chỉ còn nút 1 sáng.",1.)
+		if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:select_landing()
+		if event is InputEventMouseMotion and lift_time>=1.83:
 			cabin.aim(event.screen_relative,player.sense)
 		return
 	if mode in ["boot","catch","wake"] or strike>0.:return
@@ -1030,7 +1092,6 @@ func flash() -> void:
 		audio.play("flash",-8.9)
 		var hit: bool = enemy.stun(player.camera.global_position,-player.camera.global_basis.z)
 		if hit:
-			say("run")
 			audio.located("whisper",enemy.position+Vector3.UP*1.4,-7.,1.34,12.)
 		else:
 			enemy.mark_noise(player.position,17.1)
@@ -1041,7 +1102,14 @@ func once(key: String) -> bool:
 	scare_flags[key] = true
 	return true
 
+func select_landing() -> void:
+	if lift.select(1):
+		toast_time=0.
+		audio.play("click",-6.,1.03)
+		cabin.button_one.modulate=Color("94ffd9")
+
 func begin_lift() -> void:
+	lift.start(loops)
 	lift_floor=0 if stage==11 else 3
 	lift_time=0.
 	last_lift=-1
@@ -1060,16 +1128,16 @@ func begin_lift() -> void:
 	menu_eye.rotation=player.camera.global_rotation
 
 func ride_loop(dt: float) -> void:
-	lift_time+=dt
-	narration_time=maxf(0.,narration_time-dt)
+	lift_time=lift.advance(lift_time,dt)
+	dialogue.tick(self,dt)
 	var t:=lift_time
 	var travel:=smoothstep(2.69,5.42,t)
 	var y:=TOP*travel if lift_floor==0 else TOP
 	var motion:=0. if settings.reduced else 1.
-	var lean:=smoothstep(1.9,2.79,t)-smoothstep(5.55,6.68,t)
+	var lean:=smoothstep(1.32,2.79,t)-smoothstep(5.55,6.68,t)
 	var loc:=Vector3(19.041,y+1.759,-1.201)
 	var enter:=smoothstep(.59,1.931,t)
-	var turn:=smoothstep(1.492,2.659,t)
+	var turn:=smoothstep(1.08,1.82,t) if lift_floor!=0 else smoothstep(1.492,2.659,t)
 	var leave:=smoothstep(6.141,7.508,t)
 	menu_eye.position=player.camera.global_position.lerp(loc,enter)+Vector3.RIGHT*leave*3.416
 	var sway:=sin(travel*TAU)*(.046 if lift_floor==0 else -.046)
@@ -1081,30 +1149,31 @@ func ride_loop(dt: float) -> void:
 	var opening: float=smoothstep(.03,.751,t)-smoothstep(1.869,2.605,t)+smoothstep(5.542,6.172,t)
 	opening=director.lift(self,dt,opening)
 	world.move_lift(lift_floor if t<3. else 3,opening)
-	var floor_index:=clampi(int((t-2.55)/.73),0,3)
-	if floor_index!=last_lift and t>=2.55:
+	var floor_index:=lift.displayed
+	if floor_index!=last_lift and t>=2.55 and t<5.54:
 		last_lift=floor_index
 		audio.play("click",-13.,.682,true)
-		if floor_index==0:audio.wind_lift()
+		if last_lift==lift.actual:audio.wind_lift()
 	if loops==0 and t>4.357 and t<4.357+dt:
 		audio.play("three",-8.,.81,true)
 	if t>=5.472 and t<5.472+dt:
 		audio.motor.stop()
 		audio.play("bell",-9.,.741,true)
 		audio.play("sliding_door",-12.,1.147,true)
-	var number:=floor_index+1 if lift_floor==0 else (4 if t<2.55 or floor_index==3 else 3-floor_index)
-	cabin.ride(menu_eye,t,y,opening,number,director.variant==1 and t>3.1 and t<4.9,settings.reduced)
+	var number:=lift.displayed
+	cabin.ride(menu_eye,t,y,opening,number,lift.overload,settings.reduced)
 	world.tick(dt,menu_eye.position)
 	if t>=7.537:
 		world.move_lift(-1,0.)
 		cabin.leave(menu_eye)
 		director.exit_lift(self)
 		loops+=1
+		lift.restore(loops)
 		player.reset_at(Vector3(22.443,TOP+.091,-1.201),.18,-.051)
 		set_mode("play")
 		progress(12)
-		if loops==1:say("lift")
-		elif loops==2:say("again")
+		if loops==2:say("lift")
+		elif loops==3:say("again")
 
 func pursue(resume: bool) -> void:
 	var p:=player.position
@@ -1125,9 +1194,9 @@ func pursue(resume: bool) -> void:
 	death_reason="Hành lang A5"
 	stress=.731
 	audio.warning(start+Vector3.UP*1.331)
+	say("winded")
 	world.blackout=.314
 	blink=.23 if not settings.reduced else .0
-	narration_time=0.
 
 func chase(dt: float) -> void:
 	# Follow the actual path the player took around furniture and corners.
@@ -1160,32 +1229,14 @@ func chase(dt: float) -> void:
 			return
 	enemy.animate(dt)
 	stress=move_toward(stress,clampf(1.103-distance*.045,.448,1.),dt*1.748)
-	if p.y<TOP-1.38 and stage in [13,14]:
-		death_reason="Cầu thang A5"
-		enemy.position=p-player.camera.global_basis.z*1.11
-		caught()
 
 func shadows(dt: float) -> void:
-	if shadow_wait>0. and (stage!=6 or not in_class()):shadow_wait=-1.
-	if shadow_wait>0.:
-		shadow_wait-=dt
-		var to_door:=Vector3(34.65,TOP+1.561,-9.24)-player.camera.global_position
-		if (-player.camera.global_basis.z).dot(to_door.normalized())>.503 or shadow_wait<=.11:
-			shadow_wait=-1.
-			was_shadow=true
-			early_ghost_dir=Vector3(-4.637,0,0)
-			enemy.apparate(Vector3(35.47,TOP+.076,-9.449),player.position,.698)
-			audio.located("whisper",player.camera.global_position+player.camera.global_basis.x*1.53,-4.5,.761)
-			audio.play("slam",-11.,.66,true)
-			world.blackout=.213
-			player.shake=.012
-	if enemy.visible and (was_shadow or early_ghost_dir!=Vector3.ZERO):
+	if enemy.visible and early_ghost_dir!=Vector3.ZERO:
 		enemy.position+=early_ghost_dir*dt
 	enemy.tick(dt,player,0,0)
 	# Apply the glance after the rig has reset the head pose for this frame.
 	director.watch(self,dt)
 	if not enemy.visible:
-		was_shadow=false
 		early_ghost_dir=Vector3.ZERO
 	var target_stress := .17 if stage>=5 and stage<15 else (.09 if enemy.visible else .02)
 	stress=move_toward(stress,target_stress,dt*.42)
@@ -1201,13 +1252,14 @@ func story_once(key: String) -> bool:
 	return true
 
 func sighting(key: String,at: Vector3,drift: Vector3,span: float) -> bool:
-	if memory.seen.has(key) or enemy.visible:return false
+	if memory.seen.has(key) or enemy.visible or director.since_event<8. or stress>.35:return false
 	var point:=at+Vector3.UP*1.46
 	var camera:=player.camera
 	if not camera.is_position_in_frustum(point):return false
 	if not world.clear_between(camera.global_position,point):return false
 	story_once(key)
 	glimpse_figure(at,at+drift,drift,span)
+	director.since_event=0.
 	return true
 
 func cross_campus() -> void:
@@ -1227,7 +1279,7 @@ func cross_campus() -> void:
 	if p.z> -57. and p.z< -36.:
 		if sighting("light",Vector3(32.6,.05,-28.4),Vector3(3.46,0,.11),1.62):
 			audio.play("breaker",-11.,.604)
-			say("still")
+			director.quiet=.34
 	if p.x>17.6 and p.x<62.2 and p.z> -8.08 and p.z<5.75 and p.y<1.:
 		progress(3)
 		guide.reset(p)
@@ -1256,11 +1308,6 @@ func direct_events() -> void:
 				audio.located("slam",Vector3(61.76,1.54,-1.28),-4.,.511,74.)
 				director.class_wait=1.3
 		8:
-			if after_clock>0.:
-				after_clock-=get_physics_process_delta_time()
-				if after_clock<=0.:
-					say("ask")
-					audio.play("page",-13.,.574)
 			if p.y<5. and story_once("phone"):
 				audio.located("static",Vector3(56.909,2.23,-15.05),-12.1,.841)
 		12:
@@ -1349,7 +1396,7 @@ func _physics_process(dt: float) -> void:
 		next_mark=guide.aim(self)
 		marker_timer=.097
 	if stage<13:track_guidance(dt)
-	narration_time=maxf(0.,narration_time-dt)
+	dialogue.tick(self,dt)
 	hint_time=maxf(0.,hint_time-dt)
 	objective_time=maxf(0.,objective_time-dt)
 	save_clock=maxf(0.,save_clock-dt)
@@ -1375,7 +1422,7 @@ func wake_loop(dt: float) -> void:
 	menu_eye.look_at(l0.lerp(l1,sit).lerp(l2,down))
 	if t>.55 and once("wake_line"):
 		say("wake")
-	narration_time=maxf(0.,narration_time-dt)
+	dialogue.tick(self,dt)
 	world.tick(dt,menu_eye.position)
 	if t>=2.62:
 		fade=0.
@@ -1390,17 +1437,9 @@ func _process(dt: float) -> void:
 	toast_time = maxf(.0,toast_time-dt)
 	shock = move_toward(shock,.0,dt*1.8)
 	if mode=="note" and note_return=="play" and note_key in ["register","plea","wakeup","pen"]:
-		narration_time=maxf(0.,narration_time-dt)
-		if note_key=="pen" and interface.anim>=2.7:
-			items.pen=true
-			progress(6)
-			interface.selected_item="pen"
-			audio.play("page",-15.,.68)
-			read("plea")
+		dialogue.tick(self,dt)
+		if note_key=="pen" and interface.anim>=1.85:pocket_pen()
 		if note_key=="wakeup":director.phone_dialogue(self,true)
-		if note_key=="register" and in_class() and memory.answers==0 and interface.anim>.66 and story_once("count"):
-			say("count")
-			save_memory()
 	if mode in ["switch","note"]:director.reading(self,dt)
 	if mode=="wake":wake_loop(dt)
 	elif mode=="lift":ride_loop(dt)
@@ -1412,7 +1451,14 @@ func _process(dt: float) -> void:
 	if showing_menu:
 		menu_camera(dt)
 	elif mode=="catch":catching(dt)
-	if audio.rain:
+	if audio.rain and not lift.paused:
+		var zone:="hall"
+		if mode=="lift":zone="car"
+		elif stage<2:zone="dorm"
+		elif audio.is_outside:zone="yard"
+		elif in_class():zone="class"
+		elif player.position.x>53. and player.position.z< -8.:zone="stairs"
+		audio.set_space(zone)
 		audio.tick(dt,stress,false,mode!="play",player.camera.global_position,mode=="play")
 	interface.update_fx(dt)
 

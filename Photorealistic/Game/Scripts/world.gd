@@ -158,6 +158,9 @@ func prepare(preference: int, brightness: float, gentle: bool) -> void:
 		if i in [0,3]:
 			box_collider(static_world,[20.52,1.4+i*4.25,-1.19,.13,2.8,2.1,0])
 	place_after_hours()
+	# Physical meshes already exist in AfterHours. Aim at the upper edge of each desk.
+	interact.papers={"p":Vector3(25.195,TOP+.94,-15.164),"yaw":0.,"radius":2.55}
+	interact.search={"p":Vector3(28.84,TOP+.84,-16.185),"yaw":0.,"radius":2.72}
 	add_child(handset)
 	handset.install(self)
 	# Align each pool and strip with an existing housing (geometry.py atrium).
@@ -535,7 +538,7 @@ func decorate_story() -> void:
 	var x:=29.98
 	box(self,Vector3(x,TOP+1.54,-7.933),Vector3(.72,.55,.04),"file")
 	box(self,Vector3(x,TOP+1.54,-7.91),Vector3(.67,.49,.012),"oldpaper")
-	for row in [["SƠ ĐỒ DÂY",1.702,.064],["Q4          Đ4",1.568,.058],["A5    •    TẦNG 4",1.392,.036]]:
+	for row in [["SƠ ĐỒ DÂY",1.702,.064],["Q4          Đ4",1.568,.058],["Q4   •   DỘT",1.392,.041]]:
 		paint.sign(self,[row[0],x,TOP+row[1],-7.896,row[2],"ink",0,0,"bold",true])
 	interact["diagram"]={"p":Vector3(x,TOP+1.54,-7.882),"yaw":0.,"radius":2.38}
 
