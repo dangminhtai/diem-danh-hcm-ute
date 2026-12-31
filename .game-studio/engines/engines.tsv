@@ -1,0 +1,5 @@
+engine	code_root	test_root	asset_root	run	build	test	smoke
+Godot	Photorealistic/Game/Scripts	Photorealistic/Game/Scripts	Photorealistic/Game/Models	python -X utf8 Photorealistic/Tools/run.py play	python -X utf8 Photorealistic/Tools/run.py build	python -X utf8 Photorealistic/Tools/run.py test --headless --fixed-fps 60 --quit-after 80000 -- --qa=tai	python -X utf8 Photorealistic/Tools/run.py check
+Unity	Assets	Assets/Tests	Assets	-	-	-	-
+Unreal	Source	Source/<Module>/Private/Tests	Content	-	-	-	-
+Web	src	tests	assets	npm run dev	npm run build	npm test	npm run smoke

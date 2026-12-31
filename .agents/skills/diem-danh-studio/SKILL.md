@@ -5,7 +5,11 @@ description: "Dùng cho mọi công việc về game Điểm Danh HCM-UTE, từ 
 
 # Game Studios cho Điểm Danh
 
-Từ gốc repo, chạy `python .agents/skills/diem-danh-studio/scripts/read.py team-narrative` để đọc một quy trình. Thay tên cuối lệnh theo bảng dưới đây. Dùng `--list` để tìm thêm hoặc `--check` để kiểm tra gói. Có thể đọc trực tiếp từng tệp trong `references/game-studios.zip` bằng trình đọc ZIP.
+Đọc [hướng dẫn dự án](../../../.game-studio/CODEX.md). Tra bảng dưới, thêm tiền tố `gs-` vào tên quy trình để gọi trong Codex. Ví dụ, với kịch bản dùng `$gs-team-narrative` hoặc đọc `.agents/skills/gs-team-narrative/SKILL.md`. Đọc thêm đúng phần cần thiết trong [danh mục](../../../.game-studio/INDEX.md).
+
+Với `agent:tên`, dùng `.codex/agents/tên.toml` làm góc nhìn chuyên môn. Chỉ giao việc khi được yêu cầu. Với `rule:tên` và `genre:tên`, đọc `.game-studio/rules/tên.md` và `.game-studio/genres/chipsets/tên.md`.
+
+Khi cần đối chiếu bản gốc, chạy `python .agents/skills/diem-danh-studio/scripts/read.py team-narrative` từ gốc repo. Dùng `--list` để tra tên hoặc `--check` để kiểm tra ZIP. Dùng `python -X utf8 .game-studio/scripts/check-codex.py` với Python 3.11 trở lên để kiểm tra bản Codex.
 
 ## Chọn công việc
 

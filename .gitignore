@@ -1,4 +1,5 @@
 # Local editors, credentials and generated build intermediates
+/project.local.yaml
 .vscode/
 .idea/
 .vs/
