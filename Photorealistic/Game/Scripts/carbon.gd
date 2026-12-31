@@ -3,16 +3,11 @@ extends Node3D
 const SetPiece=preload("res://Scripts/carbon_set.gd")
 const TABLE=SetPiece.TABLE
 const LAST=SetPiece.LAST
-const SILL=SetPiece.SILL
-const GLASS=SetPiece.GLASS
-const PHONE=SetPiece.PHONE
-const BUNK=SetPiece.BUNK
 const PEN=TABLE+Vector3(-.26,.83,.09)
 const PAGE=LAST+Vector3.UP*.84
 const START=TABLE+Vector3(0,0,1.65)
 const DESK_START=LAST+Vector3(0,0,1.32)
 const DEFAULT_BEATS=[360,770]
-const VOICES={51:"alarm",60:"hold_door",70:"missed",71:"sorry",72:"inside",80:"room"}
 const SLOW=[1.64,1.21,.92]
 const GRACE=[2.45,1.66,1.17]
 const STILL=[2.48,3.05,3.47]
@@ -40,13 +35,8 @@ var strokes:=0.
 var rubbing:=0.
 var on_back:=false
 var pulse:=0.
-var answer:=-1.
-var under_bed:=-1.
-var next_call:=0.
 var heard_echo:=0
-var intrusion:=0.
-var knock_count:=0
-var finished:=false
+var relay:=preload("res://Scripts/relay.gd").new()
 
 func setup(ritual, checkpoint:int) -> void:
 	r=ritual
@@ -65,6 +55,9 @@ func setup(ritual, checkpoint:int) -> void:
 	g.audio.hush=.38
 	h.flashlight=false
 	intervals=g.profile.active().get("knocks",DEFAULT_BEATS).duplicate()
+	add_child(relay)
+	relay.setup(self,checkpoint)
+	if checkpoint>=15:return
 	if checkpoint<=12:
 		if checkpoint==12:r.place(START,0.,-.35)
 		else:r.face(PEN,.18)
@@ -80,22 +73,6 @@ func setup(ritual, checkpoint:int) -> void:
 			r.place(DESK_START,0.,-.51)
 			change("sheet")
 		return
-	scene.make_room()
-	scene.last_page.hide()
-	scene.near_lamp.light_energy=.16
-	scene.far_lamp.light_energy=.18
-	if checkpoint==15:
-		r.place(DESK_START,0.,.01)
-		change("door")
-	else:
-		r.place(SILL+Vector3(-.12,0,-2.01),.87,-.13)
-		scene.swing(0.)
-		if checkpoint==16:
-			change("phone")
-			r.face(PHONE)
-		else:
-			change("visitor")
-			r.face(GLASS)
 
 func change(next:String) -> void:
 	state=next
@@ -122,45 +99,27 @@ func once(n:int, time:float) -> bool:
 func line(part:int, n:=0) -> void:
 	r.say(17+part,n)
 
-func is_voiced(part:int, n:int) -> bool:
-	return VOICES.has(part*10+n)
-
-func line_duration(part:int, n:int, duration:float) -> float:
-	var id:int=part*10+n
-	if not VOICES.has(id):return maxf(2.53,duration)
-	var sound:String="vo_"+str(VOICES[id])
-	var at:Vector3={51:h.camera.global_position,60:GLASS+Vector3.BACK,70:PHONE,71:PHONE,72:BUNK,80:GLASS+Vector3.BACK*.36}[id]
-	var voice:AudioStreamPlayer3D=g.audio.located(sound,at,-1.1 if part!=7 else -2.1,1.,22.)
-	if id in [70,71]:
-		voice.attenuation_filter_cutoff_hz=3200
-		voice.attenuation_filter_db=-19.
-	return maxf(1.71,g.audio.streams[sound].get_length()+.48)
-
 func movable() -> bool:
-	return state not in ["reply","rub","call"]
+	return state not in ["reply","rub","patch","join"]
 
 func can_aim() -> bool:
-	return state not in ["rub","call"]
-
-func indoors() -> bool:
-	return state in ["phone","call","visitor","inside","ajar"] or (state=="enter" and h.position.z<SILL.z)
+	return state not in ["rub","patch","join"]
 
 func show_pin() -> bool:
-	if state in ["ajar","visitor","inside"]:return g.hint_time>0.
 	if state=="cross" and watcher>0.:return false
+	if state in ["bikes","gate"] and r.close_to(goal(),4.):return false
 	return true
 
 func goal() -> Vector3:
+	if relay.active:return relay.goal()
 	match state:
 		"desk","reply":return PEN
 		"cross","sheet","rub":return PAGE
-		"door","visitor","ajar":return GLASS
-		"enter":return SILL+Vector3(-.12,1.1,-2.25)
-		"phone","call":return PHONE
-		"inside":return BUNK
+
 	return h.position
 
 func objective() -> String:
+	if relay.active:return relay.objective()
 	match state:
 		"desk":return "Gõ ba tiếng lên bàn"
 		"reply":return "Nghe tiếng đáp"
@@ -169,40 +128,29 @@ func objective() -> String:
 			return "Đến bàn cuối sân"
 		"sheet":return "Xem tờ giấy than"
 		"rub":return "Đọc liên thứ hai"
-		"door":return "Tìm tiếng báo thức"
-		"enter":return "Bước vào D1-104"
-		"phone","call":return "Điện thoại trên bàn"
-		"visitor":return "Nghe phía ngoài cửa"
-		"inside":return "Tiếng gõ dưới giường"
-		"ajar":return "Tay nắm đang hạ xuống"
+
 	return "Liên thứ hai"
 
 func tip() -> String:
+	if relay.active:return relay.tip()
 	match state:
 		"desk","reply":return "Tới bàn có đèn vàng cạnh ghế đá. Nhấn E ba lần theo một nhịp bạn nhớ được."
 		"cross":return "Đi giữa hai hàng áo trắng. Khi nghe gót giày hoặc thấy cả lớp ngẩng lên, tắt đèn và thả phím di chuyển. Chờ họ cúi xuống."
 		"sheet","rub":return "Dùng thân bút miết qua nét hằn. Di chuột ngang hoặc nhấn E cho từng dòng."
-		"door":return "Đến gần cánh cửa dưới biển số phòng. Để ý chiếc áo sau ô kính."
-		"enter":return "Đi hẳn qua ngưỡng cửa. Chiếc bàn quen ở cuối phòng bên trái."
-		"phone","call":return "Nhìn xuống điện thoại còn nguyên dưới giường tầng, cạnh đồng hồ đỏ."
-		"visitor":return "Đứng sát cửa, nhắm vào ô kính rồi gõ đáp."
-		"inside":return "Rọi xuống gầm giường bên cạnh cửa, phía chiếc đồng hồ."
-		"ajar":return "Chốt vẫn cài. Mỗi lần mình gõ, người ngoài cửa lại gõ theo. Còn cái tay vừa thò ra thì sao?"
+
 	return ""
 
 func prompt() -> String:
+	if relay.active:return relay.prompt()
 	if not movable() or not r.close_to(goal(),2.08) or r.alignment(goal())<.56:return ""
 	match state:
 		"desk":return "Gõ bằng đuôi bút" if taps==0 else ("Gõ thêm hai tiếng" if taps==1 else "Gõ tiếng cuối")
 		"sheet":return "Lấy tờ giấy than"
-		"door":return "Vặn tay nắm"
-		"phone":return "Xem điện thoại" if t>.85 else ""
-		"visitor":return "Gõ lên kính" if finished else ""
-		"inside":return "Nhìn dưới gầm giường" if t>1.68 and r.remaining<=0. else ""
-		"ajar":return "Gõ thử lần nữa"
+
 	return ""
 
 func key(k:int) -> bool:
+	if relay.active and relay.key(k):return true
 	if state=="rub" and k in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D]:
 		if r.controls<=0.:use()
 		return true
@@ -210,6 +158,9 @@ func key(k:int) -> bool:
 	return false
 
 func use() -> void:
+	if relay.active:
+		relay.use()
+		return
 	if state=="rub":
 		if row<3:rub(1.)
 		elif not on_back:
@@ -218,22 +169,7 @@ func use() -> void:
 			g.audio.play("page",-7.,.84)
 			r.controls=1.35
 		else:
-			r.clear_line()
-			line(5)
-			scene.make_room()
-			scene.last_page.hide()
-			scene.seat_row(false)
-			scene.near_lamp.light_energy=.16
-			scene.far_lamp.light_energy=.18
-			g.audio.play("caster",-12.,.74,true)
-			change("door")
-			r.save(15)
-		return
-	if state=="call":
-		if t>6.2 and r.remaining<=0.:
-			scene.cell.show()
-			g.audio.play("key",-11.,.91)
-			change("visitor")
+			relay.begin(15,false)
 		return
 	if prompt().is_empty():
 		if movable():g.hint_time=4.5
@@ -246,31 +182,6 @@ func use() -> void:
 			g.audio.play("page",-9.,.81)
 			g.audio.hush=.67
 			r.controls=.53
-		"door":
-			g.audio.located("sliding_door",GLASS,-11.,1.17)
-			change("enter")
-		"phone":
-			r.clear_line()
-			scene.cell.hide()
-			g.audio.play("vibration",-10.,.96)
-			g.audio.hush=.85
-			change("call")
-		"visitor":
-			g.audio.located("carbon_glass",GLASS,-5.,.98)
-			r.clear_line()
-			change("inside")
-			answer=.52
-			under_bed=1.67
-			knock_count+=1
-		"inside":
-			if t<1.69:return
-			if r.remaining>0. and r.section==26:return
-			reveal()
-		"ajar":
-			if answer<0.:
-				g.audio.located("carbon_glass",GLASS,-6.,.93)
-				answer=.53
-				knock_count+=1
 
 func tap_pen() -> void:
 	if t-last_tap<.12:return
@@ -280,6 +191,7 @@ func tap_pen() -> void:
 	g.audio.located("carbon_tap",PEN,-5.,1.+.038*taps)
 	taps+=1
 	if taps==3:
+		relay.deploy()
 		r.clear_line()
 		change("reply")
 		last_tap=0.
@@ -306,17 +218,15 @@ func rub(amount:float) -> void:
 		r.controls=1.15
 
 func echo_time(i:int) -> float:
-	return (.95 if state=="reply" else 1.5)+(intervals[0]*.001 if i>0 else 0.)+(intervals[1]*.001 if i>1 else 0.)
+	return .95+(intervals[0]*.001 if i>0 else 0.)+(intervals[1]*.001 if i>1 else 0.)
 
 func echo_sequence() -> void:
 	for i in 3:
 		if once(10+i,echo_time(i)):
 			heard_echo+=1
 			pulse=1.
-			if state=="reply":
-				g.audio.located("carbon_tap",PAGE,1.75,1.+.038*i,48.)
-				g.audio.play("carbon_tap",-13.,.95+.038*i,true)
-			else:g.audio.located("carbon_glass",GLASS,-3.,.96+.022*i,18.)
+			g.audio.located("carbon_tap",PAGE,1.75,1.+.038*i,48.)
+			g.audio.play("carbon_tap",-13.,.95+.038*i,true)
 
 func desk_tick(dt:float) -> void:
 	var since:=t-last_tap
@@ -427,123 +337,25 @@ func crossing(dt:float) -> void:
 			return
 	scene.watch_class(gaze,h.position,dt)
 
-func room_tick(dt:float) -> void:
-	if not scene.room:return
-	scene.phone_pulse(t)
-	match state:
-		"door":
-			g.audio.hush=.35
-			if t>next_call:
-				next_call=t+1.72
-				g.audio.located("alarm_pulse",PHONE,-7.,1.,27.)
-			if once(1,.26):g.audio.located("breaker",GLASS,-10.,.9)
-		"enter":
-			scene.swing(smoothstep(.0,.86,t))
-			if once(2,.18):line(5,1)
-			if h.position.z<SILL.z-1.68 and absf(h.position.x-SILL.x)<3. and h.position.z>SILL.z-6.22:
-				change("phone")
-				r.clear_line()
-				line(6)
-				g.audio.hush=.64
-				next_call=1.79
-				r.save(16)
-		"phone":
-			# A restored checkpoint starts with the door closed. Keep the latch shut.
-			if scene.door.rotation.y>.001 and h.position.z>SILL.z-.42:
-				change("enter")
-				t=.87
-				return
-			if scene.door.rotation.y>.001 and h.position.z<SILL.z-.96:
-				scene.swing(maxf(0.,scene.door.rotation.y/1.57-dt*1.67))
-				if scene.door.rotation.y<=.001:
-					g.audio.located("slam",GLASS,-8.,.91)
-					h.shake=.016
-			if once(2,2.56) and scene.door.rotation.y<=.001:line(6,1)
-			if t>next_call:
-				next_call=t+3.44
-				g.audio.located("vibration",PHONE,-7.,.97)
-		"call":
-			scene.swing(0.)
-			if once(1,.52):line(7)
-			if once(2,2.3):line(7,1)
-			if once(3,4.66):
-				line(7,2)
-				g.audio.located("wet2",BUNK,-12.,.61)
-		"visitor":
-			g.audio.hush=.81
-			echo_sequence()
-			if once(4,echo_time(2)+.69):line(8)
-			if once(5,echo_time(2)+2.29):line(8,1)
-			if t>echo_time(2)+2.37:finished=true
-			scene.beyond(t,pulse,0.)
-		"inside","ajar":
-			if answer>=0.:
-				answer-=dt
-				if answer<0.:
-					pulse=1.
-					g.audio.located("carbon_glass",GLASS,-4.,.87)
-			if under_bed>=0.:
-				under_bed-=dt
-				if under_bed<0.:
-					g.audio.located("carbon_tap",BUNK,-3.,.57)
-					scene.bedside.light_energy=1.51
-					line(9)
-					g.objective_time=6.
-			if state=="inside":
-				if t>4.5 and r.remaining<=0. and r.close_to(BUNK,1.9) and r.alignment(BUNK)>.76:reveal()
-				if t>1.68 and once(21,1.68):g.audio.located("underfloor",BUNK,-9.,.88)
-			else:
-				intrusion=smoothstep(1.66,3.21,t)
-				if once(9,1.9):
-					g.audio.located("key",GLASS,-4.,.65)
-					g.audio.hush=.94
-				if once(10,3.28):
-					g.audio.located("carbon_tap",BUNK,-4.,.53)
-					g.audio.located("breath",GLASS,-11.,.92)
-				if once(11,4.79):
-					g.audio.hush=.38
-					g.objective_time=0.
-					g.stress=.26
-			scene.beyond(t,pulse,intrusion)
-			if state=="ajar" and intrusion>.7:
-				scene.crowd_at_glass(dt,h.camera.global_position,pulse)
-				if r.alignment(GLASS)>.66 and once(14,3.3):
-					g.audio.located("page",GLASS,-6.,.61)
-					g.audio.located("murmur",GLASS,-12.,.78)
-					pulse=1.
-					h.shake=.009
-					if g.settings.assist:g.hint_time=0.
-
-func reveal() -> void:
-	change("ajar")
-	line(9,1)
-	g.stress=.83
-	g.objective_time=0.
-	r.save(17)
-
 func tick(dt:float) -> void:
 	t+=dt
 	rubbing=maxf(0.,rubbing-dt)
 	pulse=move_toward(pulse,0.,dt*4.52)
-	if indoors():g.audio.is_outside=false
+	if relay.active:
+		relay.tick(dt)
+		return
 	if state in ["desk","reply"]:desk_tick(dt)
 	elif state=="cross":crossing(dt)
 	elif state=="sheet":scene.watch_class(.0,h.position,dt)
 	elif state=="rub":
 		if not on_back and row>=3 and r.remaining>0.:r.controls=.2
-	else:room_tick(dt)
-	var close_glass:bool=state in ["visitor","inside","ajar"] and r.close_to(GLASS,2.15) and r.alignment(GLASS)>.62
-	h.torch.light_energy*=.087 if close_glass else (.31 if indoors() else .73)
-	h.spill.light_energy*=.68 if indoors() else .78
+	h.torch.light_energy*=.73
+	h.spill.light_energy*=.78
 
 func draw(ui) -> void:
 	if state=="rub":
 		draw_paper(ui)
-	elif state=="call":
-		ui.rect(0,0,1600,900,Color("05090d89"))
-		var phone:Texture2D=g.world.handset.picture
-		if phone:ui.draw_texture_rect(phone,Rect2(549,-47,502,753),false)
-		if t>6.2 and r.remaining<=0.:ui.close_note("Đặt điện thoại xuống",840)
+	elif relay.active:relay.draw(ui)
 	elif state=="cross" and watcher>0. and r.remaining<=0. and (h.moving or h.flashlight):
 		var msg:="Tắt đèn" if h.flashlight else "Đứng yên"
 		var ink:Color=ui.GOLD if risk<.17 else ui.RED
@@ -575,7 +387,7 @@ func draw_paper(ui) -> void:
 		ui.txt("Biên nhận trả bài",-322,-123,48,ink,ui.BOOK)
 		ui.txt("Có mặt    40                         Đã thu    39",-316,-63,24,faded,ui.FONT)
 		var fields:=["Bài số","Nơi nhận","Ký nhận"]
-		var entries:=["40","Ký túc xá    D1-104","Tài"]
+		var entries:=["40","Bàn thu  A5-401","Tài"]
 		for i in 3:
 			var y:float=32.+i*86.
 			ui.line(-317,y+12,326,y+12,Color(faded,.41))
@@ -602,14 +414,17 @@ func draw_paper(ui) -> void:
 			ui.draw_arc(Vector2(235,157),57.,0.,TAU,66,Color("8735288a"),1.7,true)
 			ui.center("ĐÃ TRẢ",235,165,24,Color("873528c6"),ui.BOLD)
 	else:
-		ui.txt("14",-297,-126,49,Color("52262794"),ui.Type.HAND)
-		for i in 14:
-			var x:=float(i*29-187)
-			ui.line(x,-172,x-9.,-131,Color("692920bd"),2.1)
-		ui.txt("Em gọi đến cuộc thứ mười bốn",-294,-14,52,Color("72271e"),ui.Type.HAND)
-		ui.txt("thì anh bắt máy.",-292,60,52,Color("72271e"),ui.Type.HAND)
-		for i in 14:
-			ui.draw_circle(Vector2(131.+109.*sin(i*12.13),163.+41.*cos(i*6.91)),1.4+i%5,Color("71231372"))
+		ui.txt("F1     /     ĐỘI ÂM THANH",-300,-203,26,ink,ui.BOLD)
+		ui.txt("Phiếu mượn thiết bị",-304,-130,47,ink,ui.BOOK)
+		ui.txt("Giải bóng đá    •    N. ký nhận",-301,-77,24,faded,ui.FONT)
+		ui.line(-305,-49,308,-49,faded)
+		for i in 3:
+			var x:=197.-i*197.
+			var end:float=(1-relay.LINE[i])*197.
+			var y:=48.+i*34.
+			ui.center(["I","II","III"][i],x,16,29,ink,ui.BOLD)
+			ui.draw_polyline(PackedVector2Array([Vector2(x,26),Vector2(x,y),Vector2(end,y),Vector2(end,157)]),ink,2.6,true)
+		ui.txt("Vết hằn này ngược chiều…",-289,226,39,Color("671e19"),ui.Type.HAND)
 	ui.draw_set_transform(Vector2.ZERO,0.,Vector2.ONE)
 	if r.remaining<=0.:
 		if row<3:

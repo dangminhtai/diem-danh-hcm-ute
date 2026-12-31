@@ -47,6 +47,11 @@ const ITEMS = {
 		"Cái ốp này nhìn quen quá. Màn hình chỉ còn sáng một góc. 02:15."],
 	"hammer":["Búa thoát hiểm","Hộp đỏ ngoài lớp","TẦNG 4",
 		"Tay ướt quá, suýt tuột mất. Phải nắm sát đầu cán."],
+	"carbon":["Liên hai","Mặt sau in ngược","A5-401    /    F1","Chữ ký quen, nét hằn lạ. Rọi qua mặt sau để đọc đúng thứ tự ba dây."],
+	"rod":["Cán kích","Cuộn dây tại F1","DỤNG CỤ","Tra vào kích đang chèn dưới thùng. Đợi cần bật lên trước khi bơm tiếp."],
+	"radio":["Máy 01","R   Phát lại","ĐỘI ÂM THANH    /    F1","Ghi đúng ba tiếng mình gõ bên ghế đá. Mỗi lần phát, loa vừa đi qua sẽ gọi nó quay lại."],
+	"keys":["Chùm chìa","Đội âm thanh","SÂN BÓNG","Cả ba thùng xe đều mở được bằng chìa này. Xe nào gõ thừa một lần?"],
+	"ticket":["Nửa vé 014","Cổng F","NHÀ XE","Mực chưa khô. Nửa con dấu còn lại ở máy soát vé sát cổng F."],
 	"seal":["Lá bùa vàng","Bốn cột sân mái vòm","TRẬN PHÁP",
 		"Giấy vàng vẽ chu sa của thầy pháp. Dán lên đúng bốn cây cột có dấu son quanh sân mái vòm."]
 }

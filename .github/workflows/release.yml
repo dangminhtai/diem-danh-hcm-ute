@@ -50,10 +50,10 @@ jobs:
           $actual = "$($info.FileMajorPart).$($info.FileMinorPart).$($info.FileBuildPart).$($info.FilePrivatePart)"
           if ($actual -ne "$version.0") { throw "Unexpected Windows file version $actual" }
           $log = Join-Path $env:RUNNER_TEMP 'qa-d104.log'
-          & $exe --headless --audio-driver Dummy -- --qa=tai *>&1 | Tee-Object -FilePath $log
+          & $exe --headless --audio-driver Dummy --fixed-fps 60 -- --qa=tai *>&1 | Tee-Object -FilePath $log
           if ($LASTEXITCODE -ne 0) { throw "D1-104 route test failed with exit code $LASTEXITCODE" }
           if (!(Select-String -Path $log -Pattern 'D104 PASS' -Quiet)) { throw "D104 PASS marker missing in test log" }
-          & $exe --headless --audio-driver Dummy --fixed-fps 60 --quit-after 12000 -- --qa=tai-carbon *>&1 | Tee-Object -FilePath $log
+          & $exe --headless --audio-driver Dummy --fixed-fps 60 --quit-after 16000 -- --qa=tai-carbon *>&1 | Tee-Object -FilePath $log
           if ($LASTEXITCODE -ne 0 -or !(Select-String -Path $log -Pattern 'CARBON PASS' -Quiet)) { throw 'Liên thứ hai failed' }
       - name: Package Windows x64 release artifacts
         shell: pwsh
@@ -78,6 +78,7 @@ jobs:
           Copy-Item Photorealistic/Release/Choi-tu-cua-so.cmd (Join-Path $stage 'Choi-tu-cua-so.cmd')
           Copy-Item Photorealistic/Release/Choi-ngay.cmd (Join-Path $stage 'Choi-ngay.cmd')
           Copy-Item Photorealistic/Game/Story/chapter2.txt (Join-Path $stage 'chapter2.txt')
+          Copy-Item Photorealistic/Game/Story/chapter3.txt (Join-Path $stage 'chapter3.txt')
           Copy-Item Photorealistic/Game/Credits (Join-Path $stage 'Credits') -Recurse
           $zip = Join-Path $dist "DiemDanh-$tag-Windows-x64.zip"
           Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal

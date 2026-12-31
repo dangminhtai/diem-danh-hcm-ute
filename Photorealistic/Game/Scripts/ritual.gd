@@ -6,7 +6,6 @@ var carbon: Carbon
 const SCRIPT_TEXT = "res://Story/chapter2.txt"
 const WINDOW = Vector3(50.343,12.79,-17.88)
 const VOW = ["Gỡ bùa", "Giữ nguyên"]
-const END_KEEP_ACTIONS = ["Thử lại lựa chọn vòng bùa", "Về màn hình chính"]
 const WALK = ["torch","approach","inspect","escort","papers","posts","rescue","pull","ankle","dropped","bell","return","seat","dawn","bench","search","empty","heels"]
 const ENTRY = [Vector3(66.4,.03,-1.4),Vector3(65.75,.03,-12.),Vector3(65.75,.03,-22.85),
 	Vector3(61.7,.03,-26.6), SetPiece.GLASS, SetPiece.MEET]
@@ -80,7 +79,7 @@ var remaining:=0.
 var speaker:=""
 var caption:=""
 var choice:=0
-var end_choice:=0
+var kept:=false
 var start:Vector3
 var from_yaw:=0.
 var from_pitch:=0.
@@ -113,31 +112,30 @@ static func parse_text(text:String) -> Dictionary:
 # The optional external preview file supplies text only. Never turn its prose
 # into instructions or allow it to change the order of the timed interactions.
 static func compatible(original:Dictionary, edited:Dictionary) -> bool:
-	if original.size()!=17 or edited.size()!=original.size():return false
+	if original.is_empty() or edited.size()!=original.size():return false
 	for id in original:
 		if not edited.has(id) or edited[id].size()!=original[id].size():return false
 		for n in original[id].size():
 			if original[id][n][0]!=edited[id][n][0] or edited[id][n][1].length()>210:return false
 	return true
 
-func load_lines() -> void:
-	script_lines=parse_text(FileAccess.get_file_as_string(SCRIPT_TEXT))
-	var base:=OS.get_executable_path().get_base_dir()
-	var path:=base.path_join("chapter2.txt")
-	if not FileAccess.file_exists(path):return
-	var file:=FileAccess.open(path,FileAccess.READ)
+func read_script(path:String) -> Dictionary:
+	var built_in:=parse_text(FileAccess.get_file_as_string(path))
+	var sidecar:=OS.get_executable_path().get_base_dir().path_join(path.get_file())
+	if not FileAccess.file_exists(sidecar):return built_in
+	var file:=FileAccess.open(sidecar,FileAccess.READ)
 	if file and file.get_length()<131072:
 		var edited:=parse_text(file.get_as_text())
-		if compatible(script_lines,edited):
-			script_lines=edited
-			return
+		if compatible(built_in,edited):return edited
 	g.notify("Lời thoại ngoài sai định dạng. Đang dùng bản có sẵn.",5.)
+	return built_in
 
 func setup(game, checkpoint:int) -> void:
 	g=game
 	h=g.player
 	mark=checkpoint
-	load_lines()
+	kept=bool(g.profile.active().get("kept",false)) if mark>=12 else false
+	script_lines=read_script(SCRIPT_TEXT)
 	add_child(stage_set)
 	stage_set.build(g)
 	fingers=g.world.fingers.duplicate()
@@ -224,11 +222,11 @@ func begin_carbon(checkpoint:int) -> void:
 	stage_set.warm.show()
 	carbon=Carbon.new()
 	add_child(carbon)
-	var lines:=parse_text(FileAccess.get_file_as_string("res://Story/chapter3.txt"))
+	var lines:=read_script("res://Story/chapter3.txt")
 	for id in lines:script_lines[id+17]=lines[id]
 	set_phase("carbon")
 	carbon.setup(self,checkpoint)
-	h.flashlight=false
+	h.flashlight=checkpoint>=15
 	h.visual(0.,g.stress,true)
 	if checkpoint==0:save(12)
 
@@ -250,7 +248,7 @@ func set_phase(next:String) -> void:
 		h.running=false
 		h.moving=false
 		h.weight=0.
-	if phase in ["ledge","fall","wake","torch","bench","search","empty","heels","end_keep"]:hide_gear()
+	if phase in ["ledge","fall","wake","torch","bench","search","empty","heels"]:hide_gear()
 	sync_mouse_mode()
 
 func can_aim() -> bool:
@@ -321,7 +319,6 @@ func goal_text() -> String:
 		"mind":return "Tìm hai dấu vết   %d / 2"%(int(reading_left)+int(reading_right))
 		"choice":return "Gỡ bùa hay giữ nguyên?"
 		"dawn":return "Bước ra khỏi vòng son"
-		"end_keep":return "Vòng son khép lại"
 		"bench":return "Nhặt đèn dầu bên ghế"
 		"search":return "Nhìn lại phía sau" if not gaze_back else "Quay lại ghế đá"
 		"empty":return "Đừng để nó thấy"
@@ -384,7 +381,7 @@ func say(id:int,n:=0) -> void:
 	if id==17:
 		g.audio.located("vo_teacher",h.position+Vector3(0,1.6,12),-1.2,1.,38.)
 		duration=maxf(duration,g.audio.streams.vo_teacher.get_length()+.45)
-	if id>17 and carbon:duration=carbon.line_duration(id-17,n,duration)
+	if id>17:duration=maxf(2.43,duration)
 	remaining=duration
 
 func clear_line() -> void:
@@ -445,7 +442,6 @@ func take_mark() -> void:
 func use() -> void:
 	if controls>0.:return
 	if phase=="choice":choose(choice);return
-	if phase=="end_keep":activate_ending();return
 	if carbon:
 		carbon.use()
 		return
@@ -504,7 +500,7 @@ func once(id:int,at:float) -> bool:
 
 func sync_mouse_mode() -> void:
 	if g.qa_mode!="" or g.mode!="play":return
-	var menu_like:=phase in ["choice","end_keep"]
+	var menu_like:=phase=="choice"
 	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if menu_like else Input.MOUSE_MODE_CAPTURED
 
 func release() -> void:
@@ -535,7 +531,7 @@ func hide_gear() -> void:
 	h.visual(0.,0.,false)
 
 func hover_mouse(pos:Vector2) -> void:
-	if phase not in ["choice","end_keep"] or choice_rects.is_empty():return
+	if phase!="choice" or choice_rects.is_empty():return
 	var ui=g.interface
 	var cursor:Vector2=(pos-ui.off)/ui.ratio
 	for i in choice_rects.size():
@@ -543,32 +539,20 @@ func hover_mouse(pos:Vector2) -> void:
 			if phase=="choice" and choice!=i:
 				choice=i
 				g.ui_sound()
-			elif phase=="end_keep" and end_choice!=i:
-				end_choice=i
-				g.ui_sound()
 			return
 
 func click_mouse(pos:Vector2) -> bool:
-	if phase not in ["choice","end_keep"]:return false
+	if phase!="choice":return false
 	if controls>0. or choice_rects.is_empty():return true
 	var ui=g.interface
 	var cursor:Vector2=(pos-ui.off)/ui.ratio
 	for i in choice_rects.size():
 		if choice_rects[i].has_point(cursor):
-			if phase=="choice":
-				choice=i
-				choose(i)
-			else:
-				end_choice=i
-				activate_ending()
+			choice=i
+			choose(i)
 			return true
 	# Swallow stray clicks outside buttons on choice/ending screens to prevent accidental selection!
 	return true
-
-func activate_ending() -> void:
-	if phase=="end_keep":
-		if end_choice==0:retry_choice()
-		else:g.to_menu()
 
 func save(at:int) -> void:
 	mark=at
@@ -588,21 +572,6 @@ func key(k:int) -> bool:
 				choice=1-choice
 				g.ui_sound()
 			KEY_E,KEY_ENTER,KEY_SPACE,KEY_KP_ENTER:choose(choice)
-			_:return false
-		return true
-	if phase=="end_keep":
-		match k:
-			KEY_1,KEY_KP_1:
-				end_choice=0
-				activate_ending()
-			KEY_2,KEY_KP_2:
-				end_choice=1
-				activate_ending()
-			KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_W,KEY_S,KEY_A,KEY_D:
-				end_choice=1-end_choice
-				g.ui_sound()
-			KEY_E,KEY_ENTER,KEY_SPACE,KEY_KP_ENTER:
-				activate_ending()
 			_:return false
 		return true
 	if k in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]:
@@ -994,21 +963,11 @@ func enter_choice() -> void:
 	stage_set.grasp.show()
 	set_phase("choice")
 
-func retry_choice() -> void:
-	g.fade=0.
-	g.stress=.36
-	g.world.weather.env.fog_light_color=original_fog
-	stage_set.dawn.light_energy=0.
-	stage_set.heel_path.hide()
-	priest.tending=false
-	choice=0
-	held.hide()
-	enter_choice()
-
 func choose(which:int) -> void:
 	if phase!="choice" or controls>0.:return
 	freeze_rain(false)
 	wrist.hide()
+	kept=which==1
 	if which==0:
 		set_phase("tear")
 		g.audio.play("page",-4.,.64)
@@ -1131,11 +1090,13 @@ func morning(dt:float) -> void:
 		held.global_transform=h.camera.global_transform*Transform3D(Basis(Vector3.BACK,-.23),Vector3(-.22,-.236,-.39))
 		if flat(h.position-CENTER)>3.17:moving_out=true
 		if moving_out and t>1.85:
-			g.fade=minf(1.,g.fade+dt*1.61)
-			if g.fade>=1.:
-				end_choice=0
-				held.hide()
-				set_phase("end_keep")
+			# What looked like sunrise was the PA crew's work light.
+			stage_set.dawn.light_energy=0.
+			g.world.weather.env.fog_light_color=original_fog
+			held.hide()
+			stage_set.reveal()
+			g.audio.play("breaker",-8.,.76)
+			begin_carbon(0)
 
 func escape(dt:float) -> void:
 	stage_set.prints.hide()
@@ -1236,7 +1197,7 @@ func tick(dt:float) -> void:
 	g.hint_time=maxf(0.,g.hint_time-dt)
 	g.objective_time=maxf(0.,g.objective_time-dt)
 	g.blink=move_toward(g.blink,0.,dt*2.25)
-	if phase not in ["dawn","tear","heels","end_keep","fall","wake","bench"]:
+	if phase not in ["dawn","tear","heels","fall","wake","bench"]:
 		g.fade=move_toward(g.fade,0.,dt*1.54)
 	if phase=="ledge":g.dialogue.tick(g,dt)
 	g.audio.is_outside=h.position.z> -39.
@@ -1283,38 +1244,15 @@ func tick(dt:float) -> void:
 	g.world.tick(dt,h.camera.global_position)
 	stage_set.ambience(dt)
 
-func draw_ending_screen(ui, tag_label:String, headline:String, body_text:String, actions:Array) -> void:
-	choice_rects.clear()
-	ui.tag(tag_label,120,196,ui.TEAL if phase=="end_keep" else ui.RED)
-	ui.txt(headline,112,306,68,ui.WHITE,ui.BOOK)
-	ui.line(120,348,960,348,Color(ui.FOG,.28))
-	ui.paragraph(body_text,122,412,860,25,ui.FOG,ui.BOOK,1.45)
-	for i in actions.size():
-		var y:=632+i*66
-		var box:=Rect2(101,y-36,640,54)
-		choice_rects.append(box)
-		var active:bool=end_choice==i
-		ui.menu_row(ui,actions[i],123,y,active,27)
-		ui.keycap(str(i+1),735,y,38,ui.GOLD if active else ui.ASH)
-	ui.right("↑ ↓  hoặc  Chuột   Chọn        E / Enter   Xác nhận",1480,836,18,ui.FOG,ui.FONT)
-
-# Unvoiced lines are essential text; voiced lines (window & teacher) play real audio.
 func draw_hud(ui) -> void:
 	choice_rects.clear()
 	if phase=="ledge" and g.narration_time>0.:ui.subtitle(g.narration)
-	if phase=="end_keep":
-		draw_ending_screen(ui,
-			"KẾT THÚC NHÁNH   ·   GIỮ NGUYÊN ẤN BÙA",
-			"Vòng son khép lại",
-			"Tiếng chân trần lùi dần vào màn mưa ngoài rìa sân. Trời hửng sáng. Tài đã bước khỏi vòng son. Ngón út bên trái vẫn còn cong lại.",
-			END_KEEP_ACTIONS)
-		return
 	if carbon:carbon.draw(ui)
 	if movable() or phase=="mind":
 		var hint:bool=g.hint_time>0.
 		var auto_remind:bool=g.settings.assist and stalled_time>24. and fmod(stalled_time-24.,38.)<6.5
 		var show_banner:bool=hint or auto_remind or g.objective_time>0.
-		if carbon and not hint and ((carbon.state=="cross" and carbon.watcher>0.) or carbon.state=="ajar"):
+		if carbon and not hint and ((carbon.state=="cross" and carbon.watcher>0.)):
 			show_banner=false
 		if show_banner:
 			ui.rect(56,57,3,56,ui.GOLD)
@@ -1325,14 +1263,14 @@ func draw_hud(ui) -> void:
 		var prompt_text:=prompt()
 		ui.reticle("court" if prompt_text!="" else "",prompt_text)
 		var show_pin:bool=(g.settings.assist and (g.objective_time>0. or phase in ["approach","escort"] or stalled_time>14.)) or hint
-		if show_pin and (not carbon or carbon.show_pin()) and prompt_text.is_empty() and phase not in ["search","empty","heels"] and not (phase=="approach" and route_index<3):
-			ui.waypoint(g.project_marker(goal(),true),ui.GOLD,false)
+		if (show_pin or (carbon and carbon.relay.active and g.settings.assist)) and (not carbon or carbon.show_pin()) and prompt_text.is_empty() and phase not in ["search","empty","heels"] and not (phase=="approach" and route_index<3):
+			ui.waypoint(g.project_marker(carbon.relay.bearing() if carbon and carbon.relay.active else goal(),true),ui.GOLD,false)
 		if phase in ["posts","rescue","pull","ankle","dropped"]:
 			var gy:=206 if (show_banner and (hint or auto_remind)) else (136 if show_banner else 58)
 			for i in 4:
 				var pos:=Rect2(81+i*35,gy,20,60)
 				ui.draw_texture_rect(SetPiece.GLYPH,pos,false,Color.WHITE if i<mark-4 else Color(1,1,1,.23))
-		if carrying_torch():ui.shortcuts()
+		if carrying_torch() and (not carbon or not carbon.relay.active):ui.shortcuts()
 		elif phase=="empty" and light_raised:ui.center("F   Tắt đèn dầu       Ctrl   Ngồi xuống",800,840,19,ui.FOG,ui.FONT)
 		if g.save_clock>0.:ui.right("ĐÃ LƯU",1538,76,14,Color(ui.TEAL,minf(1.,g.save_clock*1.4)),ui.wide)
 	if phase in ["seated","bells","chant","light","mind","reply","choice","keep","tear"]:
@@ -1368,7 +1306,7 @@ func draw_hud(ui) -> void:
 		ui.center("Giữ chuột phải ở mỗi bên để soi lại      1 / 2  ·  ← →     Chọn      E / Enter     Xác nhận",800,842,17,ui.FOG,ui.FONT)
 	if caption.is_empty():return
 	# For the voiced final line [17], respect the player's subtitle toggle just like Chapter 1!
-	if not g.settings.subtitles and (section==17 or (carbon and carbon.is_voiced(section-17,index))):return
+	if not g.settings.subtitles and section==17:return
 	var ghost:=speaker in ["Giọng con gái","Cô gái","Cả lớp"]
 	var color:Color=ui.TEAL if ghost else (ui.GOLD if speaker=="Thầy pháp" else ui.FOG)
 	if speaker=="Giọng phụ nữ":color=Color("f4bbb0")

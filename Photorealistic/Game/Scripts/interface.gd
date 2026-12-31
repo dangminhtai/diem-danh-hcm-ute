@@ -51,6 +51,8 @@ func setup(controller) -> void:
 	source_texture = load("res://Materials/plaster_diff.jpg")
 	for id in ["torch","coat","pen","broken","hammer","seal"]:
 		item_icons[id] = load("res://UI/Items/"+id+".png")
+	for id in ["carbon","rod","radio","keys","ticket"]:
+		item_icons[id]=load("res://UI/Items/"+id+".svg")
 
 func update_fx(dt: float) -> void:
 	time += dt
@@ -58,8 +60,7 @@ func update_fx(dt: float) -> void:
 	pulse = .5+.5*sin(time*3.72)
 	var m: String = game.mode
 	if game.world:
-		var listening:bool=m=="play" and game.ritual and game.ritual.carbon and game.ritual.carbon.state=="call"
-		game.world.handset.inspect((m=="note" and game.note_key=="wakeup") or listening,game.ritual.carbon.t if listening else anim,game.settings.reduced)
+		game.world.handset.inspect(m=="note" and game.note_key=="wakeup",anim,game.settings.reduced)
 	if film:
 		film.set_shader_parameter("fear",game.stress)
 		film.set_shader_parameter("shock",game.shock)
@@ -283,12 +284,12 @@ func chapters():
 	var rows:int=game.Profile.COLUMNS_HEIGHT
 	for i in range(total_slots):
 		var x:=116+int(i/rows)*708
-		var y:=277+(i%rows)*42
+		var y:=273+(i%rows)*36
 		var open:bool=i<total_unlocked
-		var active:bool=open and zone("scene_"+str(i),x-7,y-28,655,40)
+		var active:bool=open and zone("scene_"+str(i),x-7,y-24,655,34)
 		if active:
-			rect(x-7,y-28,655,40,Color("192222"))
-			rect(x-7,y-28,3,40,RED)
+			rect(x-7,y-24,655,34,Color("192222"))
+			rect(x-7,y-24,3,34,RED)
 		txt("%02d"%(i+1),x+18,y,16,GOLD if open else ASH,BOLD)
 		if open:
 			var label_title:String=game.Profile.STARTS[i][0] if i<base_count else game.Profile.COURT_STARTS[i-base_count][0]
@@ -302,7 +303,7 @@ func chapters():
 func controls():
 	tag("ĐIỂM DANH",119,112,RED)
 	txt("Cách chơi",111,217,74,WHITE,BOOK)
-	var rows=[["W A S D","Đi bộ"],["CHUỘT","Nhìn xung quanh"],["SHIFT","Giữ để chạy"],["CTRL","Cúi người"],["E","Tương tác hoặc khép ghi chú"],["F","Bật và tắt đèn pin"],["R","Chớp đèn để cản thứ đang đuổi"],["H","Xem gợi ý"],["M","Bản đồ"],["TAB","Sổ tay và túi đồ"]]
+	var rows=[["W A S D","Đi bộ"],["CHUỘT","Nhìn xung quanh"],["SHIFT","Giữ để chạy"],["CTRL","Cúi người"],["E","Tương tác hoặc khép ghi chú"],["F","Bật và tắt đèn pin"],["R","Chớp đèn hoặc phát lại nhịp gõ ở khu F"],["H","Xem gợi ý"],["M","Bản đồ"],["TAB","Sổ tay và túi đồ"]]
 	for i in rows.size():
 		keycap(rows[i][0],119,295+i*49,126)
 		txt(rows[i][1],281,295+i*49,22,WHITE)
@@ -491,8 +492,8 @@ func draw_note():
 		tag("A5-401    ·    LIÊN HAI",381,226,DUST)
 		txt("Biên nhận trả bài",379,323,51,INK,BOOK)
 		line(381,355,1210,355,DUST,2.)
-		paragraph("Bài số 40. Nơi nhận ghi phòng D1-104. Dưới đó có chữ ký của mình. Nét móc cuối còn đứt y hệt.",382,420,810,25,INK,BOOK,1.42)
-		paragraph("Em gọi đến cuộc thứ mười bốn thì anh bắt máy.",382,565,812,33,STAMP,Type.HAND,1.32)
+		paragraph("Bài số 40. Trả tại bàn thu A5-401. Chữ ký của mình. Mặt sau có vết hằn của phiếu mượn loa giải bóng đá.",382,420,810,25,INK,BOOK,1.42)
+		paragraph("F1. N. ký nhận. Phải soi từ mặt sau mới lần được ba đường dây.",382,565,812,33,STAMP,Type.HAND,1.32)
 		close_note("Gấp lại",818)
 	elif game.note_key=="ritual_note":
 		rect(308,141,984,574,PAPER)
@@ -583,7 +584,8 @@ func campus_plan(area: Rect2,large: bool) -> void:
 		draw_polyline(points,accent,2.5,true)
 		draw_circle(points[-1],7.,accent,false,2.,true)
 	for i in campus.PLACES.size():
-		if not large and i in [0,3,5,9,10,13,16,17,18]:continue
+		if not large and i in [0,3,5,9,10,13,17,18]:continue
+		if not large and i==16 and (not game.ritual or game.ritual.mark<15):continue
 		var place: Array=campus.PLACES[i]
 		var q: Vector2=project*place[3]
 		var active: bool = guide.pin==i or (large and selection==i+1)
@@ -642,6 +644,8 @@ func journal():
 		owned.append(id)
 	if game.ritual and game.ritual.active_seals_left()>0:
 		owned.append("seal")
+	if game.ritual and game.ritual.carbon and game.ritual.carbon.relay.active:
+		owned.append_array(game.ritual.carbon.relay.inventory())
 	tag("TÚI ĐỒ",806,96,TEAL)
 	right("%d vật dụng"%owned.size(),1489,96,18,FOG,BOLD)
 	if owned.is_empty():
@@ -815,7 +819,9 @@ func final_page():
 	txt("Chập điện" if electric else "Nó bắt được tôi",109,343,74,WHITE,BOOK)
 	var clue: String=game.goal_tip()
 	if game.ritual and game.ritual.carbon:
-		clue="Khi cả lớp ngẩng mặt lên, tắt đèn pin và đứng yên. Chờ họ cúi xuống viết rồi đi tiếp. Cậu vẫn có thể xoay đầu."
+		if game.ritual.carbon.relay.active:
+			clue="Chạy tới khúc rẽ bên phải rồi men theo dãy loa. Nhấn R sau khi vượt qua một loa để kéo nó quay lại. Dành một lượt phát cho lúc ngắt nguồn."
+		else:clue="Khi cả lớp ngẩng mặt lên, tắt đèn pin và đứng yên. Chờ họ cúi xuống viết rồi đi tiếp. Cậu vẫn có thể xoay đầu."
 	if electric:
 		clue="Mạch IV dẫn tới ổ cắm bị ướt." if game.toggles[3] else "Hai đường dây cắt nhau. Dò lại xem dây nào dẫn tới quạt Q4."
 		if game.toggles[1] and game.toggles[3]:clue="Cả quạt lẫn ổ cắm đều bị ngấm nước. Chỉ bật hai mạch đèn."

@@ -511,7 +511,7 @@ func route():
 	g.shutdown()
 
 func photo(label: String):
-	for i in (3 if test_name=="tai-court-frames" else 7):await RenderingServer.frame_post_draw
+	for i in (3 if test_name.ends_with("-frames") else 7):await RenderingServer.frame_post_draw
 	var img:=get_viewport().get_texture().get_image()
 	if not require(img.save_png(folder.path_join(label+".png"))==OK,"write "+label):return
 	print("FRAME ",label," ",img.get_size())
@@ -687,6 +687,7 @@ func test_layout():
 	g.showing_menu=false
 	g.can_continue=true
 	g.profile.unlocked=15
+	g.profile.court_unlocked=g.Profile.COURT_LAST
 	g.stage=15
 	g.items={"coat":true,"torch":true,"pen":true,"broken":true,"hammer":true}
 	g.phone_seen=true
@@ -1060,14 +1061,15 @@ func court_route():
 	if not check_disk():return
 	await frames(230)
 	if not require(r.phase=="choice" and r.max_shift<.093,"decision has no timer, no jumps"):return
+	var decision:Dictionary=g.profile.checkpoint.duplicate(true)
 	await press(KEY_2)
 	if not require(r.phase=="keep","keep seal"):return
 	await court_wait("dawn")
 	await walk(46.,-51.9)
-	await court_wait("end_keep")
+	await court_wait("carbon")
 	if failed:return
-	await press(KEY_1)
-	if not require(r.phase=="choice","restore decision after dawn"):return
+	if not require(r.carbon.state=="desk" and r.kept and g.mode=="play","keep seal leads to the desk"):return
+	g.profile.record(decision)
 	g.command("title")
 	if not require(g.audio.hush==0. and not g.ritual,"menu releases stage"):return
 	g.command("continue")
@@ -1092,6 +1094,10 @@ func court_route():
 	if not require(r.hoof==3 and r.caption==g.Case.LINES.teacher,"three heels and final line"):return
 	await court_wait("carbon")
 	if not require(g.mode=="play" and g.ritual.carbon.state=="desk" and g.profile.checkpoint.court==12,"teacher leads directly to desk"):return
+	if test_name=="tai":
+		await field_route()
+		if not failed:print("COURT PASS ",steps," checks")
+		return
 	g.command("title")
 	g.command("continue")
 	await frames(5)
@@ -1216,9 +1222,9 @@ func carbon_act(wanted:String):
 	look(c.goal())
 	halt()
 	for i in 650:
-		if r.controls<=0. and (not c.prompt().is_empty() or wanted in ["rub","call"]):break
+		if r.controls<=0. and (not c.prompt().is_empty() or wanted in ["rub"]):break
 		await frames(1)
-	if wanted not in ["rub","call"] and not require(not c.prompt().is_empty(),"carbon prompt "+wanted):return
+	if wanted not in ["rub"] and not require(not c.prompt().is_empty(),"carbon prompt "+wanted):return
 	await press(KEY_E)
 
 func carbon_route():
@@ -1231,8 +1237,11 @@ func carbon_route():
 	await press(KEY_F)
 	await court_wait("carbon")
 	if failed:return
+	await field_route()
+
+func field_route():
 	var c=g.ritual.carbon
-	if not require(g.mode=="play" and g.profile.checkpoint.court==12 and g.ritual.script_lines.size()==26,"seamless third screenplay"):return
+	if not require(g.mode=="play" and g.profile.checkpoint.court==12 and g.ritual.script_lines.size()==31,"seamless third screenplay"):return
 	await walk(49.5,-43.5)
 	await carbon_act("desk")
 	await frames(11)
@@ -1282,7 +1291,7 @@ func carbon_route():
 	await carbon_act("rub")
 	if not require(c.on_back,"turn over the carbon copy"):return
 	await carbon_act("rub")
-	if not require(c.state=="door" and c.scene.room!=null and g.profile.checkpoint.court==15,"room materializes"):return
+	if not require(c.state=="wire" and g.profile.checkpoint.court==15,"decoded slip launches field walk"):return
 	await press(KEY_TAB)
 	if not require(g.mode=="journal","open notebook"):return
 	g.command("copy_note")
@@ -1290,48 +1299,108 @@ func carbon_route():
 	await press(KEY_ESCAPE)
 	await frames(22)
 	await press(KEY_ESCAPE)
-	if not require(g.mode=="play","return to room"):return
-	await walk(40.63,-63.9)
-	await walk(40.63,-66.67)
-	await walk(42.,-67.07)
-	await carbon_act("door")
-	await frames(72)
-	await walk(42.,-70.58)
-	if not require(c.state=="phone" and c.indoors(),"walked inside D1-104"):return
-	await frames(80)
-	if not require(c.scene.door.rotation.y<.002,"door latched"):return
-	await walk(40.91,-71.1)
-	await walk(40.91,-73.06)
-	await carbon_act("phone")
-	if not require(c.state=="call","listen at phone"):return
-	await frames(305)
-	if not require(g.ritual.section==24 and g.ritual.index==2,"voice under bed"):return
-	await frames(175)
-	await carbon_act("call")
-	if not require(c.state=="visitor","visitor outside"):return
-	await walk(41.78,-70.77)
-	await walk(42.,-69.73)
-	await frames(331)
-	if not require(c.heard_echo==3 and c.scene.outside.visible,"personal rhythm at door"):return
-	await carbon_act("visitor")
-	await frames(275)
-	if not require(c.state=="inside","last sound behind us"):return
-	await walk(40.87,-70.19)
-	look(c.BUNK)
-	await frames(220)
-	if not require(c.state=="ajar" and c.scene.palms.visible and g.mode=="play" and c.scene.handle.rotation.z>.3,"live cliffhanger"):return
+	if not require(g.mode=="play","back outdoors"):return
+	var a=c.relay
+	var station:int=a.correct
+	await walk(59.44,-79.18,true,.4)
+	await walk(69.,-85.,true,.4)
+	await walk(96.,-88.1,true,.4)
+	if not require(c.state=="lever" and g.profile.checkpoint.court==16,"walk to F1 along campus path"):return
+	await walk(94.53,-86.52)
+	await carbon_act("lever")
+	await walk(97.53,-88.76)
+	for i in 3:await carbon_act("pump")
+	if not require(a.rolls==3 and c.state=="panel","release Nhân with pump"):return
+	if not require(g.ritual.speaker=="Nhân" and a.field.crew.visible,"sound tech introduced after rescue"):return
+	print("F1 PASS ",h.position," ",distance)
+	await walk(103.2,-88.93,true)
+	await carbon_act("panel")
+	if not require(a.freed>4. and a.field.crew.position.x>100. and c.state=="patch","crew walked to mixer"):return
+	await press(KEY_F)
+	await frames(15)
+	await press(KEY_1)
+	if not require(a.errors==1 and a.progress==0,"wrong socket recoverable"):return
+	for k in [KEY_3,KEY_1,KEY_2]:
+		await frames(14)
+		await press(k)
+	if not require(c.state=="take","follow carbon wiring"):return
+	await carbon_act("take")
+	if not require(g.profile.checkpoint.court==18 and a.inventory().has("radio"),"radio in inventory"):return
 	if not check_disk():return
-	if not require(g.ritual.stage_set.pupils.visible and g.ritual.stage_set.faces.size()==39,"class at door"):return
-	await walk(42.,-69.72)
-	await carbon_act("ajar")
-	await frames(44)
-	if not require(c.knock_count==2 and c.answer<0. and g.mode=="play","repeat knocks at open cliffhanger"):return
+	if test_name=="tai-carbon":
+		await frames(17)
+		await press(KEY_R)
+		await frames(560)
+		if not require(g.mode in ["death","catch"],"proctor catches idle player after bait"):return
+		if g.mode=="catch":await frames(140)
+		g.command("checkpoint")
+		await frames(31)
+		c=g.ritual.carbon
+		a=c.relay
+		if not require(a.correct==station and c.state=="test" and c.intervals==rhythm,"restore broadcast and rhythm"):return
+	await press(KEY_R)
+	if not require(c.state=="run" and a.lure>0. and a.chase,"play recorded knocks"):return
+	var decoys:=0
+	for p in [Vector3(118.,.03,-87.12),Vector3(144.27,.03,-86.54),Vector3(144.3,.03,-38.32),Vector3(143.,.03,17.49)]:
+		for i in 1400:
+			if g.mode!="play" or a.r.flat(h.position-p)<.44:break
+			if a.cooldown<=0.:
+				await press(KEY_R)
+				decoys+=1
+			await step_toward(p,true)
+		if not require(g.mode=="play" and a.r.flat(h.position-p)<.51,"run to "+str(p)+" pursued from "+str(g.enemy.position)):return
+	halt()
+	await frames(16)
+	await carbon_act("run")
+	await frames(82)
+	if not require(c.state=="key" and decoys>0 and not g.enemy.visible,"cut power after real chase"):return
+	await carbon_act("key")
+	if not require(c.state=="bikes" and a.inventory().has("keys"),"collected keys"):return
+	print("PITCH PASS ",h.position," ",distance)
+	await walk(148.,17.35,true,.4)
+	await walk(155.,12.22,true,.42)
+	await walk(160.,11.81,true)
+	await press(KEY_R)
+	await frames(425)
+	if not require(a.inspected and a.counts[station]==4 and a.counts.count(3)==2,"only one fourth knock"):return
+	var wrong:int=(station+1)%3
+	await walk(a.BIKES[wrong].x,11.74,true,.36)
+	await carbon_act("bikes")
+	if not require(a.siren>0. and c.state=="bikes","wrong trunk raises alarm"):return
+	await walk(a.BIKES[station].x,11.93,true,.28)
+	await carbon_act("bikes")
+	await carbon_act("open_box")
+	if not require(c.state=="ticket" and a.inventory().has("ticket") and g.profile.checkpoint.court==21,"stamped half"):return
+	print("BIKES PASS ",h.position," ",distance)
+	await walk(165.82,11.78,true,.35)
+	await walk(165.82,-23.5,true,.42)
+	await walk(193.52,-26.15,true,.47)
+	await walk(225.95,-25.85,true,.36)
+	await carbon_act("ticket")
+	await frames(17)
+	await press(KEY_E)
+	if not require(c.state=="join" and a.gate_bad==1,"reject bad registration"):return
+	for k in [KEY_LEFT,KEY_LEFT,KEY_LEFT,KEY_DOWN,KEY_DOWN]:await press(k)
+	await press(KEY_E)
+	if not require(c.state=="gate" and g.mode=="play" and a.field.double.visible,"live gate, no credits"):return
+	if not check_disk():return
+	await walk(228.,-27.82)
+	await walk(230.27,-27.87)
+	await frames(122)
+	for i in 3:await carbon_act("gate")
+	await frames(430)
+	if not require(a.rattles==1 and g.mode=="play" and a.point>0.,"gate knock and fourth answer"):return
 	var saved:Dictionary=g.profile.checkpoint.duplicate(true)
 	g.command("checkpoint")
-	await frames(65)
-	if not require(g.ritual.carbon.state=="visitor" and g.ritual.carbon.intervals==rhythm,"replay final exchange"):return
+	await frames(83)
+	c=g.ritual.carbon
+	a=c.relay
+	if not require(c.state=="gate" and c.movable() and c.intervals==rhythm and g.profile.checkpoint.court==22,"resume open scene"):return
+	await press(KEY_R)
+	await frames(433)
+	if not require(a.rattles==1 and g.mode=="play" and c.state=="gate","radio remains usable"):return
 	g.command("chapters")
-	if not require(g.profile.court_count()==8 and g.profile.scene_index(saved)==23,"all earned chapter shortcuts"):return
+	if not require(g.profile.court_count()==12 and g.profile.scene_index(saved)==27,"all chapter shortcuts"):return
 	g.replay_from(21)
 	await frames(24)
 	if not require(g.ritual.carbon.state=="desk" and g.profile.checkpoint==saved,"replay separate from main"):return
@@ -1339,91 +1408,80 @@ func carbon_route():
 	broken.knocks=[-1,9999]
 	if not require(not g.profile.valid(broken),"invalid rhythm rejected"):return
 	g.command("title")
-	print("CARBON PASS ",steps," checks, walked ",snappedf(distance,.1),"m")
+	if test_name=="tai-carbon":
+		var other:Dictionary=saved.duplicate(true)
+		other.kept=true
+		g.profile.record(other)
+		g.command("continue")
+		await frames(25)
+		if not require(g.ritual.kept and not g.ritual.carbon.relay.field.caught_hand and g.ritual.carbon.state=="gate","kept seal survives reload at F"):return
+		g.command("title")
+		for old in [15,16,17]:
+			var legacy:Dictionary=saved.duplicate(true)
+			legacy.court=old
+			legacy.at=[4200,6,-6880,0,0]
+			legacy.erase("kept")
+			g.profile.record(legacy)
+			g.command("continue")
+			await frames(19)
+			if not require(g.ritual.mark==15 and g.ritual.carbon.state=="wire" and h.position.z> -66.,"old room save redirected"):return
+			g.command("title")
+	print("CARBON PASS ",steps," checks, walked ",snappedf(distance,.1),"m in ",Engine.get_physics_frames()," frames")
 
 func carbon_frames():
 	g.simulation_active=false
-	for mark in [12,13,14,15,16,17]:
+	for mark in range(15,23):
 		var data:Dictionary=g.profile.scene_start(15)
+		var kit=preload("res://Scripts/relay.gd")
+		var p:Vector3=kit.SAVE_POINTS.get(mark,Vector3(171.,.04,11.84))
 		data.court=mark
-		data.at=[4200,6,-6388,0,0]
+		data.knocks=[300,767]
+		data.at=[roundi(p.x*100),4,roundi(p.z*100),0,0]
+		if not require(g.profile.valid(data),"preview coordinates"):return
 		g.profile.record(data)
 		g.command("checkpoint")
 		var r=g.ritual
-		var c=r.carbon
+		var a=r.carbon.relay
 		for n in 57:r.tick(1./60.)
+		g.fade=0.
 		match mark:
-			12:
-				look(c.PEN)
-				await photo("01-ban")
-				r.use()
-				for n in 27:r.tick(1./60.)
-				r.use()
-				for n in 12:r.tick(1./60.)
-				r.use()
-				for n in 203:r.tick(1./60.)
-				await photo("02-go")
-			13:
-				look(c.LAST+Vector3.UP)
-				await photo("03-lop")
-				r.place(Vector3(46.95,.05,-49.5),.288,0.)
-				h.flashlight=false
-				for n in 85:r.tick(1./60.)
-				await photo("04-canthi")
-				h.flashlight=true
-				for n in 65:r.tick(1./60.)
-				await photo("05-got")
-			14:
-				look(c.PAGE)
-				r.use()
-				for n in 111:r.tick(1./60.)
-				await photo("06-than")
-				for row in 3:
-					r.use()
-					for n in 45:r.tick(1./60.)
-				await photo("07-biennhan")
-				for n in 510:r.tick(1./60.)
-				r.use()
-				await photo("08-matsau")
 			15:
-				look(c.GLASS)
-				await photo("09-phong")
-				r.place(Vector3(42.,.054,-66.99),0.,0.)
-				look(c.GLASS)
-				r.use()
-				h.flashlight=false
-				for n in 63:r.tick(1./60.)
-				await photo("10-vao")
+				look(kit.Kit.LEAD[1]+Vector3.UP*1.6)
+				await photo("15-cable")
 			16:
-				look(c.PHONE)
-				await photo("11-d1")
-				r.place(Vector3(40.96,.06,-73.21),1.56,-.43)
-				look(c.PHONE)
-				r.use()
-				for n in 83:r.tick(1./60.)
-				await photo("12-goi")
+				r.place(Vector3(97.,.05,-87.69),0.,0.)
+				look(kit.AID+Vector3(-.38,.78,-.21))
+				await photo("16-crew")
 			17:
-				r.place(Vector3(41.98,.06,-69.72),PI,0.)
-				h.flashlight=false
-				look(c.GLASS)
-				for n in 188:r.tick(1./60.)
-				await photo("13-kinh")
-				h.flashlight=true
-				for n in 110:r.tick(1./60.)
-				await photo("14-cua")
+				look(a.BOARD)
+				await photo("17-mixer")
 				r.use()
-				r.place(Vector3(40.9,.06,-70.17),.32,-.4)
-				look(c.BUNK)
-				for n in 493:r.tick(1./60.)
-				await photo("15-duoi")
-				r.place(Vector3(41.98,.06,-69.72),PI,0.)
-				h.flashlight=false
-				look(c.GLASS)
-				for n in 32:r.tick(1./60.)
-				await photo("15b-lai")
-				g.command("journal")
-				await photo("16-note")
-				g.set_mode("play")
-				g.command("chapters")
-				await photo("17-luu")
+				for n in 22:r.tick(1./60.)
+				a.key(KEY_F)
+				await photo("17-panel")
+			18:
+				a.key(KEY_R)
+				look(a.PA[0]+Vector3.UP*1.43)
+				for n in 34:r.tick(1./60.)
+				await photo("18-hunt")
+			19:
+				look(a.KEY)
+				await photo("19-switch")
+			20:
+				r.place(a.BIKES[1]+Vector3(0,0,-3.),0.,0.)
+				look(a.box_pos(1))
+				a.key(KEY_R)
+				for n in 29:r.tick(1./60.)
+				await photo("20-bike")
+			21:
+				r.place(a.GATE+Vector3.LEFT*1.45,0.,0.)
+				look(a.GATE_SLIP)
+				await photo("21-ticket")
+				r.use()
+				await photo("21-join")
+			22:
+				r.place(Vector3(229.,.04,-27.97),0.,0.)
+				look(a.BARS)
+				for n in 164:r.tick(1./60.)
+				await photo("22-gate")
 	print("CARBON FRAMES PASS")

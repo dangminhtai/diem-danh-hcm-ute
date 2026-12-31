@@ -1,8 +1,18 @@
 # Điểm Danh
 
-**v1.0.7 (`v1.0.7-d1-104`)** · [Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.7-d1-104/DiemDanh.exe) · [Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.7-d1-104/DiemDanh-v1.0.7-d1-104-Windows-x64.zip) · [Mở mã nguồn và build](BUILD.md)
+**v1.0.8 (`v1.0.8-d1-104`)** · [Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.8-d1-104/DiemDanh.exe) · [Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.8-d1-104/DiemDanh-v1.0.8-d1-104-Windows-x64.zip) · [Mở mã nguồn và build](BUILD.md)
 
-Liên thứ hai nối tiếp nhánh Gỡ bùa. Giải nén ZIP rồi mở Choi-ngay.cmd để vào cảnh ghế đá với bản lưu riêng.
+Liên thứ hai · Ba tiếng gõ
+
+Cả hai lựa chọn trong vòng son đều đưa Tài tới chiếc bàn dưới mái vòm.
+Gõ theo một nhịp bạn nhớ được. Khi tiếng gõ vọng về từ F1, lần theo
+dây loa để tìm người mắc kẹt. Nhịp của bạn sẽ còn trở lại ở nhà xe.
+
+Giải nén ZIP rồi mở Choi-ngay.cmd để chơi từ ghế đá với bản lưu riêng.
+Dùng E để nâng kích, F để lật giấy ở bàn trộn, 1–3 để rút giắc.
+Nhấn R trên bộ đàm để nhử kẻ bám theo. Dùng WASD hoặc phím mũi tên
+để ráp vé rồi nhấn E. Mở M để xem đường, H để xem gợi ý.
+Cổng F có mốc lưu riêng. Bạn vẫn đi lại và tương tác được ở đó.
 
 **22:00 · Ngày 01/04.** Tài tỉnh dậy trên giường tầng phòng **D1-104** khi tiếng đồng hồ báo thức vang lên giữa căn phòng cúp điện. 14 cuộc gọi nhỡ, loạt tin nhắn từ *"Kẻ phiền phức"*, và tờ thời khóa biểu treo tường nhắc buổi kiểm tra giữa kỳ môn **Machine Learning** tại **A5-401**. Trong cơn vội vã sợ rớt môn, Tài lấy đèn pin và áo mưa lao ra mưa — bỏ quên điện thoại trên bàn.
 
@@ -30,9 +40,15 @@ Bản thử Windows có lối vào nhanh **Choi-tu-cua-so.cmd**. Lối này dùn
 
 ### Sửa phụ đề khi chơi thử
 
-Bản nguồn dùng [chapter2.txt](Game/Story/chapter2.txt). Khi chạy lối vào nhanh, có thể sửa bản UTF-8 cùng tên cạnh EXE. Giữ nguyên tiêu đề có số trong ngoặc vuông, tên người nói, dấu « — » và số lượt thoại mỗi cảnh. Sửa lời sau dấu gạch dài rồi nạp lại mốc. Nếu cấu trúc lệch, game báo và đọc bản nhúng. Các đoạn miêu tả dành cho biên kịch. Câu ở khung cửa thuộc phần đã thu âm.
+Bản nguồn dùng [chapter2.txt](Game/Story/chapter2.txt) và [chapter3.txt](Game/Story/chapter3.txt). Khi chạy lối vào nhanh, có thể sửa bản UTF-8 cùng tên cạnh EXE. Giữ nguyên tiêu đề có số trong ngoặc vuông, tên người nói, dấu « — » và số lượt thoại mỗi cảnh. Sửa lời sau dấu gạch dài rồi nạp lại mốc. Nếu cấu trúc lệch, game báo và đọc bản nhúng. Các đoạn miêu tả dành cho biên kịch. Câu ở khung cửa thuộc phần đã thu âm.
 
-Dựng lại trang phục và các sinh viên từ thư mục `Photorealistic` bằng `blender -b -P Tools/ritual_cast.py`. Tệp GLB đã có trong kho. Lệnh `godot --headless --path Game --fixed-fps 60 -- --qa=tai-court` thử riêng đoạn sân. Đổi thành `--qa=tai` để chạy từ ký túc xá đến câu hỏi cuối.
+Dựng lại trang phục và các sinh viên từ thư mục `Photorealistic` bằng `blender -b -P Tools/ritual_cast.py`. Tệp GLB đã có trong kho. Lệnh `godot --headless --path Game --fixed-fps 60 -- --qa=tai-court` thử riêng đoạn sân. Đổi thành `--qa=tai` để chạy từ ký túc xá tới cổng F hoặc `--qa=tai-carbon` để thử riêng Liên thứ hai, bao gồm thử sai và khôi phục bản lưu.
+
+### Viết tiếp tại cổng F
+
+Trong bản nguồn, đoạn [14] của `Game/Story/chapter3.txt` là điểm nối. Cảnh cổng F dùng mốc 22. Trong `Game/Scripts/relay.gd`, hàm `live_gate()` tăng `rattles` khi phía bên kia đã đáp xong. Có thể dùng lần đáp đầu tiên để dẫn sang một hành động mới. Biến `r.kept` ghi lựa chọn ở vòng son, `c.intervals` lưu hai khoảng nghỉ giữa ba tiếng gõ. Thêm hành động mới cần sửa mã và xuất lại game.
+
+Chạy `blender -b -P Tools/relay_cast.py` từ thư mục `Photorealistic` để dựng lại Nhân, áo mưa, bộ đàm, loa và xe máy. Vị trí, chuyển động và tương tác nằm trong `Game/Scripts/relay_set.gd` và `Game/Scripts/relay.gd`.
 
 ## Điều khiển
 

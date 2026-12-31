@@ -308,7 +308,7 @@ func set_mode(next: String,index: int=0) -> void:
 	input_delay = .078
 	toast_time = 0.
 	if qa_mode=="":
-		var ritual_menu:=ritual!=null and next=="play" and ritual.phase in ["choice","end_keep"]
+		var ritual_menu:=ritual!=null and next=="play" and ritual.phase=="choice"
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if (next in ["play","catch","lift"] and not ritual_menu) else Input.MOUSE_MODE_VISIBLE
 	if next=="play":
 		if director.inspect_time>0.:menu_eye.current=true
@@ -450,6 +450,7 @@ func save_progress() -> void:
 	var next_save:={"schema":1,"stage":stage,"items":items.duplicate(),"at":at,"loops":loops,"memory":memory.snapshot(alarm_on,phone_seen)}
 	if ritual and ritual.mark>0:
 		next_save.court=ritual.mark
+		if ritual.mark>=12:next_save.kept=ritual.kept
 		if ritual.carbon and ritual.mark>=13:next_save.knocks=ritual.carbon.intervals.duplicate()
 	if profile.record(next_save):
 		can_continue=true
@@ -615,7 +616,7 @@ func goal_tip() -> String:
 
 func location_title() -> String:
 	var p:=player.position
-	if ritual and ritual.carbon and ritual.carbon.indoors():return "PHÒNG D1-104"
+	if ritual and ritual.carbon and ritual.carbon.relay.active:return ritual.carbon.relay.location()
 	if ritual and p.y<1.:return "SÂN MÁI VÒM" if p.z<=-37. else "SÂN SAU A5"
 	if stage<2:return "D1-104     22:00"
 	if p.z< -28. or p.x>62.49 or p.x<17.5 or p.z>17.:
@@ -1049,7 +1050,7 @@ func _input(event: InputEvent) -> void:
 	if (resting>0. or director.inspect_time>0.) and mode=="play" and event is InputEventMouseMotion:return
 	if event is InputEventMouseMotion:
 		if mode=="play":
-			if ritual and ritual.phase in ["choice","end_keep"]:
+			if ritual and ritual.phase=="choice":
 				ritual.hover_mouse(event.position)
 				return
 			if ritual and not ritual.movable():
@@ -1515,7 +1516,7 @@ func _process(dt: float) -> void:
 	if audio.rain and not lift.paused:
 		var zone:="hall"
 		if mode=="lift":zone="car"
-		elif stage<2 or (ritual and ritual.carbon and ritual.carbon.indoors()):zone="dorm"
+		elif stage<2:zone="dorm"
 		elif audio.is_outside or (ritual and player.position.y<2.):zone="yard"
 		elif in_class():zone="class"
 		elif player.position.x>53. and player.position.z< -8. and player.position.z> -19.5:zone="stairs"

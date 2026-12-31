@@ -37,10 +37,14 @@ const COURT_STARTS = [
 	["Ghế đá dưới mưa",11,[5218,6,-4162,310,-150]],
 	["Liên thứ hai",12,[4950,6,-4330,0,-220]],
 	["Bàn cuối sân",14,[4200,6,-6390,0,-320]],
-	["Tiếng chuông quen",15,[4200,6,-6390,0,-90]],
+	["Dây loa tới F1",15,[4200,6,-6390,0,-90]],
+	["Đội âm thanh",16,[9640,4,-8810,0,-170]],
+	["Chạy dọc dãy loa",18,[10390,4,-8857,0,-70]],
+	["Ba đèn hậu",20,[14300,4,1732,0,-90]],
+	["Cổng F",22,[22621,4,-2604,0,0]],
 ]
-const COURT_LAST := 17
-const COLUMNS_HEIGHT := 12
+const COURT_LAST := 22
+const COLUMNS_HEIGHT := 14
 var court_unlocked := 0
 var unlocked := -1
 var replay := {}
@@ -164,8 +168,7 @@ func valid(data) -> bool:
 	for n in at:
 		if not n is int or absi(n)>100000:return false
 	if at[1]<-25 or at[1]>1450 or absi(at[4])>1390:return false
-	# Old window saves have no court field. Only accept new landmarks
-	# on the ground between the broken window and the covered court.
+	if data.has("kept") and (not data.kept is bool or not data.has("court")):return false
 	if data.has("knocks"):
 		var timing=data.knocks
 		if not data.has("court") or not timing is Array or timing.size()!=2:return false
@@ -174,7 +177,15 @@ func valid(data) -> bool:
 	if data.has("court"):
 		var mark=data.court
 		if step!=15 or not mark is int or mark<1 or mark>COURT_LAST:return false
-		return at[0]>=2750 and at[0]<=6450 and at[2]>=-7700 and at[2]<=-1960 and at[1]<=35
+		if at[1]>35:return false
+		var court_area:bool=at[0]>=2750 and at[0]<=6450 and at[2]>=-7700 and at[2]<=-1960
+		if mark<=15:return court_area
+		# Migrate old in-room positions, but reject malformed field saves.
+		if mark<=17 and court_area:return true
+		if mark<=18:return at[0]>=9000 and at[0]<=10800 and at[2]>=-9550 and at[2]<=-8330
+		if mark<=20:return at[0]>=13800 and at[0]<=14800 and at[2]>=1530 and at[2]<=2290
+		if mark==21:return at[0]>=15600 and at[0]<=18500 and at[2]>=1010 and at[2]<=1630
+		return at[0]>=22300 and at[0]<=23100 and at[2]>=-2920 and at[2]<=-2200
 	if step<=1 and (at[0]<1740 or at[0]>2360 or at[2]>=-30240 or at[2]<-30950):return false
 	if step>=4 and (at[0]<1730 or at[0]>6250 or at[2]<-1910 or at[2]>1710):return false
 	return true

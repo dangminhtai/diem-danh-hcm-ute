@@ -1,7 +1,7 @@
 ĐIỂM DANH
 LIÊN THỨ HAI
 
-Bản chơi tiếp từ ghế đá, sau khi Tài gỡ lá bùa.
+Từ sân mái vòm, cả hai quyết định ở vòng son đều dẫn tới tiếng gõ.
 Các dòng có tên người nói là lời trong game. Phần còn lại dành cho người viết tiếp.
 
 [01] Móng tay
@@ -32,62 +32,86 @@ Ba mươi chín đứa mặc áo trắng đứng chen giữa hai cái bàn. Tay 
 Giọng con gái — Đừng nhúc nhích. Tắt đèn đi.
 Tài (nghĩ) — Ba mươi chín đứa. Vậy ai đang viết?
 
-[04] Liên hai
+[04] Giấy lót
 
-Trên bàn cuối sân có tờ biên nhận kẹp một lớp giấy than úp ngược. Người chơi miết thân bút qua từng dòng. Nét hằn ở mặt sau hiện ra. Học phần Machine Learning. Có mặt bốn mươi. Đã thu ba mươi chín. Dòng trả lại bài thứ bốn mươi mang chữ ký của Tài. Cột người nhận ghi “D1-104”. Dưới cùng, một câu viết đè lên chữ ký.
+Người chơi miết thân bút qua tờ giấy than trên bàn cuối sân. Bài số 40, trả tại A5-401, ký nhận Tài. Dưới nét móc quen có một lỗ thủng. Tờ phiếu này từng được lót lên một tờ khác.
 
-Tài — Chữ ký này… cái nét móc bị đứt là của mình.
+Tài — Nét móc bị đứt… chữ ký của mình.
 Tài — Mình có vô thi đâu?
-Giọng con gái — Anh lật tờ giấy lại đi.
+Giọng con gái — Anh lật lại coi. Có người viết bên kia.
 
-Mặt sau là nét bút ấn sâu đến lủng giấy. “Em gọi đến cuộc thứ mười bốn thì anh bắt máy.”
+[05] Loa thử
 
-[05] Phòng thi
+Mặt kia hằn ngược ba đường dây của phiếu mượn dàn loa cho giải bóng đá. Nét ấn xuyên cả hai tờ. Chỗ ký nhận chỉ còn một chữ N. Giống hệt nét bút trên bộ đàm 01 ở F1. Vệt bẩn cuối cùng giống mực bút bi đang dính trên ngón tay Tài.
 
-Tài — Mười bốn cuộc… cuộc nào cũng nhỡ mà.
+Chiếc loa kẹp trên chân sắt cạnh sân phát lại ba tiếng gõ của Tài. Cuộn dây nằm dưới đất giật nảy, kéo căng về phía F1. Đằng kia có ánh đèn cầu cứu.
 
-Bên kia bàn, có tiếng báo thức rè như bị nhốt trong lon sữa. Đồng hồ trong ký túc xá của Tài cũng kêu rè như thế, từ hôm cậu để quạt bàn rớt trúng nó. Giữa hai vạch sơn trên sân là một căn phòng. Móc áo mưa, giường tầng, thời khóa biểu. Cả cái ghế nhựa cậu vẫn dùng chặn cửa.
+Tài — Có người đang đập cái gì bên F1 kìa.
+Giọng con trai — Ê! Bên này! Kẹt chân tui rồi!
 
-Tài — Mười giờ rồi á?
+[06] Nâng thùng
 
-[06] Để quên
+Nhân, nam sinh đội âm thanh, đang thu dàn loa sau buổi chạy thử. Bánh của thùng máy nằm đè lên chân cậu. Tay Nhân với tới cái kích dưới thùng nhưng không với tới thanh nối văng cạnh cuộn dây. Tài tìm thanh nối, lắp lại, bơm kích. Mỗi lần nâng, tiếng gõ trong bụng loa lại dồn xuống sát mặt đất. Đủ cao, Nhân rút chân ra, chống tay đứng dậy rồi đi tới bàn trộn.
 
-Bước qua cửa. Màn hình trên bàn sáng lên. Chiếc điện thoại vỡ vẫn nằm trong túi Tài, chỉ hiện được giờ. Cái trên bàn mới là máy cậu để quên.
+Giọng con trai — Cái cán… rớt chỗ cuộn dây! Lấy giùm tui!
+Nhân — Ra rồi… Cảm ơn ông. Tui là Nhân.
+Nhân — Lúc nãy tui thử mic. Tui nói “một, hai, ba”.
+Nhân — Nó đếm bốn. Rồi đẩy cái thùng xuống.
 
-Giọng con gái — Anh ơi, giữ cửa cho em với!
-Tài (nghĩ) — Cái áo mưa trên móc… mình đang mặc nó mà.
+[07] Đường hồi
 
-Cánh cửa tự kéo vào khung. Cậu chưa kịp chạm tới tay nắm. Dưới gầm giường, một giọt nước rơi ngược lên vạt áo mưa.
+Trên máy còn chạy một vòng thu âm. Nhân giữ nắp, Tài đối chiếu nét hằn ở mặt sau liên hai với ba ổ trên máy. Lật giấy về mặt đọc được. Lần từng dây từ I, II, III đến đúng ổ. Rút sai, tiếng rít kéo một bóng áo trắng lại gần. Rút đúng, máy nhả bộ phát cầm tay số 01. Bộ phát vẫn giữ mẫu âm cuối cùng, ba tiếng gõ của chính người chơi.
 
-[07] Cuộc thứ mười bốn
+Nhân — Soi mặt sau tờ giấy. Rút theo đường dây, đừng theo số ổ.
+Nhân — Thử nút phát lại. Nhìn coi nó chạy về đâu.
 
-Chiếc điện thoại hiện đúng màn hình Tài đã thấy lúc vội đi học. Mười bốn cuộc gọi nhỡ. Có tiếng của cậu phát ra từ chính cái loa thoại, nhỏ và ngái ngủ.
+[08] Thử tiếng
 
-Trong điện thoại — Mười bốn cuộc gọi nhỡ?
-Trong điện thoại — Anh dậy rồi nè.
+Tài tự phát ba tiếng gõ qua chiếc loa thử. Bóng người lao về phía loa. Lúc tắt tiếng, nó quay cả thân về phía Tài. Một máy khác trên kênh 02 bắt đầu chỉ đường.
 
-Có tiếng ai nuốt nước bọt ở đầu dây. Rồi một giọng đáp ở giường tầng, ngay sau lưng Tài.
+Nhân — Nó chạy theo tiếng! Qua dãy loa đi! Tui giữ bàn!
+Máy 02 — Cầu dao ở mép sân bóng. Kéo xuống!
 
-Giọng con gái — Em vô được rồi.
+[09] Hết giờ
 
-[08] Ngoài cửa
+Người chơi chạy dọc lối bên hông Trung tâm Việt Đức. Mỗi lần phát lại, chiếc loa vừa chạy qua nháy theo nhịp gõ. Thứ sau lưng đổi hướng, dừng nghe đến tiếng cuối. Phải giành đủ khoảng trống để kéo cần dưới cột loa ở sân bóng. Nguồn cắt, cả dãy tắt lần lượt. Vẫn có tiếng gõ trong nhà xe.
 
-Một vạt áo vàng lướt qua ô kính. Từ ngoài hành lang, ai đó dùng đuôi bút gõ đúng ba tiếng Tài đã gõ lúc nãy. Lần này sau tiếng thứ ba là giọng Tài.
+Máy 02 — Tui để chìa trong tủ. Mở thùng có người gõ lại.
+Tài — Nhân? Sao giọng ông nghe… gần dữ vậy?
 
-Ngoài cửa — Có ai trong đó không?
-Tài (nghĩ) — Mình nín thở. Sao bên kia cũng nín?
+DƯỚI YÊN XE
 
-Người chơi có thể áp tay lên cửa. Một bàn tay bên kia ép sát vào đúng chỗ ấy. Cổ tay áo mưa vàng, ngón út cong lại. Mỗi lần cậu gõ, cái bóng gõ trả.
+[10] Ba đèn hậu
 
-[09] Cái thứ tư
+Trên thành tủ có móc chìa khóa chung của đội âm thanh. Ba xe chở thiết bị đỗ dưới ba mái liên tiếp. Tài nhấn phát lại. Hai bộ nhận trên xe nháy đúng ba nhịp. Một chiếc nháy thêm tiếng thứ tư, từ trong thùng. Có thể đi sát từng chiếc, thử lại bao nhiêu lần cũng được. Mở nhầm, còi xe hú. Có tiếng gót chạy từ mái bên cạnh.
 
-Lần đầu Tài gõ, người bên ngoài đặt bút xuống. Một tiếng gõ khác bật lên dưới mặt giường. Ở bên này.
+Giọng con gái — Ba cái đầu là anh.
+Giọng con gái — Cái sau… hồi nãy em đâu có gõ.
 
-Giọng con gái — Hồi nãy anh có nghe em gõ cái thứ tư không?
-Giọng con gái — Lần này… tay em đang bị giữ.
+[11] Pin rời
 
-Bàn tay thứ hai thò ra dưới giường, siết ngang cổ tay cô. Tay nắm cửa bắt đầu hạ xuống. Nếu quay lại, Tài sẽ thấy ba mươi chín đứa đứng chen bên ngoài. Những khuôn mặt áp vào ô kính cùng nghiêng đi theo từng bước của cậu. Qua khe vai, ở tận cuối hàng, thấp thoáng màu áo mưa vàng.
+Chìa xoay. Nắp thùng bật lên. Dưới một nửa vé xe có chiếc máy 02, miếng băng trắng ghi NHÂN. Cục pin rời được quấn riêng. Mưa trên nắp chảy vào khe pin khô. Dòng phụ đề kế tiếp vẫn đến từ máy Tài cầm.
 
-Cậu vẫn có thể đi lại, rọi đèn, nhìn qua kính và gõ đáp. Không ai mở cửa hộ người chơi.
+Tài — Máy hai của Nhân… pin còn nằm ngoài mà.
+Máy 02 — Đậy nắp lại đi. Nó đang nhìn xuống đó.
 
-Điểm dừng để viết tiếp. Chưa xác nhận người ở ngoài, người đang giữ tay, chủ máy vỡ hay cuộc gọi nào đã được bắt. Cửa vẫn còn chốt.
+[12] Hai nửa
+
+Nửa vé có dấu Cổng F. Đèn báo trên chiếc máy bấm vé lưu động cạnh cổng sáng lên. Mặt kia của tấm vé còn kẹt trong khe. Cổng sắt vẫn khóa. Người chơi đi qua nhà xe, tới máy và tự ráp hai mép vé trên kính sáng. Mỗi đường cắt khớp với đúng một chỗ. Hai nửa cùng biển số, cùng giờ vào, nhưng đều ghi chữ VÀO.
+
+Tài — Hai nửa này… đều là liên giao cho người gửi xe.
+
+[13] Người bên kia
+
+Máy nhả vé. Trong ánh đèn pha bên ngoài hàng rào, một người mặc áo mưa vàng bước tới sát cổng. Người đó đứng lệch một nhịp so với Tài. Khi Tài dịch ngang, người đó dịch theo. Nếu Tài giữ bùa, người bên kia cũng có một lá bùa trên trán. Nếu Tài gỡ, một bàn tay trắng vẫn níu lấy cổ tay áo nó.
+
+Giọng con gái — Anh đừng đưa vé. Hỏi coi nó vô đây hồi mấy giờ.
+
+[14] Lần gửi tiếp theo
+
+Tài có thể gõ lên song sắt, phát nhịp qua bộ đàm, tự đi dọc cổng hoặc quay lại nhà xe. Gõ ba tiếng. Bên kia làm theo. Tiếng thứ tư vang lên ngay bên trong áo mưa Tài. Người bên kia ngừng bắt chước và chỉ qua vai cậu.
+
+Ngoài cổng — Anh đứng né ra chút. Em nhìn người sau lưng anh.
+Máy 01 — Đừng quay lại. Cho em mượn mắt anh một chút nữa thôi.
+
+Mốc nối cho người viết tiếp nằm ở cổng F. Cả hai phía cổng vẫn sống, đồng hồ vẫn chạy, người chơi vẫn đi lại. Chưa xác nhận chủ giọng nói, số người ở cổng hay ai là người đã ký nhận bài thay Tài.
