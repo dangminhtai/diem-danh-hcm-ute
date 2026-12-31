@@ -1,6 +1,8 @@
 extends Node3D
 
 const SetPiece = preload("res://Scripts/ritual_set.gd")
+const Carbon = preload("res://Scripts/carbon.gd")
+var carbon: Carbon
 const SCRIPT_TEXT = "res://Story/chapter2.txt"
 const WINDOW = Vector3(50.343,12.79,-17.88)
 const VOW = ["Gỡ bùa", "Giữ nguyên"]
@@ -205,8 +207,30 @@ func setup(game, checkpoint:int) -> void:
 		11:
 			priest.spawn(EXIT,ENTRY[1])
 			bench()
+		_:
+			priest.spawn(EXIT,ENTRY[1])
+			stage_set.reveal()
+			begin_carbon(checkpoint)
 	last_master=priest.position
 	priest.pose(0.)
+
+func begin_carbon(checkpoint:int) -> void:
+	quiet()
+	clear_line()
+	fingers.hide()
+	stage_set.fallen.hide()
+	stage_set.girl.hide()
+	stage_set.scare.hide()
+	stage_set.warm.show()
+	carbon=Carbon.new()
+	add_child(carbon)
+	var lines:=parse_text(FileAccess.get_file_as_string("res://Story/chapter3.txt"))
+	for id in lines:script_lines[id+17]=lines[id]
+	set_phase("carbon")
+	carbon.setup(self,checkpoint)
+	h.flashlight=false
+	h.visual(0.,g.stress,true)
+	if checkpoint==0:save(12)
 
 func set_phase(next:String) -> void:
 	phase=next
@@ -226,17 +250,19 @@ func set_phase(next:String) -> void:
 		h.running=false
 		h.moving=false
 		h.weight=0.
-	if phase in ["ledge","fall","wake","torch","bench","search","empty","heels","end","end_keep"]:hide_gear()
+	if phase in ["ledge","fall","wake","torch","bench","search","empty","heels","end_keep"]:hide_gear()
 	sync_mouse_mode()
 
 func can_aim() -> bool:
+	if carbon:return carbon.can_aim()
 	return movable() or phase in ["wake","mind","reply","bells","chant","light","keep","tear","listen"]
 
 func aim_look(delta:Vector2) -> void:
+	if carbon and carbon.rub_motion(delta):return
 	if can_aim():h.aim(delta)
 
 func carrying_torch() -> bool:
-	return mark>=2 and phase not in ["bench","search","empty","heels","end"]
+	return mark>=2 and phase not in ["bench","search","empty","heels"]
 
 func active_seals_left() -> int:
 	return 8-mark if mark in [4,5,6,7] else 0
@@ -254,6 +280,7 @@ func beam(p:Vector3,cone:=.905) -> bool:
 	return h.flashlight and alignment(p)>cone
 
 func goal() -> Vector3:
+	if carbon:return carbon.goal()
 	match phase:
 		"torch":return TORCH
 		"approach":
@@ -276,6 +303,7 @@ func goal() -> Vector3:
 	return h.position
 
 func goal_text() -> String:
+	if carbon:return carbon.objective()
 	match phase:
 		"torch":return "Nhặt lại đèn pin"
 		"approach":return "Tìm người bị thương"
@@ -297,10 +325,10 @@ func goal_text() -> String:
 		"bench":return "Nhặt đèn dầu bên ghế"
 		"search":return "Nhìn lại phía sau" if not gaze_back else "Quay lại ghế đá"
 		"empty":return "Đừng để nó thấy"
-		"end":return "Còn ai chưa nộp bài không?"
 	return "Kẻ theo sau"
 
 func tip() -> String:
+	if carbon:return carbon.tip()
 	match phase:
 		"torch":return "Đèn nằm trong vệt sáng dưới chân cửa sổ."
 		"approach":return "Nghe bên hông A5. Rọi đèn vào kính vỡ để báo người đang chạy tới."
@@ -321,6 +349,7 @@ func tip() -> String:
 	return "Esc để tạm dừng."
 
 func prompt() -> String:
+	if carbon:return carbon.prompt()
 	if not movable():return ""
 	var p:=goal()
 	if phase=="pull":return "Thả tay   ·   Lùi qua vệt son"
@@ -355,6 +384,7 @@ func say(id:int,n:=0) -> void:
 	if id==17:
 		g.audio.located("vo_teacher",h.position+Vector3(0,1.6,12),-1.2,1.,38.)
 		duration=maxf(duration,g.audio.streams.vo_teacher.get_length()+.45)
+	if id>17 and carbon:duration=carbon.line_duration(id-17,n,duration)
 	remaining=duration
 
 func clear_line() -> void:
@@ -416,7 +446,9 @@ func use() -> void:
 	if controls>0.:return
 	if phase=="choice":choose(choice);return
 	if phase=="end_keep":activate_ending();return
-	if phase=="end":g.to_menu();return
+	if carbon:
+		carbon.use()
+		return
 	if phase=="wake":get_up=maxf(1.,get_up);return
 	if phase=="search":
 		if close_to(BENCH,1.36) and t>1.2:hide_girl()
@@ -543,9 +575,11 @@ func save(at:int) -> void:
 	g.save_progress()
 
 func movable() -> bool:
+	if carbon:return carbon.movable()
 	return phase in WALK
 
 func key(k:int) -> bool:
+	if carbon and carbon.key(k):return true
 	if phase=="choice":
 		match k:
 			KEY_1,KEY_KP_1:choose(0)
@@ -1193,10 +1227,7 @@ func after_rain(dt:float) -> void:
 					g.audio.located("heel",h.position+Vector3(1.,0,9.-3.*i),-6.+i,.94)
 			if once(4,3.62):say(17)
 			if t>3.62 and remaining<=0.:
-				g.fade=minf(1.,g.fade+dt*.84)
-				if g.fade>=1.:
-					quiet()
-					set_phase("end")
+				begin_carbon(0)
 
 func tick(dt:float) -> void:
 	t+=dt
@@ -1205,7 +1236,7 @@ func tick(dt:float) -> void:
 	g.hint_time=maxf(0.,g.hint_time-dt)
 	g.objective_time=maxf(0.,g.objective_time-dt)
 	g.blink=move_toward(g.blink,0.,dt*2.25)
-	if phase not in ["dawn","tear","heels","end","end_keep","fall","wake","bench"]:
+	if phase not in ["dawn","tear","heels","end_keep","fall","wake","bench"]:
 		g.fade=move_toward(g.fade,0.,dt*1.54)
 	if phase=="ledge":g.dialogue.tick(g,dt)
 	g.audio.is_outside=h.position.z> -39.
@@ -1242,6 +1273,7 @@ func tick(dt:float) -> void:
 		"keep","dawn":morning(dt)
 		"tear":escape(dt)
 		"bench","search","empty","heels":after_rain(dt)
+		"carbon":carbon.tick(dt)
 	max_shift=maxf(max_shift,flat(priest.position-last_master))
 	last_master=priest.position
 	if phase in ["ankle","dropped","mind","reply","choice"]:
@@ -1277,14 +1309,13 @@ func draw_hud(ui) -> void:
 			"Tiếng chân trần lùi dần vào màn mưa ngoài rìa sân. Trời hửng sáng. Tài đã bước khỏi vòng son. Ngón út bên trái vẫn còn cong lại.",
 			END_KEEP_ACTIONS)
 		return
-	if phase=="end":
-		ui.center(goal_text(),800,433,40,ui.WHITE,ui.BOOK)
-		ui.center("E    Về màn hình chính",800,761,20,ui.FOG,ui.FONT)
-		return
+	if carbon:carbon.draw(ui)
 	if movable() or phase=="mind":
 		var hint:bool=g.hint_time>0.
 		var auto_remind:bool=g.settings.assist and stalled_time>24. and fmod(stalled_time-24.,38.)<6.5
 		var show_banner:bool=hint or auto_remind or g.objective_time>0.
+		if carbon and not hint and ((carbon.state=="cross" and carbon.watcher>0.) or carbon.state=="ajar"):
+			show_banner=false
 		if show_banner:
 			ui.rect(56,57,3,56,ui.GOLD)
 			ui.txt(g.location_title(),79,72,14,ui.FOG,ui.wide)
@@ -1294,7 +1325,7 @@ func draw_hud(ui) -> void:
 		var prompt_text:=prompt()
 		ui.reticle("court" if prompt_text!="" else "",prompt_text)
 		var show_pin:bool=(g.settings.assist and (g.objective_time>0. or phase in ["approach","escort"] or stalled_time>14.)) or hint
-		if show_pin and prompt_text.is_empty() and phase not in ["search","empty","heels"] and not (phase=="approach" and route_index<3):
+		if show_pin and (not carbon or carbon.show_pin()) and prompt_text.is_empty() and phase not in ["search","empty","heels"] and not (phase=="approach" and route_index<3):
 			ui.waypoint(g.project_marker(goal(),true),ui.GOLD,false)
 		if phase in ["posts","rescue","pull","ankle","dropped"]:
 			var gy:=206 if (show_banner and (hint or auto_remind)) else (136 if show_banner else 58)
@@ -1337,7 +1368,7 @@ func draw_hud(ui) -> void:
 		ui.center("Giữ chuột phải ở mỗi bên để soi lại      1 / 2  ·  ← →     Chọn      E / Enter     Xác nhận",800,842,17,ui.FOG,ui.FONT)
 	if caption.is_empty():return
 	# For the voiced final line [17], respect the player's subtitle toggle just like Chapter 1!
-	if section==17 and not g.settings.subtitles:return
+	if not g.settings.subtitles and (section==17 or (carbon and carbon.is_voiced(section-17,index))):return
 	var ghost:=speaker in ["Giọng con gái","Cô gái","Cả lớp"]
 	var color:Color=ui.TEAL if ghost else (ui.GOLD if speaker=="Thầy pháp" else ui.FOG)
 	if speaker=="Giọng phụ nữ":color=Color("f4bbb0")

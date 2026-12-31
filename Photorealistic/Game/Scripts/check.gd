@@ -21,6 +21,15 @@ func run(game,qa_mode: String,output: String) -> void:
 	g.simulation_active=true
 	await frames(10)
 	if not require(g.mode=="title" and g.profile.location=="user://qa-tai-d104.cfg","boot/profile"):return
+	if test_name in ["tai-carbon","tai-carbon-frames"]:
+		g.profile.unlocked=15
+		g.profile.court_unlocked=11
+		g.profile.record(g.profile.court_scene_start(4))
+		g.command("continue")
+		if test_name=="tai-carbon-frames":await carbon_frames()
+		else:await carbon_route()
+		if not failed:g.shutdown()
+		return
 	if test_name=="tai-court-frames":
 		await court_frames()
 		return
@@ -952,7 +961,7 @@ func court_route():
 	if not require(g.Ritual.compatible(g.ritual.script_lines,rewrite) and rewrite[2][-1][1].ends_with("được nè."),"editable subtitle copy"):return
 	if not require(not g.Ritual.compatible(rewrite,g.Ritual.parse_text(page.replace("[12]","[92]"))),"invalid text falls back"):return
 	var invalid=g.profile.checkpoint.duplicate(true)
-	invalid.court=12
+	invalid.court=18
 	if not require(not g.profile.valid(invalid),"reject impossible court mark"):return
 	var r=g.ritual
 	var opening:Vector3=r.priest.position
@@ -1081,12 +1090,12 @@ func court_route():
 	if failed:return
 	await frames(224)
 	if not require(r.hoof==3 and r.caption==g.Case.LINES.teacher,"three heels and final line"):return
-	await court_wait("end")
-	await press(KEY_E)
-	if not require(g.mode=="title" and g.profile.checkpoint.court==11,"ending returns to title"):return
+	await court_wait("carbon")
+	if not require(g.mode=="play" and g.ritual.carbon.state=="desk" and g.profile.checkpoint.court==12,"teacher leads directly to desk"):return
+	g.command("title")
 	g.command("continue")
 	await frames(5)
-	if not require(g.ritual.phase=="bench" and not g.ritual.stage_set.torch.visible,"resume before final scene"):return
+	if not require(g.ritual.phase=="carbon" and not g.ritual.stage_set.torch.visible,"resume at carbon desk"):return
 	if test_name=="tai-court":
 		await court_variants()
 		if failed:return
@@ -1138,8 +1147,8 @@ func court_variants():
 	await court_wait("empty")
 	await court_wait("heels")
 	if not require(not r.light_raised and not r.stage_set.girl.visible,"rain extinguishes lamp if idle"):return
-	await court_wait("end")
-	if not require(r.hoof==3,"idle ending"):return
+	await court_wait("carbon")
+	if not require(r.hoof==3 and r.carbon.state=="desk","idle continuation"):return
 	print("COURT VARIANTS PASS")
 
 func court_frames():
@@ -1198,3 +1207,223 @@ func court_frames():
 		await photo("court-"+str(mark))
 	print("COURT FRAMES PASS")
 	g.shutdown()
+
+func carbon_act(wanted:String):
+	if failed:return
+	var r=g.ritual
+	var c=r.carbon
+	if not require(c and c.state==wanted,"carbon state "+wanted+" at "+str(h.position)):return
+	look(c.goal())
+	halt()
+	for i in 650:
+		if r.controls<=0. and (not c.prompt().is_empty() or wanted in ["rub","call"]):break
+		await frames(1)
+	if wanted not in ["rub","call"] and not require(not c.prompt().is_empty(),"carbon prompt "+wanted):return
+	await press(KEY_E)
+
+func carbon_route():
+	await court_act("bench")
+	if failed:return
+	look(h.position+Vector3.BACK*4.)
+	await frames(32)
+	look(g.ritual.BENCH+Vector3.UP)
+	await court_wait("empty")
+	await press(KEY_F)
+	await court_wait("carbon")
+	if failed:return
+	var c=g.ritual.carbon
+	if not require(g.mode=="play" and g.profile.checkpoint.court==12 and g.ritual.script_lines.size()==26,"seamless third screenplay"):return
+	await walk(49.5,-43.5)
+	await carbon_act("desk")
+	await frames(11)
+	await carbon_act("desk")
+	await frames(39)
+	await carbon_act("desk")
+	if not require(c.state=="reply" and c.intervals[1]>c.intervals[0]+350,"free knock pattern"):return
+	var rhythm:Array=c.intervals.duplicate()
+	for i in 1020:
+		if c.state=="cross":break
+		await frames(1)
+	if not require(c.state=="cross" and c.heard_echo==3 and g.profile.checkpoint.knocks==rhythm,"echo and save"):return
+	if not check_disk():return
+	print("CARBON taps ",rhythm," saved")
+	await walk(48.28,-43.52)
+	await walk(48.12,-45.62)
+	await press(KEY_F)
+	for i in 370:
+		if g.mode!="play":break
+		await step_toward(c.PAGE,true)
+	halt()
+	if not require(g.mode=="catch","running past the proctor is fatal"):return
+	await frames(130)
+	if not require(g.mode=="death" and g.profile.checkpoint.court==13,"retry just before rows"):return
+	g.command("checkpoint")
+	await frames(24)
+	c=g.ritual.carbon
+	if not require(c.state=="cross" and c.intervals==rhythm and g.items.has("pen"),"persistent rhythm and inventory"):return
+	for i in 2050:
+		if g.mode!="play" or c.state!="cross":break
+		if c.watcher>0.:
+			halt()
+			await frames(1)
+		else:await step_toward(c.PAGE)
+	halt()
+	if not require(g.mode=="play" and c.state=="sheet" and c.glances>0,"cross safely"):return
+	await walk(42.,-63.91)
+	await carbon_act("sheet")
+	if not require(c.state=="rub","lift sheet"):return
+	await frames(39)
+	g.ritual.aim_look(Vector2(430,0))
+	await frames(30)
+	if not require(c.row==1,"mouse reveals first line"):return
+	for i in 2:await carbon_act("rub")
+	if not require(c.row==3 and not c.on_back,"keyboard reveals two lines"):return
+	await frames(580)
+	await carbon_act("rub")
+	if not require(c.on_back,"turn over the carbon copy"):return
+	await carbon_act("rub")
+	if not require(c.state=="door" and c.scene.room!=null and g.profile.checkpoint.court==15,"room materializes"):return
+	await press(KEY_TAB)
+	if not require(g.mode=="journal","open notebook"):return
+	g.command("copy_note")
+	if not require(g.note_key=="copy_note" and g.mode=="note","retained copy"):return
+	await press(KEY_ESCAPE)
+	await frames(22)
+	await press(KEY_ESCAPE)
+	if not require(g.mode=="play","return to room"):return
+	await walk(40.63,-63.9)
+	await walk(40.63,-66.67)
+	await walk(42.,-67.07)
+	await carbon_act("door")
+	await frames(72)
+	await walk(42.,-70.58)
+	if not require(c.state=="phone" and c.indoors(),"walked inside D1-104"):return
+	await frames(80)
+	if not require(c.scene.door.rotation.y<.002,"door latched"):return
+	await walk(40.91,-71.1)
+	await walk(40.91,-73.06)
+	await carbon_act("phone")
+	if not require(c.state=="call","listen at phone"):return
+	await frames(305)
+	if not require(g.ritual.section==24 and g.ritual.index==2,"voice under bed"):return
+	await frames(175)
+	await carbon_act("call")
+	if not require(c.state=="visitor","visitor outside"):return
+	await walk(41.78,-70.77)
+	await walk(42.,-69.73)
+	await frames(331)
+	if not require(c.heard_echo==3 and c.scene.outside.visible,"personal rhythm at door"):return
+	await carbon_act("visitor")
+	await frames(275)
+	if not require(c.state=="inside","last sound behind us"):return
+	await walk(40.87,-70.19)
+	look(c.BUNK)
+	await frames(220)
+	if not require(c.state=="ajar" and c.scene.palms.visible and g.mode=="play" and c.scene.handle.rotation.z>.3,"live cliffhanger"):return
+	if not check_disk():return
+	if not require(g.ritual.stage_set.pupils.visible and g.ritual.stage_set.faces.size()==39,"class at door"):return
+	await walk(42.,-69.72)
+	await carbon_act("ajar")
+	await frames(44)
+	if not require(c.knock_count==2 and c.answer<0. and g.mode=="play","repeat knocks at open cliffhanger"):return
+	var saved:Dictionary=g.profile.checkpoint.duplicate(true)
+	g.command("checkpoint")
+	await frames(65)
+	if not require(g.ritual.carbon.state=="visitor" and g.ritual.carbon.intervals==rhythm,"replay final exchange"):return
+	g.command("chapters")
+	if not require(g.profile.court_count()==8 and g.profile.scene_index(saved)==23,"all earned chapter shortcuts"):return
+	g.replay_from(21)
+	await frames(24)
+	if not require(g.ritual.carbon.state=="desk" and g.profile.checkpoint==saved,"replay separate from main"):return
+	var broken:Dictionary=saved.duplicate(true)
+	broken.knocks=[-1,9999]
+	if not require(not g.profile.valid(broken),"invalid rhythm rejected"):return
+	g.command("title")
+	print("CARBON PASS ",steps," checks, walked ",snappedf(distance,.1),"m")
+
+func carbon_frames():
+	g.simulation_active=false
+	for mark in [12,13,14,15,16,17]:
+		var data:Dictionary=g.profile.scene_start(15)
+		data.court=mark
+		data.at=[4200,6,-6388,0,0]
+		g.profile.record(data)
+		g.command("checkpoint")
+		var r=g.ritual
+		var c=r.carbon
+		for n in 57:r.tick(1./60.)
+		match mark:
+			12:
+				look(c.PEN)
+				await photo("01-ban")
+				r.use()
+				for n in 27:r.tick(1./60.)
+				r.use()
+				for n in 12:r.tick(1./60.)
+				r.use()
+				for n in 203:r.tick(1./60.)
+				await photo("02-go")
+			13:
+				look(c.LAST+Vector3.UP)
+				await photo("03-lop")
+				r.place(Vector3(46.95,.05,-49.5),.288,0.)
+				h.flashlight=false
+				for n in 85:r.tick(1./60.)
+				await photo("04-canthi")
+				h.flashlight=true
+				for n in 65:r.tick(1./60.)
+				await photo("05-got")
+			14:
+				look(c.PAGE)
+				r.use()
+				for n in 111:r.tick(1./60.)
+				await photo("06-than")
+				for row in 3:
+					r.use()
+					for n in 45:r.tick(1./60.)
+				await photo("07-biennhan")
+				for n in 510:r.tick(1./60.)
+				r.use()
+				await photo("08-matsau")
+			15:
+				look(c.GLASS)
+				await photo("09-phong")
+				r.place(Vector3(42.,.054,-66.99),0.,0.)
+				look(c.GLASS)
+				r.use()
+				h.flashlight=false
+				for n in 63:r.tick(1./60.)
+				await photo("10-vao")
+			16:
+				look(c.PHONE)
+				await photo("11-d1")
+				r.place(Vector3(40.96,.06,-73.21),1.56,-.43)
+				look(c.PHONE)
+				r.use()
+				for n in 83:r.tick(1./60.)
+				await photo("12-goi")
+			17:
+				r.place(Vector3(41.98,.06,-69.72),PI,0.)
+				h.flashlight=false
+				look(c.GLASS)
+				for n in 188:r.tick(1./60.)
+				await photo("13-kinh")
+				h.flashlight=true
+				for n in 110:r.tick(1./60.)
+				await photo("14-cua")
+				r.use()
+				r.place(Vector3(40.9,.06,-70.17),.32,-.4)
+				look(c.BUNK)
+				for n in 493:r.tick(1./60.)
+				await photo("15-duoi")
+				r.place(Vector3(41.98,.06,-69.72),PI,0.)
+				h.flashlight=false
+				look(c.GLASS)
+				for n in 32:r.tick(1./60.)
+				await photo("15b-lai")
+				g.command("journal")
+				await photo("16-note")
+				g.set_mode("play")
+				g.command("chapters")
+				await photo("17-luu")
+	print("CARBON FRAMES PASS")

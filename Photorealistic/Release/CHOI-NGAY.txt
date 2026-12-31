@@ -1,4 +1,6 @@
-ĐIỂM DANH    /    D1-104 → A5-401                               v1.0.6
+ĐIỂM DANH    /    D1-104 → A5-401                               v1.0.7
+
+Liên thứ hai nối tiếp nhánh Gỡ bùa. Giải nén ZIP rồi mở Choi-ngay.cmd để vào cảnh ghế đá với bản lưu riêng.
 HCM-UTE    •    Windows 64-bit    •    Một người chơi    •    Tiếng Việt
 
 22:00 · NGÀY 01/04 · KÝ TÚC XÁ KHU D
@@ -55,7 +57,7 @@ thư mục game và thử:
 Bản phát hành chưa ký số. Đối chiếu SHA-256 với SHA256SUMS.txt trên trang
 phát hành. Xem thư mục Credits và Typography để biết nguồn và giấy phép.
 
-https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.0.6-d1-104
+https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.0.7-d1-104
 https://github.com/dangminhtai/diem-danh-hcm-ute/issues
 
 Các nhân vật, sự kiện và nội thất từng phòng đều hư cấu. Đây là dự án độc lập.

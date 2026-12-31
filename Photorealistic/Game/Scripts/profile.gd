@@ -34,7 +34,14 @@ const COURT_STARTS = [
 	["Người cầm đèn dầu",2,[5034,6,-2212,180,-60]],
 	["Bốn cột sân mái vòm",4,[4600,6,-4100,0,0]],
 	["Gỡ bùa hay giữ nguyên",10,[4600,6,-5600,0,14]],
+	["Ghế đá dưới mưa",11,[5218,6,-4162,310,-150]],
+	["Liên thứ hai",12,[4950,6,-4330,0,-220]],
+	["Bàn cuối sân",14,[4200,6,-6390,0,-320]],
+	["Tiếng chuông quen",15,[4200,6,-6390,0,-90]],
 ]
+const COURT_LAST := 17
+const COLUMNS_HEIGHT := 12
+var court_unlocked := 0
 var unlocked := -1
 var replay := {}
 
@@ -57,8 +64,24 @@ func scene_start(step: int) -> Dictionary:
 	return {"schema":1,"stage":step,"items":bag,"at":STARTS[step][1].duplicate(),
 		"loops":2 if step>12 else (1 if step==12 else 0),"memory":mem.snapshot(step==0,step>0)}
 
+func court_count() -> int:
+	if unlocked<15:return 0
+	# Keep the four legacy shortcuts. New ones open on first visit.
+	var count:=4
+	while count<COURT_STARTS.size() and COURT_STARTS[count][1]<=court_unlocked:
+		count+=1
+	return count
+
+func scene_index(data:Dictionary) -> int:
+	var slot:int=data.get("stage",-1)
+	if slot==15:
+		for entry in COURT_STARTS:
+			if entry[1]>data.get("court",0):break
+			slot+=1
+	return slot
+
 func court_scene_start(index: int) -> Dictionary:
-	if unlocked<15 or index<0 or index>=COURT_STARTS.size():return {}
+	if index<0 or index>=court_count():return {}
 	var base:=scene_start(15)
 	if base.is_empty():return {}
 	base.court=COURT_STARTS[index][1]
@@ -69,7 +92,10 @@ func record(data: Dictionary) -> bool:
 	if not valid(data):return false
 	if replay.is_empty():checkpoint=data
 	else:replay=data
-	if not replay.is_empty() and data.stage<=unlocked:return true
+	var reached:int=data.get("court",0)
+	var new_scene:=reached>court_unlocked
+	court_unlocked=maxi(court_unlocked,reached)
+	if not replay.is_empty() and data.stage<=unlocked and not new_scene:return true
 	unlocked=maxi(unlocked,data.stage)
 	return flush()
 
@@ -84,6 +110,7 @@ func read_file() -> void:
 	checkpoint={}
 	replay={}
 	unlocked=-1
+	court_unlocked=0
 	var cfg := ConfigFile.new()
 	var ok := false
 	for suffix in ["",".bak"]:
@@ -99,6 +126,10 @@ func read_file() -> void:
 		if saved:
 			var highest=cfg.get_value("story","unlocked",checkpoint.stage)
 			unlocked=highest if highest is int and highest>=checkpoint.stage and highest<STARTS.size() else checkpoint.stage
+			var reached=cfg.get_value("story","court_unlocked",0)
+			court_unlocked=checkpoint.get("court",0)
+			if unlocked==15 and reached is int and reached<=COURT_LAST:
+				court_unlocked=maxi(court_unlocked,reached)
 		ok=true
 		break
 	if not ok:return
@@ -135,9 +166,14 @@ func valid(data) -> bool:
 	if at[1]<-25 or at[1]>1450 or absi(at[4])>1390:return false
 	# Old window saves have no court field. Only accept new landmarks
 	# on the ground between the broken window and the covered court.
+	if data.has("knocks"):
+		var timing=data.knocks
+		if not data.has("court") or not timing is Array or timing.size()!=2:return false
+		for delay in timing:
+			if not delay is int or delay<120 or delay>2500:return false
 	if data.has("court"):
 		var mark=data.court
-		if step!=15 or not mark is int or mark<1 or mark>11:return false
+		if step!=15 or not mark is int or mark<1 or mark>COURT_LAST:return false
 		return at[0]>=2750 and at[0]<=6450 and at[2]>=-7700 and at[2]<=-1960 and at[1]<=35
 	if step<=1 and (at[0]<1740 or at[0]>2360 or at[2]>=-30240 or at[2]<-30950):return false
 	if step>=4 and (at[0]<1730 or at[0]>6250 or at[2]<-1910 or at[2]>1710):return false
@@ -152,7 +188,7 @@ func matches(file: String) -> bool:
 		if settings[key] is float:
 			if not is_equal_approx(settings[key],actual):return false
 		elif actual!=settings[key]:return false
-	return cfg.get_value("story","checkpoint",null)==checkpoint and cfg.get_value("story","unlocked",null)==unlocked
+	return cfg.get_value("story","checkpoint",null)==checkpoint and cfg.get_value("story","unlocked",null)==unlocked and cfg.get_value("story","court_unlocked",null)==court_unlocked
 
 func flush() -> bool:
 	if not checkpoint.is_empty() and not valid(checkpoint):return false
@@ -161,6 +197,7 @@ func flush() -> bool:
 		cfg.set_value("settings",key,settings[key])
 	cfg.set_value("story","checkpoint",checkpoint)
 	cfg.set_value("story","unlocked",unlocked)
+	cfg.set_value("story","court_unlocked",court_unlocked)
 	var tmp := location+".tmp"
 	if cfg.save(tmp)!=OK or not matches(tmp):return false
 	var dir := DirAccess.open("user://")

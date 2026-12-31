@@ -27,7 +27,7 @@ const Case = preload("res://Scripts/case.gd")
 
 func init() -> void:
 	prepare_voices()
-	for key in ["alarm_pulse","lift_bell"]:
+	for key in ["alarm_pulse","lift_bell","carbon_tap","carbon_glass","carbon_rub"]:
 		streams[key]=load("res://Audio/"+key+".ogg")
 	for key in ["murmur","vibration","heel","clock_tick","overload","pen_drop","underfloor","drip","glass_break","caster","lift_motor","sliding_door","bell","beat","breaker","breath","click","flash","key","knock","loop_buzz","loop_danger","loop_drone","loop_rain","page","scream","slam","static","three","thunder","whisper","wrong"]:
 		streams[key] = load("res://Audio/"+key+".ogg")

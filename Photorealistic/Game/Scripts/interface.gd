@@ -58,7 +58,8 @@ func update_fx(dt: float) -> void:
 	pulse = .5+.5*sin(time*3.72)
 	var m: String = game.mode
 	if game.world:
-		game.world.handset.inspect(m=="note" and game.note_key=="wakeup",anim,game.settings.reduced)
+		var listening:bool=m=="play" and game.ritual and game.ritual.carbon and game.ritual.carbon.state=="call"
+		game.world.handset.inspect((m=="note" and game.note_key=="wakeup") or listening,game.ritual.carbon.t if listening else anim,game.settings.reduced)
 	if film:
 		film.set_shader_parameter("fear",game.stress)
 		film.set_shader_parameter("shock",game.shock)
@@ -273,23 +274,21 @@ func chapters():
 	rect(0,0,1600,900,Color("040909be"))
 	tag("ĐIỂM DANH",116,107,RED)
 	txt("Chọn mốc",108,201,72,WHITE,BOOK)
-	var total_unlocked:int=game.profile.unlocked+1+(game.Profile.COURT_STARTS.size() if game.profile.unlocked>=15 else 0)
+	var total_unlocked:int=game.profile.unlocked+1+game.profile.court_count()
 	right("%d mốc đã mở"%total_unlocked,1480,197,21,TEAL,BOLD)
 	line(115,239,1484,239,Color(ASH,.34))
 	var base_count:int=game.Profile.STARTS.size()
 	var total_slots:int=base_count+game.Profile.COURT_STARTS.size()
-	var main_slot:int=game.profile.checkpoint.get("stage",-1)
-	if main_slot==15 and game.profile.checkpoint.has("court"):
-		var cm:int=int(game.profile.checkpoint.court)
-		main_slot=16 if cm<=1 else (17 if cm<=3 else (18 if cm<=9 else 19))
+	var main_slot:int=game.profile.scene_index(game.profile.checkpoint)
+	var rows:int=game.Profile.COLUMNS_HEIGHT
 	for i in range(total_slots):
-		var x:=116+int(i/10)*708
-		var y:=284+(i%10)*48
-		var open:bool=(i<=game.profile.unlocked) if i<base_count else (game.profile.unlocked>=15)
-		var active:bool=open and zone("scene_"+str(i),x-7,y-31,655,44)
+		var x:=116+int(i/rows)*708
+		var y:=277+(i%rows)*42
+		var open:bool=i<total_unlocked
+		var active:bool=open and zone("scene_"+str(i),x-7,y-28,655,40)
 		if active:
-			rect(x-7,y-31,655,44,Color("192222"))
-			rect(x-7,y-31,3,44,RED)
+			rect(x-7,y-28,655,40,Color("192222"))
+			rect(x-7,y-28,3,40,RED)
 		txt("%02d"%(i+1),x+18,y,16,GOLD if open else ASH,BOLD)
 		if open:
 			var label_title:String=game.Profile.STARTS[i][0] if i<base_count else game.Profile.COURT_STARTS[i-base_count][0]
@@ -486,6 +485,15 @@ func draw_note():
 		paragraph("Nhảy từ cửa sổ tầng bốn xuống nền sân mà người không một vết xước. Dưới lưng có một vệt máu loãng bị nước mưa rửa trôi, góc áo mưa phía sau cũng thấm đỏ.",382,426,810,25,INK,BOOK,1.42)
 		paragraph("Có tiếng chân trần giẫm nước đi sát ngay sau gáy mỗi khi mình bước đi.",382,584,810,27,STAMP,Type.HAND,1.34)
 		close_note("Gấp lại",818)
+	elif game.note_key=="copy_note":
+		rect(308,141,984,574,PAPER)
+		draw_texture_rect(page_texture,Rect2(308,141,984,574),false,Color(.57,.46,.372,.18))
+		tag("A5-401    ·    LIÊN HAI",381,226,DUST)
+		txt("Biên nhận trả bài",379,323,51,INK,BOOK)
+		line(381,355,1210,355,DUST,2.)
+		paragraph("Bài số 40. Nơi nhận ghi phòng D1-104. Dưới đó có chữ ký của mình. Nét móc cuối còn đứt y hệt.",382,420,810,25,INK,BOOK,1.42)
+		paragraph("Em gọi đến cuộc thứ mười bốn thì anh bắt máy.",382,565,812,33,STAMP,Type.HAND,1.32)
+		close_note("Gấp lại",818)
 	elif game.note_key=="ritual_note":
 		rect(308,141,984,574,PAPER)
 		draw_texture_rect(page_texture,Rect2(308,141,984,574),false,Color(.57,.46,.372,.18))
@@ -610,16 +618,17 @@ func journal():
 			docs.append(["fall_note","Sau cú rơi tầng bốn"])
 		if game.ritual.mark>=4:
 			docs.append(["ritual_note","Lời dặn ở sân mái vòm"])
+		if game.ritual.mark>=15:docs.push_front(["copy_note","Biên nhận trả bài"])
 	if not docs.is_empty():
-		tag("GHI CHÉP",106,505,TEAL)
+		tag("GHI CHÉP",106,484 if docs.size()>8 else 505,TEAL)
 		for i in docs.size():
 			var row=docs[i]
-			var pitch:=31 if docs.size()>7 else (37 if docs.size()>6 else (43 if docs.size()>5 else 48))
-			var yy=548+pitch*i
-			var active=zone(row[0],100,yy-30,592,pitch-2)
+			var pitch:=28 if docs.size()>9 else 31 if docs.size()>7 else (37 if docs.size()>6 else (43 if docs.size()>5 else 48))
+			var yy=(522 if docs.size()>8 else 548)+pitch*i
+			var active=zone(row[0],100,yy-23,592,pitch-2)
 			if active:
-				rect(100,yy-29,590,pitch-4,Color("162324"))
-				rect(100,yy-29,3,pitch-4,GOLD)
+				rect(100,yy-23,590,pitch-3,Color("162324"))
+				rect(100,yy-23,3,pitch-3,GOLD)
 			txt("%02d"%(i+1),120,yy,16,GOLD if active else ASH,BOLD)
 			txt(row[1],179,yy,22,WHITE if active else FOG,BOLD if active else FONT)
 	line(746,78,746,767,Color(FOG,.22))
@@ -805,6 +814,8 @@ func final_page():
 	tag(game.death_reason.to_upper(),119,211,RED)
 	txt("Chập điện" if electric else "Nó bắt được tôi",109,343,74,WHITE,BOOK)
 	var clue: String=game.goal_tip()
+	if game.ritual and game.ritual.carbon:
+		clue="Khi cả lớp ngẩng mặt lên, tắt đèn pin và đứng yên. Chờ họ cúi xuống viết rồi đi tiếp. Cậu vẫn có thể xoay đầu."
 	if electric:
 		clue="Mạch IV dẫn tới ổ cắm bị ướt." if game.toggles[3] else "Hai đường dây cắt nhau. Dò lại xem dây nào dẫn tới quạt Q4."
 		if game.toggles[1] and game.toggles[3]:clue="Cả quạt lẫn ổ cắm đều bị ngấm nước. Chỉ bật hai mạch đèn."

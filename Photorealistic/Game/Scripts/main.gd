@@ -103,27 +103,32 @@ var early_ghost_dir := Vector3.ZERO
 const Ritual = preload("res://Scripts/ritual.gd")
 var ritual: Ritual
 var at_window:=false
+var at_carbon:=false
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	for arg in OS.get_cmdline_user_args():
 		if arg=="--sau-cua-so":at_window=true
+		if arg=="--lien-hai":at_carbon=true
 		if arg.begins_with("--qa="):qa_mode = arg.trim_prefix("--qa=")
 		if arg.begins_with("--out="):qa_path = arg.trim_prefix("--out=")
 	var headless := DisplayServer.get_name()=="headless"
 	if headless and qa_mode.is_empty():
 		qa_mode = "check"
-	if at_window and qa_mode.is_empty():
+	if (at_window or at_carbon) and qa_mode.is_empty():
 		# Inherit user's graphics/audio/accessibility settings from main profile first!
 		profile.load_data(false)
 		var main_settings:=profile.settings.duplicate()
-		profile.location="user://tai-d104-san.cfg"
+		profile.location="user://tai-d104-lien-hai.cfg" if at_carbon else "user://tai-d104-san.cfg"
 		profile.read_file()
 		if not FileAccess.file_exists(profile.location):
 			profile.settings=main_settings
 		if not profile.saved or profile.checkpoint.stage!=15:
 			profile.unlocked=15
-			profile.record(profile.scene_start(15))
+			if at_carbon:
+				profile.court_unlocked=11
+				profile.record(profile.court_scene_start(4))
+			else:profile.record(profile.scene_start(15))
 	else:profile.load_data(not qa_mode.is_empty())
 	settings = profile.settings
 	can_continue = profile.saved
@@ -214,7 +219,7 @@ func launch() -> void:
 		add_part.call(.0015,.024,.058,Vector3(0,.092,k*.112),Vector3(k*PI*.5,0,0),"chrome")
 	to_menu()
 	if profile.recovered:notify("Đã khôi phục mốc từ bản dự phòng.",4.)
-	if at_window and qa_mode.is_empty():start_from_save()
+	if (at_window or at_carbon) and qa_mode.is_empty():start_from_save()
 	if qa_mode.begins_with("tai"):
 		var test=load("res://Scripts/check.gd").new()
 		add_child(test)
@@ -443,7 +448,9 @@ func save_progress() -> void:
 	at.append(roundi(wrapf(player.rotation.y,-PI,PI)*1000.))
 	at.append(roundi(player.pitch*1000.))
 	var next_save:={"schema":1,"stage":stage,"items":items.duplicate(),"at":at,"loops":loops,"memory":memory.snapshot(alarm_on,phone_seen)}
-	if ritual and ritual.mark>0:next_save.court=ritual.mark
+	if ritual and ritual.mark>0:
+		next_save.court=ritual.mark
+		if ritual.carbon and ritual.mark>=13:next_save.knocks=ritual.carbon.intervals.duplicate()
 	if profile.record(next_save):
 		can_continue=true
 		save_clock=1.71
@@ -544,7 +551,7 @@ func caught() -> void:
 	menu_eye.add_child(key)
 	stress = 1.
 	shock = .93
-	say("run")
+	if not ritual:say("run")
 
 func catching(dt: float) -> void:
 	dialogue.tick(self,dt)
@@ -608,6 +615,7 @@ func goal_tip() -> String:
 
 func location_title() -> String:
 	var p:=player.position
+	if ritual and ritual.carbon and ritual.carbon.indoors():return "PHÒNG D1-104"
 	if ritual and p.y<1.:return "SÂN MÁI VÒM" if p.z<=-37. else "SÂN SAU A5"
 	if stage<2:return "D1-104     22:00"
 	if p.z< -28. or p.x>62.49 or p.x<17.5 or p.z>17.:
@@ -866,7 +874,7 @@ func command(id: String) -> void:
 		"checkpoint":start_from_save()
 		"chapters":
 			return_mode=mode
-			set_mode("chapters",maxi(0,profile.active().get("stage",0)))
+			set_mode("chapters",maxi(0,profile.scene_index(profile.active())))
 		"title":to_menu()
 		"quit":shutdown()
 		"credits":set_mode("credits")
@@ -885,7 +893,7 @@ func command(id: String) -> void:
 			set_mode("atlas")
 		"read":back_out()
 		"power":power()
-		"papers","fall_note","ritual_note":read(id,"journal")
+		"papers","fall_note","ritual_note","copy_note":read(id,"journal")
 		"register","plea","pen","broken","schedule","diagram","clock_note":read(id,"journal")
 		"find_diagram":back_out()
 		"retry_chase":
@@ -1110,9 +1118,9 @@ func _input(event: InputEvent) -> void:
 			KEY_DOWN,KEY_S:interface.advance(1)
 			KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D:
 				var dir := 1 if key in [KEY_RIGHT,KEY_D] else -1
-				var max_open:int=(15+Profile.COURT_STARTS.size()) if profile.unlocked>=15 else profile.unlocked
+				var max_open:int=(15+profile.court_count()) if profile.unlocked>=15 else profile.unlocked
 				if mode=="chapters" and interface.selection<=max_open:
-					var dest:=interface.selection+dir*10
+					var dest:=interface.selection+dir*Profile.COLUMNS_HEIGHT
 					if dest>=0 and dest<=max_open:
 						interface.selection=dest
 						ui_sound()
@@ -1507,7 +1515,7 @@ func _process(dt: float) -> void:
 	if audio.rain and not lift.paused:
 		var zone:="hall"
 		if mode=="lift":zone="car"
-		elif stage<2:zone="dorm"
+		elif stage<2 or (ritual and ritual.carbon and ritual.carbon.indoors()):zone="dorm"
 		elif audio.is_outside or (ritual and player.position.y<2.):zone="yard"
 		elif in_class():zone="class"
 		elif player.position.x>53. and player.position.z< -8. and player.position.z> -19.5:zone="stairs"

@@ -53,6 +53,8 @@ jobs:
           & $exe --headless --audio-driver Dummy -- --qa=tai *>&1 | Tee-Object -FilePath $log
           if ($LASTEXITCODE -ne 0) { throw "D1-104 route test failed with exit code $LASTEXITCODE" }
           if (!(Select-String -Path $log -Pattern 'D104 PASS' -Quiet)) { throw "D104 PASS marker missing in test log" }
+          & $exe --headless --audio-driver Dummy --fixed-fps 60 --quit-after 12000 -- --qa=tai-carbon *>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE -ne 0 -or !(Select-String -Path $log -Pattern 'CARBON PASS' -Quiet)) { throw 'Liên thứ hai failed' }
       - name: Package Windows x64 release artifacts
         shell: pwsh
         run: |
@@ -74,6 +76,7 @@ jobs:
           Copy-Item Photorealistic/Release/CHOI-NGAY.txt (Join-Path $stage 'CHOI-NGAY.txt')
           Copy-Item Photorealistic/README.md (Join-Path $stage 'README.md')
           Copy-Item Photorealistic/Release/Choi-tu-cua-so.cmd (Join-Path $stage 'Choi-tu-cua-so.cmd')
+          Copy-Item Photorealistic/Release/Choi-ngay.cmd (Join-Path $stage 'Choi-ngay.cmd')
           Copy-Item Photorealistic/Game/Story/chapter2.txt (Join-Path $stage 'chapter2.txt')
           Copy-Item Photorealistic/Game/Credits (Join-Path $stage 'Credits') -Recurse
           $zip = Join-Path $dist "DiemDanh-$tag-Windows-x64.zip"
@@ -130,9 +133,9 @@ jobs:
           test -s SHA256SUMS.txt
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$tag" DiemDanh.exe "$zip" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
-            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --title "Điểm Danh $tag · D1-104 → A5-401 (Windows x64)" --notes-file "../$notes"
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --title "Điểm Danh $tag · Liên thứ hai (Windows x64)" --notes-file "../$notes"
           else
             gh release create "$tag" DiemDanh.exe "$zip" SHA256SUMS.txt \
               --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-              --title "Điểm Danh $tag · D1-104 → A5-401 (Windows x64)" --notes-file "../$notes"
+              --title "Điểm Danh $tag · Liên thứ hai (Windows x64)" --notes-file "../$notes"
           fi
