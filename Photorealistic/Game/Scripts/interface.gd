@@ -51,7 +51,7 @@ func setup(controller) -> void:
 	source_texture = load("res://Materials/plaster_diff.jpg")
 	for id in ["torch","coat","pen","broken","hammer","seal"]:
 		item_icons[id] = load("res://UI/Items/"+id+".png")
-	for id in ["carbon","rod","radio","keys","ticket","dorm_key"]:
+	for id in ["carbon","rod","radio","keys","ticket","dorm_key","duty"]:
 		item_icons[id]=load("res://UI/Items/"+id+".svg")
 
 func update_fx(dt: float) -> void:
@@ -284,12 +284,12 @@ func chapters():
 	var rows:int=game.Profile.COLUMNS_HEIGHT
 	for i in range(total_slots):
 		var x:=116+int(i/rows)*465
-		var y:=282+(i%rows)*42
+		var y:=277+(i%rows)*36
 		var open:bool=i<total_unlocked
-		var active:bool=open and zone("scene_"+str(i),x-7,y-26,443,39)
+		var active:bool=open and zone("scene_"+str(i),x-7,y-25,443,35)
 		if active:
-			rect(x-7,y-26,443,39,Color("192222"))
-			rect(x-7,y-26,3,39,RED)
+			rect(x-7,y-25,443,35,Color("192222"))
+			rect(x-7,y-25,3,35,RED)
 		txt("%02d"%(i+1),x+18,y,16,GOLD if open else ASH,BOLD)
 		if open:
 			var label_title:String=game.Profile.STARTS[i][0] if i<base_count else game.Profile.COURT_STARTS[i-base_count][0]

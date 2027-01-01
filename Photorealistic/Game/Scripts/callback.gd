@@ -53,6 +53,18 @@ var line_gain:=.0
 var room_timer:=.0
 var alert:=0.
 var memory_id:=-1
+const Borrower=preload("res://Scripts/borrower.gd")
+var borrower:Borrower
+
+func borrow(mark:int) -> void:
+	stage.close_feed()
+	r.clear_line()
+	a.field.touch(false)
+	g.world.handset.set_callback(false)
+	g.world.handset.set_screen(false)
+	borrower=Borrower.new()
+	add_child(borrower)
+	borrower.begin(self,mark)
 
 func setup(relay,mark:int) -> void:
 	a=relay
@@ -86,7 +98,8 @@ func setup(relay,mark:int) -> void:
 		var anchor:Array=data.at
 		r.place(Vector3(anchor[0],anchor[1],anchor[2])*.01,0.,-.1)
 		stage.tag.hide()
-		c.change(MARKS[mark])
+		if mark>=31:borrow(mark)
+		else:c.change(MARKS[mark])
 		if mark in [24,28]:chase(mark==28,false)
 		elif mark==30:
 			if not answer.is_empty():c.change("other_side" if found==7 else "room")
@@ -111,11 +124,12 @@ func cleanup() -> void:
 
 func write_memory(data:Dictionary) -> void:
 	data.call_route=route
+	if data.court==36 and borrower:data.tracking=c.state=="motor"
 	if data.court>=26:data.tied=tied
 	if data.court==26 and ticket_read:
 		data.ticket_read=true
 		data.at=g.Profile.CLIP_ANCHOR.duplicate()
-	if data.court==30 and not answer.is_empty():
+	if data.court>=30 and not answer.is_empty():
 		data.answer=answer
 		data.found=found
 		if turns>0:
@@ -134,6 +148,7 @@ func script_text(part:int,index:int) -> String:
 	return r.script_lines[OFFSET+part][index][1]
 
 func movable() -> bool:
+	if borrower:return c.state not in ["register","expose","hold_desk","chat"]
 	return c.state not in ["listen","line","note","reel","glass","handset","imprint","peephole"]
 
 func show_pin() -> bool:
@@ -146,6 +161,7 @@ func clue() -> int:
 	return -1
 
 func goal() -> Vector3:
+	if borrower:return borrower.goal()
 	match c.state:
 		"tray":return TRAY
 		"exchange","listen","line":return BOX_FACE
@@ -159,6 +175,7 @@ func goal() -> Vector3:
 	return Stage.SEAM
 
 func objective() -> String:
+	if borrower:return borrower.objective()
 	match c.state:
 		"tray":return "Có gì vừa rơi vào khay vé?"
 		"exchange","listen","line":return "Lần theo sợi dây đỏ"
@@ -173,9 +190,11 @@ func objective() -> String:
 		"hallway":return "Về phòng D1-104"
 		"desk_call","handset":return "Có ai đang dùng máy mình?"
 		"room":return ["Có tiếng rung dưới laptop","Có tiếng cào bên nệm","Ngoài cửa có người"][clue()]
+	if turns:return "Soi mặt sau phiếu qua mắt thần"
 	return "Nhìn qua mắt thần" if visits else "Ai đang thử chìa bên kia?"
 
 func tip() -> String:
+	if borrower:return borrower.tip()
 	match c.state:
 		"tray":return "Chiếc chìa mắc ngay ở máy trả vé, phía trong rào."
 		"exchange","listen","line":return "Nghe thử từng đường dây. Tìm đúng tiếng báo thức đã đánh thức Tài."
@@ -192,11 +211,13 @@ func tip() -> String:
 	return "Có thể gõ vào kính, luồn bút qua khe rồi nhìn lại. Bấm R ngoài phòng để đối chiếu tiếng gõ." if visits else "Đứng sát vệt sáng trên tường và thử chìa. Nghe lại bằng máy 01 rồi nhìn về cửa cũ."
 
 func death_tip() -> String:
+	if borrower:return borrower.death_tip()
 	if c.state=="listen":return "Nghe thử từng kênh trước khi nối máy. Chỉ tiếng báo thức từ phòng D1-104 mới dẫn về đúng đầu dây."
 	if c.state=="returning":return "Lùi lại, bật đèn pin và giữ luồng sáng trên mặt nó. Khi có khoảng trống, phát tiếng gõ rồi chạy về phía đèn thấp trên sân."
 	return "Tiếng chân và ánh đèn đều làm lộ chỗ đứng. Tắt đèn, bấm R rồi vòng qua góc nhà. Đừng nán lại cạnh tiếng gõ."
 
 func prompt() -> String:
+	if borrower:return borrower.prompt()
 	if not movable():return ""
 	if c.state in ["room","other_side"] and r.remaining>0.:return ""
 	if not r.close_to(goal(),2.54 if c.state=="nhan" else 2.16):return ""
@@ -243,6 +264,9 @@ func resume(state:String) -> void:
 	h.flashlight=starting_flash
 
 func use() -> void:
+	if borrower:
+		borrower.use()
+		return
 	if movable() and prompt().is_empty():return
 	match c.state:
 		"tray":
@@ -304,6 +328,10 @@ func hold_key() -> void:
 	a.field.touch(false)
 
 func key(k:int) -> bool:
+	if borrower:return borrower.key(k)
+	if c.state=="peephole" and k==KEY_F and turns>0:
+		if reply_hold<=0. and r.controls<=0.:borrow(0)
+		return true
 	if c.state=="peephole" and k in [KEY_1,KEY_2,KEY_KP_1,KEY_KP_2,KEY_R]:
 		if r.controls<=0.:exchange(k in [KEY_2,KEY_KP_2])
 		return true
@@ -532,6 +560,9 @@ func tick(dt:float) -> void:
 	pulse_left=maxf(0.,pulse_left-dt)
 	g.audio.is_outside=h.position.z> -303.1
 	stage.road(self)
+	if borrower:
+		borrower.tick(dt)
+		return
 	if last_was_key and (not a.field.wrist.visible or a.field.device.visible):
 		stage.prop_key.hide()
 		last_was_key=false
@@ -605,7 +636,8 @@ func tick(dt:float) -> void:
 					else:g.audio.located("key" if (visits+turns)%2 else "caster",Stage.SEAM,-7.,.76)
 
 func draw(ui) -> void:
-	display.draw(self,ui)
+	if borrower:borrower.draw(ui)
+	else:display.draw(self,ui)
 
 func rub(amount:float) -> void:
 	if c.state!="imprint" or r.controls>0. or rubbed>=1.:return

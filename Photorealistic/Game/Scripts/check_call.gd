@@ -17,6 +17,8 @@ func run(suite,name_:String) -> void:
 	g.profile.court_unlocked=22
 	match name_:
 		"tai-call-frames":await frames()
+		"tai-call-loan":await loan()
+		"tai-call-loan-frames":await loan_frames()
 		"tai-call-branches":await branches()
 		_:await route()
 	if not q.failed:print("CALL PASS ",name_," ",q.steps," checks walked ",snappedf(q.distance,.1)," m, ",Engine.get_physics_frames()," frames")
@@ -332,4 +334,118 @@ func frames() -> void:
 	await q.photo("call-journal")
 	g.command("chapters")
 	await q.photo("call-marks")
+	g.command("title")
+
+func shoot(id:String) -> void:
+	if q.test_name=="tai-call-loan-frames":await q.photo("loan-"+id)
+
+func loan() -> void:
+	await load_scene(30,{"answer":"quiet","found":7,"turns":1,"message":1,"given":true})
+	await leg([[21.53,-307.87]],false)
+	await use()
+	if not await wait_state("peephole"):return
+	await q.frames(45)
+	await q.press(KEY_F)
+	if not await wait_state("porter") or not saved(31):return
+	await leg([[21.24,-304.2],[21.34,-301.47]],false)
+	await use()
+	if not await wait_state("hold_desk"):return
+	await shoot("hall")
+	await q.press(KEY_E)
+	if not q.require(m.borrower.pushes==0,"wait for the lift"):return
+	for j in 3:
+		for i in 200:
+			if m.borrower.lifted():break
+			await q.frames(1)
+		await q.press(KEY_E)
+	if not await wait_state("index") or not saved(32):return
+	if not q.require("duty" in a.inventory(),"duty card"):return
+	await leg([[20.3,-301.2],[20.22,-298.59],[13.22,-298.56],[13.31,-282.],[13.36,-247.],[13.3,-202.6],[29.83,-200.46],[29.83,-194.]])
+	if q.failed:return
+	await use()
+	if not await wait_state("register"):return
+	await shoot("register")
+	await q.press(KEY_E)
+	if not q.require(c.state=="register" and m.borrower.cooldown>0.,"wrong seat"):return
+	await q.press(KEY_D)
+	await q.press(KEY_E)
+	if not await wait_state("crossing") or not saved(33):return
+	if h.flashlight:await q.press(KEY_F)
+	await leg([[29.81,-184.4],[29.77,-181.8]])
+	await shoot("watch")
+	for i in 1500:
+		if q.failed or g.mode!="play" or c.state!="crossing":break
+		var aim:=Vector3(29.8,0,-155.43)
+		if h.position.z< -171.:aim=Vector3(29.77,0,-170.)
+		elif h.position.z< -167.8:aim=Vector3(33.4,0,-167.36)
+		elif h.position.z< -164.4:aim=Vector3(32.94,0,-163.95)
+		if fmod(c.t,6.4)<3.56:await q.step_toward(aim,true)
+		else:
+			q.halt()
+			await q.frames(1)
+	q.halt()
+	if not await wait_state("receipt",45) or not saved(34):return
+	await leg([[29.8,-155.4]],false)
+	await use()
+	if not await wait_state("expose"):return
+	await q.press(KEY_E)
+	if not q.require(not m.borrower.clamped,"misaligned holes"):return
+	for i in 3:await q.press(KEY_A)
+	await q.press(KEY_E)
+	await shoot("stamp")
+	await q.press(KEY_E)
+	if not await wait_state("trail") or not saved(35):return
+	await leg([[29.84,-113.4],[51.34,-113.12]])
+	if q.failed:return
+	await use()
+	if not await wait_state("chat"):return
+	await q.frames(244)
+	await shoot("chat")
+	await q.press(KEY_E)
+	if not await wait_state("follow"):return
+	await leg([[73.,-113.1],[73.,-86.6],[103.24,-86.74],[103.24,-88.68]])
+	if q.failed:return
+	await use()
+	if not await wait_state("motor") or not saved(36):return
+	g.command("checkpoint")
+	await q.frames(38)
+	refresh()
+	if not q.require(c.state=="motor" and m.answer=="quiet","motor restored"):return
+	await leg([[103.24,-86.74],[144.1,-86.74],[144.1,-25.87],[143.,17.49],[148.,17.35],[155.,12.22],[160.,11.81],[a.BIKES[a.correct].x,11.91]])
+	if q.failed:return
+	await use()
+	if not q.require(a.field.handprint.visible and g.mode=="play","live bike"):return
+	g.command("title")
+
+func loan_frames() -> void:
+	g.simulation_active=false
+	stage_frame(31)
+	r.place(Vector3(21.31,.03,-301.76),PI,-.1)
+	q.look(m.borrower.HALL)
+	r.use()
+	advance(95)
+	await shoot("hall")
+	stage_frame(32)
+	r.place(Vector3(29.87,.04,-194.),0.,-.1)
+	q.look(m.borrower.INDEX)
+	r.use()
+	advance(34)
+	await shoot("register")
+	stage_frame(33)
+	r.place(Vector3(29.9,.04,-179.2),PI,0.)
+	q.look(m.borrower.WATCH+Vector3.UP)
+	advance(65)
+	await shoot("watch")
+	stage_frame(34)
+	r.use()
+	m.borrower.offset=0
+	advance(22)
+	r.use()
+	await shoot("stamp")
+	stage_frame(35)
+	r.use()
+	advance(280)
+	await shoot("chat")
+	g.command("chapters")
+	await shoot("marks")
 	g.command("title")

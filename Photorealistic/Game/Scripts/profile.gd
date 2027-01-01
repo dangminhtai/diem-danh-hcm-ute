@@ -50,9 +50,15 @@ const COURT_STARTS = [
 	["Qua sân B",28,[2980,6,-15540,0,0]],
 	["Đèn phòng ai còn sáng",29,[1330,6,-28400,0,0]],
 	["Cuộc gọi thứ mười lăm",30,[2026,14,-30739,0,0]],
+	["Người mượn phòng",31,[2124,6,-30420,0,0]],
+	["Thẻ trực đêm",32,[2070,6,-29855,0,0]],
+	["Khi ngòi bút dừng",33,[2983,6,-19400,0,0]],
+	["Nét mực thừa",34,[2980,6,-15540,0,0]],
+	["Hai phần bánh",35,[5134,6,-11312,0,0]],
+	["Tiếng máy ngoài F1",36,[10334,6,-8840,0,0]],
 ]
-const COURT_LAST := 30
-const COLUMNS_HEIGHT := 12
+const COURT_LAST := 36
+const COLUMNS_HEIGHT := 14
 const RESPONSES := ["turn","stay","flee"]
 const CALL_START := 23
 const CLIP_ANCHOR := [5134,6,-11312,0,0]
@@ -107,6 +113,12 @@ func court_scene_start(index: int) -> Dictionary:
 	if base.court>=CALL_START:
 		base.call_route=checkpoint.get("call_route","stay")
 		if base.court>=26:base.tied=checkpoint.get("tied",false)
+		if base.court>=31:
+			base.answer=checkpoint.get("answer","quiet")
+			base.found=7
+			base.turns=checkpoint.get("turns",1)
+			base.message=checkpoint.get("message",0)
+			base.given=checkpoint.get("given",false)
 	return base
 
 static func call_anchor(mark:int) -> Array:
@@ -196,7 +208,7 @@ func valid(data) -> bool:
 		if not data.has("court") or not timing is Array or timing.size()!=2:return false
 		for delay in timing:
 			if not delay is int or delay<120 or delay>2500:return false
-	for key in ["call_route","tied","ticket_read","answer","found","turns","message","given"]:
+	for key in ["call_route","tied","ticket_read","answer","found","turns","message","given","tracking"]:
 		if data.has(key) and data.get("court",0) not in range(CALL_START,COURT_LAST+1):return false
 	if data.has("court"):
 		var mark=data.court
@@ -205,7 +217,9 @@ func valid(data) -> bool:
 			if data.get("call_route","") not in RESPONSES:return false
 			if (mark>=26)!=data.has("tied") or not data.get("tied",false) is bool:return false
 			if data.has("ticket_read") and (mark!=26 or not data.ticket_read is bool):return false
-			if data.has("answer") and (mark!=30 or data.answer not in ["voice","quiet"]):return false
+			if data.has("tracking") and (mark!=36 or not data.tracking is bool):return false
+			if mark>=31 and not data.has("turns"):return false
+			if data.has("answer") and (mark<30 or data.answer not in ["voice","quiet"]):return false
 			if data.has("found") and (not data.has("answer") or not data.found is int or data.found<0 or data.found>7):return false
 			if data.has("turns") or data.has("message") or data.has("given"):
 				if data.get("found",0)!=7 or not data.get("given") is bool:return false

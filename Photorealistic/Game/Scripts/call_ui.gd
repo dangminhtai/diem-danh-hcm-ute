@@ -181,4 +181,5 @@ func peephole(ch,ui) -> void:
 	ui.txt("D1-104",-189,-73,33,INK,ui.BOOK)
 	if rise<.1:ui.paragraph(ch.slip_text(),-186,-12,378,28,Color("432519"),ui.Type.HAND,1.28)
 	ui.draw_set_transform(Vector2.ZERO)
-	ui.center("1    Gõ lên kính                 2    Cho mượn bút                 E    Rời mắt cửa",800,851,22,ui.WHITE,ui.BOLD)
+	ui.center("1    Gõ lên kính           2    Cho mượn bút           E    Rời mắt cửa",800,851,22,ui.WHITE,ui.BOLD)
+	if ch.turns>0:ui.center("F     Soi mặt sau và lấy phiếu",800,792,25,ui.GOLD,ui.BOLD)

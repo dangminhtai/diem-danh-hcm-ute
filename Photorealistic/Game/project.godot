@@ -4,7 +4,7 @@ config_version=5
 [application]
 config/name="Điểm Danh"
 config/description="Một buổi học muộn ở A5-401"
-config/version="1.0.10"
+config/version="1.0.11"
 run/main_scene="res://Main.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/use_custom_user_dir=true

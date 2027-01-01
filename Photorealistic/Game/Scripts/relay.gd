@@ -166,6 +166,7 @@ func inventory() -> Array:
 	if r.mark==20:items.append("keys")
 	if r.mark>=21:items.append("ticket")
 	if r.mark>=23:items.append("dorm_key")
+	if r.mark>=32:items.append("duty")
 	return items
 
 func location() -> String:

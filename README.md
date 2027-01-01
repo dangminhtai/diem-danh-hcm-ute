@@ -1,10 +1,16 @@
 # Điểm Danh
 
-**22:00 · Ngày 01/04 · KTX Khu D (D1-104) → Phòng học A5-401 → Sân mái vòm → F1 → Sân bóng → Nhà xe → Cổng F → Cuộc gọi thứ mười lăm.**
+**22:00 · Ngày 01/04 · KTX Khu D (D1-104) → Phòng học A5-401 → Sân mái vòm → F1 → Sân bóng → Nhà xe → Cổng F → Cuộc gọi thứ mười lăm → Người mượn phòng.**
 
 **Bản đã phát hành v1.0.9** &nbsp; · &nbsp; **[Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.9-d1-104/DiemDanh.exe)** &nbsp; · &nbsp; **[Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.9-d1-104/DiemDanh-v1.0.9-d1-104-Windows-x64.zip)** &nbsp; · &nbsp; [GitHub Releases](https://github.com/dangminhtai/diem-danh-hcm-ute/releases) &nbsp; · &nbsp; [Trạng thái build Windows](https://github.com/dangminhtai/diem-danh-hcm-ute/actions/workflows/release.yml)
 
-## Cuộc gọi thứ mười lăm · Mã nguồn Windows 1.0.10
+## Người mượn phòng · Mã nguồn Windows 1.0.11
+
+Sau một lượt trao giấy ở mắt thần D1-104, bấm **F** để soi phiếu. Sáu mốc mới nối tiếp hành trình qua sân B, lối thư viện, F1 và nhà xe. Dùng **E** tương tác và **A**, **D** để đối chiếu giấy tờ. Chú ý lúc tiếng bút ngừng.
+
+Để thử riêng, đặt [Choi-Nguoi-muon-phong.cmd](Photorealistic/Release/Choi-Nguoi-muon-phong.cmd) cạnh EXE 1.0.11 hoặc chạy `DiemDanh.exe -- --nguoi-muon-phong`. Lối tắt dùng lượt lưu riêng, bắt đầu sau một lần cho mượn bút. [Lời thoại có tiết lộ nội dung](Photorealistic/Game/Story/chapter5.txt).
+
+## Cuộc gọi thứ mười lăm · Windows 1.0.10
 
 Ở cổng F, gõ lên song sắt hoặc bấm **R**, đợi tiếng thứ tư rồi nhìn về phía máy trả vé. Chiếc chìa khóa phòng Tài làm gì ở đó?
 

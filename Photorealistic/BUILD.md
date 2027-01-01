@@ -90,3 +90,7 @@ Các bài kiểm tra tự động sau dùng bản lưu QA riêng. Chạy lần l
 .\Build\DiemDanh.exe --headless --audio-driver Dummy --fixed-fps 60 --quit-after 26000 -- --qa=tai-call
 .\Build\DiemDanh.exe --headless --audio-driver Dummy --fixed-fps 60 --quit-after 26000 -- --qa=tai-call-branches
 ```
+
+## Người mượn phòng
+
+Dùng `-- --qa=tai-call-loan` với chế độ headless, âm thanh Dummy và 60 khung hình cố định. Bài thử đi bộ từ phòng 104, dùng mắt thần, phối hợp đẩy bàn, tra sổ, qua người viết, soi chữ ký, đọc tin, tới F1, tải lại và tìm xe. Dùng `-- --qa=tai-call-loan-frames --out=<thư mục có sẵn>` trên GPU để lấy hình từng cảnh. Lệnh chơi riêng là `DiemDanh.exe -- --nguoi-muon-phong`.

@@ -114,6 +114,7 @@ func _ready() -> void:
 		if arg=="--thu-f1":preview_scene=9
 		if arg=="--thu-cong-f":preview_scene=11
 		if arg=="--cuoc-goi-15":preview_scene=12
+		if arg=="--nguoi-muon-phong":preview_scene=20
 		if arg.begins_with("--qa="):qa_mode = arg.trim_prefix("--qa=")
 		if arg.begins_with("--out="):qa_path = arg.trim_prefix("--out=")
 	var headless := DisplayServer.get_name()=="headless"
@@ -123,7 +124,17 @@ func _ready() -> void:
 		# A preview starts from its own checkpoint, never the current playthrough.
 		profile.load_data(false)
 		profile.location="user://thu-canh-%d.cfg"%preview_scene
-		if preview_scene==12:
+		if preview_scene==20:
+			profile.location="user://tai-d104-muon-phong.cfg"
+			profile.read_file()
+			if not profile.saved:
+				profile.unlocked=15
+				profile.court_unlocked=30
+				var start_data:=profile.court_scene_start(19)
+				start_data.merge({"answer":"quiet","found":7,"turns":1,"message":1,"given":true})
+				profile.record(start_data)
+				profile.saved=true
+		elif preview_scene==12:
 			# The chapter shortcut resumes a separate playthrough from the gate.
 			# It must not pre-unlock later discoveries or replace a user's main save.
 			profile.location="user://tai-d104-cuoc-goi-15.cfg"

@@ -51,6 +51,7 @@ const ITEMS = {
 	"rod":["Cán kích","Cuộn dây tại F1","DỤNG CỤ","Tra vào kích đang chèn dưới thùng. Đợi cần bật lên trước khi bơm tiếp."],
 	"radio":["Máy 01","R   Phát lại","ĐỘI ÂM THANH    /    F1","Ghi đúng ba tiếng mình gõ bên ghế đá. Mỗi lần phát, loa vừa đi qua sẽ gọi nó quay lại."],
 	"keys":["Chùm chìa","Đội âm thanh","SÂN BÓNG","Cả ba thùng xe đều mở được bằng chìa này. Xe nào gõ thừa một lần?"],
+	"duty":["Thẻ trực của Lâm","Ca tối","D1","Thẻ nhựa mờ có hai lỗ bấm lệch nhau. Lâm dùng nó để canh giấy than khi in phiếu mượn phòng. Mép thẻ có vết dao rọc giấy."],
 	"dorm_key":["Chìa D1-104","Răng khóa mẻ","KHAY TRẢ VÉ","Thẻ số phòng từ máy soát vé. Hồi trước phải nhấc cánh cửa phòng lên mới vặn được chìa."],
 	"ticket":["Nửa vé 014","Cổng F","NHÀ XE","Mực chưa khô. Nửa con dấu còn lại ở máy soát vé sát cổng F."],
 	"seal":["Lá bùa vàng","Bốn cột sân mái vòm","TRẬN PHÁP",
