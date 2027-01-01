@@ -248,12 +248,22 @@ for s in (-1, 1):
     for piece in parts[group][start:]:
         limbs[piece] = 'leg'
 
-loft([(.11, .355, .245, .012), (.19, .344, .236, .012)], ink, .055, 64)
+def drape(x,y,z,a,t):
+    # Pleats hang from the belt, accumulating weight and an uneven hem.
+    w = min(1., max(0., (1.04-z)/.78))
+    pleat = .013*sin(11*a+.8*z) + .006*cos(18*a-2*z)
+    scallop = .012*sin(5*a) + .008*cos(9*a)
+    return (x+w*pleat*sin(a), y-w*pleat*cos(a), z+w*w*scallop)
+
+loft([(.11, .355, .245, .012), (.19, .344, .236, .012)], ink, .055, 96, deform=drape)
 # Continuous robe from hem smoothly up over shoulders to collar (no disconnected shoulder balls!)
 loft([
     (.185, .344, .235, .012),
+    (.26, .335, .223, .009),
     (.34,  .320, .212, .005),
+    (.46, .307, .203, .006),
     (.58,  .276, .186, .000),
+    (.72, .245, .170, .000),
     (.88,  .212, .155, .000),
     (1.02, .188, .145, .000),
     (1.16, .212, .156, .000),
@@ -262,7 +272,7 @@ loft([
     (1.44, .218, .126, .006),
     (1.485, .135, .098, .004),
     (1.505, .084, .084, .000),
-], silk, .045, 64)
+], silk, .041, 96, deform=drape)
 
 for s in (-1, 1):
     front = [(.045 * s, -.265, .12), (.039 * s, -.242, .40), (.027 * s, -.196, .78),
@@ -277,7 +287,7 @@ for s in (-1, 1):
     # Smooth continuous wide bell sleeve from shoulder into forearm cuff
     a, b, c = (s * .205, .004, 1.385), (s * .345, -.042, 1.135), (s * .392, -.286, 1.134 + .152 * s)
     v, f, uvs = [], [], []
-    steps_t = [0.0, 0.18, 0.42, 0.72, 0.88, 1.0]
+    steps_t = [i/16 for i in range(17)]
     for row_i, t in enumerate(steps_t):
         cx = a[0] + (b[0] - a[0]) * min(1.0, t * 1.8) + max(0.0, t - 0.45) * (c[0] - b[0]) * 1.8
         cy_p = a[1] + (b[1] - a[1]) * (1 - (1 - t) ** 2) + (c[1] - b[1]) * (t ** 1.4)
@@ -287,8 +297,8 @@ for s in (-1, 1):
             p = tau * i / 36
             k = cos(p)
             drape = (1 - k) * (.035 + .095 * (t ** 1.3))
-            wave = .007 * cos(7 * p - t * 2)
-            v.append((cx + (rad_s + wave) * sin(p), cy_p + .038 * drape, cz + rad_s * 0.92 * k - drape))
+            wave = .008 * cos(7 * p - t * 2) + .006*sin(29*t+3*p)*sin(pi*t)
+            v.append((cx + (rad_s + wave) * sin(p), cy_p + .038 * drape, cz + (rad_s+wave) * 0.92 * k - drape))
             uvs.append((i / 36 * 1.5, row_i * 0.35))
             j = len(v) - 1
             q = j + 1 if i != 35 else j - 35

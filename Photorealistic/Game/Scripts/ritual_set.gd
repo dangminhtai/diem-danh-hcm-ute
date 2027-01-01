@@ -48,6 +48,9 @@ var bend_line:Node3D
 var forearm:Node3D
 var pursuit:=Node3D.new()
 var meeting:=Node3D.new()
+var shade_pair:=Node3D.new()
+var second_print:MeshInstance3D
+var warning_seal:Node3D
 var heel_path:=Node3D.new()
 var clue_light:OmniLight3D
 var water:MeshInstance3D
@@ -173,7 +176,10 @@ func build(g) -> void:
 	for i in STUDENT_COUNT:
 		var student:=Node3D.new()
 		pupils.add_child(student)
-		student.scale=Vector3.ONE*(.925+.034*(i%5))
+		var height:=.90+.018*((i*7)%11)
+		var width:=.90+.038*((i*11)%7)
+		student.scale=Vector3(width,height,width)
+		student.rotation.z=.047*sin(i*2.37)
 		student.rotation.y=TAU*(i+.5)/float(STUDENT_COUNT)
 		var neck:=Node3D.new()
 		student.add_child(neck)
@@ -188,7 +194,10 @@ func build(g) -> void:
 			if piece in ["StudentHead","StudentHair"]:
 				neck.add_child(part)
 				part.position.y-=1.44
-			else:student.add_child(part)
+			else:
+				student.add_child(part)
+				if piece=="Exam":part.rotation.z=.063*sin(i*8.17)
+			if piece=="StudentHair":part.scale.x=1.+.069*cos(i*3.45)
 	cast.free()
 	pupils.hide()
 
@@ -367,11 +376,12 @@ func ignite(power:float, turn:float, radius:float, lit:int) -> void:
 	if not pupils.visible:return
 	for i in faces.size():
 		var student:Node3D=faces[i].get_parent()
-		student.position=CENTER+student.basis.z*(radius*(.984+.095*sin(i*92.1)))
+		student.position=CENTER+student.basis.z.normalized()*(radius*(.984+.095*sin(i*92.1)))
 		# Twist head unnaturally over left/right shoulder (~132 deg) while shoulders & backpack stay facing outward.
 		var side_dir:float=1. if i%2==0 else -1.
 		var k:=smoothstep(.015*(i%8),.82+.015*(i%8),turn)
 		faces[i].rotation.y=side_dir*2.31*k
+		faces[i].rotation.x=.12*sin(throb*(.71+.037*(i%9))+i)-.09*k
 		faces[i].rotation.z=side_dir*.14*k+.07*sin(throb*1.21+i*2.6)
 
 func reveal() -> void:
@@ -426,9 +436,23 @@ func make_clues(g) -> void:
 	falling.hide()
 	make_bare_feet(legs)
 	meeting.hide()
+	meeting.add_child(shade_pair)
+	shade_pair.position=Vector3(0,.012,1.07)
+	for side in [-1,1]:
+		var shadow:=Node3D.new()
+		shade_pair.add_child(shadow)
+		shadow.rotation.y=side*.39
+		for leg in [-1,1]:
+			pool(shadow,Vector3(.074*leg,0,-.29),Vector2(.055,.32),"030609e9")
+			pool(shadow,Vector3(.213*leg,0,-.81),Vector2(.042,.242),"030609ea")
+		pool(shadow,Vector3(0,0,-.804),Vector2(.187,.376),"030609f6")
+		pool(shadow,Vector3(0,0,-1.198),Vector2(.118,.163),"030609f6")
+	warning_seal=imprint(meeting,Vector3(.48,.029,-.22),GLYPH,Vector2(.14,.394),"f0b756",.32)
 	for i in 2:
 		var step:=imprint(meeting,Vector3(-.09+.19*i,.038,-.39*i),SOLE,Vector2(.149,.28),"bbd9d4bf",-.18)
-		if i:step.scale.x=-1.
+		if i:
+			second_print=step
+			step.scale.x=-1.
 	for i in 7:
 		var foot:=imprint(self,TORCH+Vector3(.33-.63*i+.22*(i%2),-.035,-.64-.68*i),SOLE,Vector2(.12,.246),"89bab4b9",.33)
 		if i%2:foot.scale.x=-1.

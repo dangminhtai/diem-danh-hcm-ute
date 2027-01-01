@@ -100,6 +100,27 @@ func fit_wings(scene: Node3D, field: Dictionary) -> void:
 		piece.visibility_range_end=155. if piece.name.begins_with("A") or piece.name=="D1_facade" else 94.
 		piece.visibility_range_end_margin=9.
 
+# Stage flight cases stay in the physical world across checkpoint reloads.
+# Register them before building either collision or the shared outdoor grid.
+const F1_CASES=[Vector3(147.6,0.,-52.),Vector3(141.2,0.,-32.)]
+func place_cases() -> void:
+	for p in F1_CASES:
+		solids.append([p.x,.705,p.z,2.28,1.41,.98,0.])
+		var rack:=Node3D.new()
+		add_child(rack)
+		rack.position=p
+		for side in [-1,1]:
+			var x:float=side*.57
+			box(rack,Vector3(x,.74,0),Vector3(1.115,1.33,.96),"iron")
+			for y in [.12,1.04,1.36]:
+				box(rack,Vector3(x,y,0),Vector3(1.134,.032,.98),"chrome")
+			for z in [-.482,.482]:
+				box(rack,Vector3(x,.69,z),Vector3(.32,.118,.019),"chrome")
+				box(rack,Vector3(x,.67,z*1.025),Vector3(.24,.057,.023),"iron")
+				box(rack,Vector3(x,.94,z),Vector3(.75,.061,.02),"oldpaper")
+			for post in [-.49,.49]:
+				box(rack,Vector3(x+post,.071,0),Vector3(.082,.142,.783),"iron")
+
 func prepare(preference: int, brightness: float, gentle: bool) -> void:
 	outdoor = true
 	paint.night_out = true
@@ -117,6 +138,7 @@ func prepare(preference: int, brightness: float, gentle: bool) -> void:
 	solids = data.solid
 	campus = preload("res://Scripts/campus.gd").new()
 	campus.build(self)
+	place_cases()
 	for desc in solids:
 		box_collider(static_world,desc)
 	box_collider(static_world,[0,.645,27.148,15.212,.243,3.93,0],deg_to_rad(23.05))
@@ -617,6 +639,7 @@ func restore_traces(seen: Dictionary) -> void:
 	# A checkpoint remembers the result, never the animation or its sound.
 	wet_prints.visible=seen.has("courtyard")
 	if seen.has("scrape"):move_seat(1.)
+	if seen.has("desk_slide"):chair.position=chair_base.origin+Vector3.RIGHT*.19
 	if seen.has("empty_seat"):chair.rotate_y(-1.31)
 
 func reset_apparitions() -> void:

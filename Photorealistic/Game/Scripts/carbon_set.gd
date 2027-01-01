@@ -19,6 +19,7 @@ var bulbs:Array[OmniLight3D]=[]
 var seats:Array[Vector3]=[]
 var cast:Node3D
 var phase:=0.
+var finger:Node3D
 
 func group(parent:Node3D, at:Vector3) -> Node3D:
 	var node:=Node3D.new()
@@ -77,6 +78,10 @@ func build(ritual) -> void:
 		spot+=Vector3(.937,0,-.348)*side*(1.61+(.98 if i%3==2 else 0.)+.09*sin(i*1.74))
 		seats.append(spot)
 		var body:Node3D=s.faces[i].get_parent()
+		if i==9:
+			finger=cast.get_node("Hush").duplicate()
+			body.add_child(finger)
+			finger.hide()
 		if not body.has_node("Exam"):
 			body.add_child(s.pupils.get_child(0).get_node("Exam").duplicate())
 		body.position=spot
@@ -149,14 +154,26 @@ func seat_row(show_row:bool) -> void:
 
 func watch_class(amount:float, target:Vector3, dt:float) -> void:
 	phase+=dt
+	finger.hide()
 	for i in s.faces.size():
 		var face:Node3D=s.faces[i]
 		var body:Node3D=face.get_parent()
 		var v:=body.to_local(target)
-		var a:=smoothstep(.016*(i%7),.85,amount)
+		var a:=smoothstep(.016*(i%7),.74+.029*(i%8),amount)
+		body.rotation.z=.042*sin(i*2.37)+.009*sin(phase*1.34+i)
 		face.rotation.x=lerpf(.69+.036*sin(i+phase*3.),-.08,a)
 		face.rotation.z=.23*a*sin(.04*phase+i*7.4)
 		face.rotation.y=lerp_angle(0.,atan2(v.x,v.z),a)
+		# A lone witness looks beside Tài. The red light and mass turn still
+		# mark the danger window, so this gesture never changes the rules.
+		if i==9 and amount<.01:
+			var look:=smoothstep(2.1,2.94,phase)*(1.-smoothstep(4.1,4.7,phase))
+			var beside:=body.to_local(target+Vector3.RIGHT*1.32*smoothstep(3.,3.61,phase))
+			finger.visible=look>.02
+			finger.position=Vector3(.122,1.082,.214).lerp(Vector3(.026,1.371,.153),look)
+			finger.rotation=Vector3(-1.28,-.11,-.32+.23*look)
+			face.rotation.x=lerpf(face.rotation.x,.02,look)
+			face.rotation.y=lerp_angle(0.,atan2(beside.x,beside.z),look)
 	for b in bulbs:
 		b.light_color=Color("91cbd2").lerp(Color("fd8260"),amount)
 		b.light_energy=1.58+.21*sin(phase*5.)+.68*amount

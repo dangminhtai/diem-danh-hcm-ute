@@ -377,7 +377,10 @@ func say(id:int,n:=0) -> void:
 	speaker=line[0]
 	caption=line[1]
 	var duration:=clampf(1.16+caption.length()*.051,1.77,5.)
-	if id==13:g.audio.located("vo_far",CENTER+Vector3(0,1.5,-3.2),-2.5,.94,24.)
+	if id==13:
+		for i in 5:
+			var source:=CENTER+Vector3(0,1.5,-3.2).rotated(Vector3.UP,(i-2)*.62)
+			g.audio.located("vo_far",source,-12.,.88+.054*i,18.)
 	if id==17:
 		g.audio.located("vo_teacher",h.position+Vector3(0,1.6,12),-1.2,1.,38.)
 		duration=maxf(duration,g.audio.streams.vo_teacher.get_length()+.45)
@@ -682,12 +685,13 @@ func arrival(dt:float) -> void:
 			stage_set.meeting.position=pos.lerp(person,.52)
 			stage_set.meeting.position.y=.064
 			stage_set.meeting.rotation.y=atan2(person.x-pos.x,person.z-pos.z)
-			stage_set.meeting.get_child(1).hide()
+			stage_set.second_print.hide()
 			stage_set.meeting.show()
 			set_phase("inspect")
 			say(4)
 			say(4,1)
 			say(4,2)
+			g.audio.located("page",stage_set.meeting.position,-6.,.84)
 			return
 	priest.move(dt,target,2.88,person+Vector3.UP*1.5)
 
@@ -714,6 +718,8 @@ func waking(dt:float) -> void:
 func trail(dt:float) -> void:
 	if (beam(LAND+Vector3.FORWARD*.59) or t>.63) and once(30,0.):
 		say(3)
+	if once(31,1.38):
+		g.audio.located("snap_wet",h.position+h.basis.z*1.85,-6.,.91,9.)
 		say(3,1)
 	var active:bool=phase=="approach" and h.basis.z.z>-.4
 	if not active:return
@@ -740,20 +746,30 @@ func step() -> void:
 
 func inspect(dt:float) -> void:
 	var middle:Vector3=stage_set.meeting.position
+	var flight:=clampf(t/.54,0.,1.)
+	stage_set.warning_seal.position=Vector3(.48,.029,-.22).lerp(Vector3(.31,1.14,-1.),1.-flight)
+	stage_set.warning_seal.position.y+=.18*sin(PI*flight)
+	stage_set.warning_seal.rotation.z=.53*(1.-flight)
+	var shadow:Node3D=stage_set.shade_pair.get_child(1)
+	shadow.rotation.y=.39+.29*smoothstep(.08,.64,cone_time)+.021*sin(t*17.)
+	shadow.scale.z=1.-.89*smoothstep(.58,1.22,cone_time)
 	var seeing:=beam(middle,.89) and close_to(middle,3.6)
 	if seeing:cone_time+=dt
 	priest.tending=cone_time>.08 and cone_time<.8
 	var direction:Vector3=stage_set.meeting.basis.z
 	if once(1,1.1):g.audio.located("wet0",middle,-6.,.73)
 	if cone_time>.45 and once(2,0.):
-		stage_set.meeting.get_child(1).show()
-		stage_set.meeting.get_child(1).position.z=-.84
+		stage_set.second_print.show()
+		stage_set.second_print.position.z=-.84
 		g.audio.located("wet4",middle-direction,-5.,.92)
 		priest.swing_rate=1.9
+		clear_line()
+		say(4,3)
 	if cone_time>.48:held_time+=dt
 	var dest:=middle-direction*(1.14+smoothstep(.0,.57,held_time)*.74)
 	priest.move(dt,dest,1.74,WINDOW if t<.8 else middle)
-	if held_time>.86:
+	if held_time>1.47:
+		stage_set.shade_pair.hide()
 		priest.tending=false
 		set_phase("escort")
 		follower.append(h.position)
@@ -1070,6 +1086,7 @@ func morning(dt:float) -> void:
 	if phase=="keep":
 		h.view.position.y=.97
 		stage_set.ignite(1.-smoothstep(.1,2.65,t),1.,4.41+t*1.66 if t<2.2 else 0.,0)
+		if once(20,.51):g.audio.located("vo_far",h.camera.global_position+h.basis.z*.81,-5.,1.03,6.)
 		if once(0,.52):
 			stage_set.prints.hide()
 			stage_set.heel_path.show()
@@ -1263,7 +1280,7 @@ func draw_hud(ui) -> void:
 		var prompt_text:=prompt()
 		ui.reticle("court" if prompt_text!="" else "",prompt_text)
 		var show_pin:bool=(g.settings.assist and (g.objective_time>0. or phase in ["approach","escort"] or stalled_time>14.)) or hint
-		if (show_pin or (carbon and carbon.relay.active and g.settings.assist)) and (not carbon or carbon.show_pin()) and prompt_text.is_empty() and phase not in ["search","empty","heels"] and not (phase=="approach" and route_index<3):
+		if show_pin and (not carbon or carbon.show_pin()) and prompt_text.is_empty() and phase not in ["search","empty","heels"] and not (phase=="approach" and route_index<3):
 			ui.waypoint(g.project_marker(carbon.relay.bearing() if carbon and carbon.relay.active else goal(),true),ui.GOLD,false)
 		if phase in ["posts","rescue","pull","ankle","dropped"]:
 			var gy:=206 if (show_banner and (hint or auto_remind)) else (136 if show_banner else 58)

@@ -2,7 +2,7 @@
 
 **22:00 · Ngày 01/04 · KTX Khu D (D1-104) → Phòng học A5-401 → Sân mái vòm → F1 → Sân bóng → Nhà xe → Cổng F.**
 
-**v1.0.8** &nbsp; · &nbsp; **[Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.8-d1-104/DiemDanh.exe)** &nbsp; · &nbsp; **[Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.8-d1-104/DiemDanh-v1.0.8-d1-104-Windows-x64.zip)** &nbsp; · &nbsp; [GitHub Releases](https://github.com/dangminhtai/diem-danh-hcm-ute/releases) &nbsp; · &nbsp; [Trạng thái build Windows](https://github.com/dangminhtai/diem-danh-hcm-ute/actions/workflows/release.yml)
+**v1.0.9** &nbsp; · &nbsp; **[Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.9-d1-104/DiemDanh.exe)** &nbsp; · &nbsp; **[Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.9-d1-104/DiemDanh-v1.0.9-d1-104-Windows-x64.zip)** &nbsp; · &nbsp; [GitHub Releases](https://github.com/dangminhtai/diem-danh-hcm-ute/releases) &nbsp; · &nbsp; [Trạng thái build Windows](https://github.com/dangminhtai/diem-danh-hcm-ute/actions/workflows/release.yml)
 
 Liên thứ hai · Ba tiếng gõ
 
@@ -42,7 +42,7 @@ Sau cú rơi, Tài tự tìm đèn pin. Bên hông A5, một người mặc áo 
 
 ## Bắt đầu chơi (Windows x64)
 
-1. Tải **DiemDanh.exe** (hoặc giải nén gói **DiemDanh-v1.0.8-d1-104-Windows-x64.zip**) rồi mở trực tiếp — không cần cài Godot hay Python. Có thể mở **Choi-tu-cua-so.cmd** trong bản ZIP để thử ngay phần nối tiếp từ cửa sổ tầng 4 A5 xuống sân mái vòm.
+1. Tải **DiemDanh.exe** (hoặc giải nén gói **DiemDanh-v1.0.9-d1-104-Windows-x64.zip**) rồi mở trực tiếp — không cần cài Godot hay Python. Có thể mở **Choi-tu-cua-so.cmd** trong bản ZIP để thử ngay phần nối tiếp từ cửa sổ tầng 4 A5 xuống sân mái vòm.
 2. Chọn **Bắt đầu cùng Tài**. Tắt đồng hồ báo thức trên bàn, xem điện thoại rồi nhấn **E** để đặt máy xuống. Lấy **đèn pin** trên bàn và **áo mưa** cạnh cửa.
 3. Nhấn **M** để mở bản đồ, **Tab / J** để mở sổ tay và túi đồ, **H** để xem gợi ý. Khi bị truy đuổi, giữ **Shift** để chạy và nhấn **R** để chớp đèn làm khựng thực thể.
 
@@ -52,11 +52,11 @@ Sau cú rơi, Tài tự tìm đèn pin. Bên hông A5, một người mặc áo 
 
 ## Kiểm tra bản tải
 
-Bản Windows chưa ký số. Trong PowerShell, đối chiếu mã băm với [SHA256SUMS.txt](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.8-d1-104/SHA256SUMS.txt):
+Bản Windows chưa ký số. Trong PowerShell, đối chiếu mã băm với [SHA256SUMS.txt](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.9-d1-104/SHA256SUMS.txt):
 
 ```powershell
 Get-FileHash .\DiemDanh.exe -Algorithm SHA256
-Get-FileHash .\DiemDanh-v1.0.8-d1-104-Windows-x64.zip -Algorithm SHA256
+Get-FileHash .\DiemDanh-v1.0.9-d1-104-Windows-x64.zip -Algorithm SHA256
 ```
 
 ## Mở dự án

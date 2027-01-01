@@ -14,6 +14,10 @@ var guard_wait := -1.
 var ring_from := Vector3.ZERO
 var second_ring := -1.
 var echoing := false
+var pauses:=0
+var tracking:=false
+var pass_step:=-1
+var pass_origin:=Vector3.ZERO
 var idle := 0.
 var echo_delay := -1.
 var echo_tail := 0
@@ -85,10 +89,11 @@ func footfall(g,strength: float) -> void:
 	if strength>.85:fast_steps=mini(12,fast_steps+1)
 	else:fast_steps=maxi(0,fast_steps-1)
 	if g.stage==2 and echoing and strength>.35 and after_turn<=0.:
-		# A brief second gait, followed by two extra steps if the player stops.
+		# Match the stops twice, then let the invisible runner overtake Tài.
 		# Keep the source on the path, even when the camera turns or looks up.
+		tracking=true
 		wet_steps+=1
-		if wet_steps<=12:
+		if pass_step<0 and (wet_steps<=12 or pauses>0):
 			stride=.305 if strength>.85 else .508
 			echo_delay=.136 if fast_steps>2 else .202
 			echo_tail=2
@@ -125,12 +130,30 @@ func road(g,dt: float,p: Vector3) -> void:
 	if p.z> -62. or p.z< -158.:
 		echoing=false
 		return
+	if tracking and not g.player.moving and pass_step<0:
+		tracking=false
+		pauses+=1
+		echo_delay=-1.
+		if pauses>=3:
+			pass_step=0
+			pass_origin=p
+			echo_delay=.02
+	if pass_step>=0:
+		echo_delay-=dt
+		if echo_delay<=0.:
+			var at:=pass_origin+behind*(2.3-1.15*pass_step)+behind.cross(Vector3.UP)*.79
+			g.audio.located("wet"+str(pass_step%6),at,-6.,1.07,13.)
+			pass_step+=1
+			echo_delay=.24
+			if pass_step==6:echoing=false
+		return
 	if echo_delay>0.:
 		echo_delay-=dt
 		if echo_delay<=0.:
 			var first:=echo_tail==2
 			var source:=p+behind*(2.86 if first else 2.26)
 			g.audio.located("wet2" if first else "step4",source,-9. if first else -5.,.83,14.)
+			if tracking and (wet_steps<=12 or pauses>0):return
 			if echo_tail>0:
 				echo_tail-=1
 				echo_delay=stride
@@ -215,6 +238,13 @@ func classroom(g,dt: float,p: Vector3) -> void:
 		g.audio.located("clock_tick",g.world.wall_clock.position,-11.,1.,9.)
 
 func reading(g,dt: float) -> void:
+	if g.mode=="note" and g.note_key=="register" and g.note_return=="play" and g.in_class():
+		if g.interface.anim>1.15 and g.story_once("desk_slide"):
+			g.audio.located("caster",g.world.chair.position,-14.,.72)
+		if g.memory.seen.has("desk_slide") and not g.memory.seen.has("empty_seat"):
+			g.world.chair.position.x=maxf(g.world.chair.position.x,g.world.chair_base.origin.x+.19*smoothstep(1.15,2.4,g.interface.anim))
+		if g.interface.anim>3.1 and g.story_once("next_page"):
+			g.audio.located("page",g.player.camera.global_position+g.player.camera.global_basis.x*.51,-7.,.83)
 	if g.mode=="note" and g.note_key=="plea":
 		g.audio.hush=move_toward(g.audio.hush,.75,dt*2.)
 	if g.mode!="switch" and not (g.note_key=="diagram" and g.note_return=="play"):return

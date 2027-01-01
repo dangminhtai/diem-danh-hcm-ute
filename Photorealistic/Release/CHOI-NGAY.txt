@@ -1,4 +1,6 @@
-ĐIỂM DANH    /    D1-104 → A5-401                               v1.0.8
+ĐIỂM DANH    /    D1-104 → A5-401                               v1.0.9
+
+F1 dùng T để chọn loa, Ctrl để nấp khi tắt đèn. Nhà xe dùng V để bật bộ đếm âm thanh.
 
 Liên thứ hai · Ba tiếng gõ
 
@@ -67,7 +69,7 @@ thư mục game và thử:
 Bản phát hành chưa ký số. Đối chiếu SHA-256 với SHA256SUMS.txt trên trang
 phát hành. Xem thư mục Credits và Typography để biết nguồn và giấy phép.
 
-https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.0.8-d1-104
+https://github.com/dangminhtai/diem-danh-hcm-ute/releases/tag/v1.0.9-d1-104
 https://github.com/dangminhtai/diem-danh-hcm-ute/issues
 
 Các nhân vật, sự kiện và nội thất từng phòng đều hư cấu. Đây là dự án độc lập.

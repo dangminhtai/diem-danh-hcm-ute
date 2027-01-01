@@ -72,6 +72,18 @@ var radio_light:=0.
 var chase_beats:=0
 var last_beat:=-1
 var rattles:=0
+var reaction:=""
+var reaction_time:=0.
+var watching:=0.
+var away_time:=0.
+var knock_origin:=Vector3.ZERO
+var visual_knocks:=false
+var last_speaker:=-1
+var next_breath:=0.
+var scratch_wait:=-1.
+var cover_time:=0.
+var hiding:=false
+var aimed_index:=-1
 
 func setup(owner_,at:int) -> void:
 	c=owner_
@@ -209,9 +221,9 @@ func tip() -> String:
 		"pump":return "Nhìn xuống chân thùng loa. Nhấn E khi cần đã bật lên, đủ ba lần."
 		"panel","patch","take":return "Tìm bàn cạnh thùng. Soi tờ giấy từ mặt sau rồi lần theo đường từ I, II, III tới các giắc."
 		"test":return "R phát lại đúng nhịp bạn gõ ở sân. Nhìn chiếc loa vừa sáng rồi chạy về phía sân bóng."
-		"run","cut":return "R nhử nó tới loa vừa qua. Chạy theo dây tới tủ có đèn vàng bên sân bóng. Nhấn E khi nó còn cách xa."
+		"run","cut":return "R nhử về loa vừa qua. Nhắm loa rồi bấm T để chọn. Tránh loa gãy. Tắt đèn, giữ Ctrl sau thùng để nấp. E kéo cầu dao."
 		"key":return "Chùm chìa có thẻ vàng treo ngay bên cần ngắt."
-		"bikes":return "R gọi ba xe dưới ba mái. Đếm tiếng gõ hoặc vạch đèn. Tìm xe đáp thêm lần thứ tư. Thử lại bằng R."
+		"bikes":return "R gọi ba xe. Ghé sát từng cốp, nghe sau khi đèn tắt. V bật hoặc tắt bộ đếm tiếng."
 		"open_box":return "Nhìn xuống dưới nắp thùng vừa mở. Nửa tấm vé nằm bên cạnh viên pin."
 		"ticket","join":return "Cổng F ở cuối đường Lê Văn Chí. Dùng phím mũi tên ráp răng cưa và vết mực, E để ép hai nửa vé."
 		"gate":return "Cổng vẫn khóa. Thử bước ngang, gõ E lên song sắt hoặc phát lại bằng R. Đếm cả tiếng từ phía mình."
@@ -255,6 +267,14 @@ func key(k:int) -> bool:
 			KEY_S,KEY_DOWN:gate_y=mini(4,gate_y+1)
 			_:return false
 		g.audio.play("carbon_rub",-17.,1.32)
+		return true
+	if k==KEY_V and c.state=="bikes":
+		visual_knocks=not visual_knocks
+		return true
+	if k==KEY_T and c.state=="run":
+		var aimed:=aimed_index
+		if aimed>=0:transmit(aimed)
+		else:g.audio.play("static",-17.,1.3)
 		return true
 	if k==KEY_R and r.mark>=18:
 		transmit()
@@ -322,6 +342,7 @@ func use() -> void:
 				g.audio.located("heel",BIKES[i]+Vector3(1.,0.,2.5),-4.,.94)
 				g.hint_time=3.8
 				return
+			field.touch(false)
 			g.audio.play("sliding_door",-9.,1.58)
 			g.enemy.hide()
 			siren=0.
@@ -341,6 +362,7 @@ func use() -> void:
 			g.audio.play("page",-7.,.85)
 			c.change("join")
 		"gate":
+			field.touch(false)
 			reply_delay=.43
 			g.audio.located("carbon_glass",BARS,-6.,.86)
 			gestures+=1
@@ -370,7 +392,18 @@ func unplug(i:int) -> void:
 		c.change("take")
 		g.audio.located("overload",MIX,-11.,.71,25.)
 
-func transmit() -> void:
+func aimed_speaker() -> int:
+	var best:=.966
+	var index:=-1
+	for i in PA.size():
+		var head:Vector3=PA[i]+Vector3.UP*2.
+		var dot:float=r.alignment(head)
+		if dot>best and r.close_to(head,29.) and g.world.clear_between(h.camera.global_position,head):
+			best=dot
+			index=i
+	return index
+
+func transmit(manual:=-1) -> void:
 	if cooldown>0. or not c.movable():return
 	var span:=float(c.intervals[0]+c.intervals[1])*.001
 	match c.state:
@@ -389,10 +422,19 @@ func transmit() -> void:
 			for j in PA.size():
 				var d:float=r.flat(h.position-PA[j])
 				var passed:bool=PA[j].z<h.position.z-2.4 if j>1 else (h.position.x>PA[j].x+1.8 or route_turn)
-				if passed and d<best:
+				if passed and d<best and j!=Kit.DEAD_PA:
 					target=j
 					best=d
+			if manual>=0:target=manual
+			if target==Kit.DEAD_PA:
+				g.audio.play("static",-9.,.82)
+				cooldown=.63
+				return
 			lure=maxf(FADE[g.settings.difficulty],span+1.)
+			# A repeated call from the same pole only holds it through the recording.
+			if last_speaker==target:lure=span+.53
+			elif manual>=0:lure+=.85
+			last_speaker=target
 			g.enemy.repath=0.
 			cooldown=lure+2.06
 			trigger=0.
@@ -401,7 +443,8 @@ func transmit() -> void:
 			trigger=0.
 			counts=[0,0,0]
 			inspected=false
-			cooldown=span+1.73
+			scratch_wait=-1.
+			cooldown=span+3.31
 		"gate":
 			if reply_delay>=0.:return
 			reply_delay=.0
@@ -411,6 +454,7 @@ func transmit() -> void:
 		_:
 			g.audio.play("static",-16.,1.16)
 			return
+	field.touch(true)
 	radio_light=.32
 	g.audio.play("click",-7.,1.12)
 
@@ -427,6 +471,13 @@ func step_beat(age:float) -> int:
 	if age>=.97+(c.intervals[0]+c.intervals[1])*.001:v=4
 	return v
 
+func behind_cases() -> bool:
+	if h.standing or h.flashlight or h.moving:return false
+	for p in g.world.F1_CASES:
+		if r.close_to(p,2.15) and not g.world.clear_between(g.enemy.position+Vector3.UP*1.45,h.position+Vector3.UP*.87):
+			return true
+	return false
+
 func hunt(dt:float) -> void:
 	var e=g.enemy
 	if not route_turn and (h.position.x>=141.6 or h.position.z> -79.):
@@ -435,6 +486,12 @@ func hunt(dt:float) -> void:
 		c.line(8,1)
 	lure=maxf(.0,lure-dt)
 	var chasing:=lure<=0.
+	aimed_index=aimed_speaker() if cooldown<=0. else -1
+	var hidden_now:=chasing and behind_cases()
+	if hidden_now:cover_time+=dt
+	else:cover_time=maxf(0.,cover_time-dt*.45)
+	hiding=hidden_now and cover_time<2.65
+	if hiding and cover_time<=dt:g.audio.play("breath",-15.,.86)
 	var dest:Vector3=h.position if chasing else PA[target]
 	if trigger>=0.:
 		trigger+=dt
@@ -445,12 +502,15 @@ func hunt(dt:float) -> void:
 			radio_light=.22
 	for j in PA.size():
 		var bulb:OmniLight3D=field.pole_lights[j]
+		if j==Kit.DEAD_PA:
+			bulb.light_energy=0.
+			continue
 		bulb.light_energy=.82 if chasing or j!=target else 2.47+radio_light*18.
 	e.repath-=dt
 	var direction:Vector3=e.find_way(dest)
 	var gap:float=r.flat(dest-e.position)
 	var rate:float=SPEED[g.settings.difficulty] if chasing else 6.63
-	if gap>.45:
+	if gap>.45 and not hiding:
 		e.position+=direction*minf(gap,rate*dt)
 		e.rotation.y=lerp_angle(e.rotation.y,atan2(direction.x,direction.z),1.-exp(-dt*12.))
 		e.gait+=dt*rate*2.84
@@ -462,7 +522,8 @@ func hunt(dt:float) -> void:
 	var close:float=r.flat(e.position-h.position)
 	fear=1.-smoothstep(.95,15.,close)
 	g.stress=lerpf(.33,.94,fear)
-	if chasing and close<1.27 and g.world.clear_between(e.position+Vector3.UP,h.position+Vector3.UP):
+	var capture_radius:=1.27 if chasing else (.81 if target>0 else 0.)
+	if not hiding and close<capture_radius and g.world.clear_between(e.position+Vector3.UP,h.position+Vector3.UP):
 		g.death_reason="Tiếng loa ngay sau gáy"
 		g.caught()
 		return
@@ -492,14 +553,22 @@ func investigate(dt:float) -> void:
 			c.line(10,1)
 		if trigger>=0.:trigger+=dt
 		for i in 3:
-			var count:=mini(step_beat(trigger),4 if i==correct else 3)
+			var count:=mini(step_beat(trigger),3)
+			if i==correct and step_beat(trigger-1.42)==4:count=4
 			if count>counts[i]:
 				counts[i]=count
-				bursts[i]=.26
-				g.audio.located("carbon_tap",box_pos(i),-3. if count==4 else -8.,.59 if count==4 else 1.,29.)
+				if count==4:
+					g.audio.located("carbon_tap",box_pos(i),-11.,.61,9.)
+					scratch_wait=.36
+				else:
+					bursts[i]=.26
+					g.audio.located("carbon_tap",box_pos(i),-8.,1.,29.)
 			bursts[i]=maxf(0.,bursts[i]-dt)
 			var alarm:=siren>0. and i==siren_at
 			field.brakes[i].light_energy=2.4+2.*sin(siren*21.) if alarm else (.38+bursts[i]*18.)
+		if scratch_wait>=0.:
+			scratch_wait-=dt
+			if scratch_wait<0.:g.audio.located("trunk_scratch",box_pos(correct),-12.,1.,8.)
 		if trigger>0. and counts[correct]==4:inspected=true
 		if siren>0.:
 			var e=g.enemy
@@ -533,7 +602,11 @@ func live_gate(dt:float) -> void:
 	following.append(Vector2(c.t,local.x))
 	while following.size()>1 and following[1].x<c.t-.52:following.pop_front()
 	if point<=.01:lateral=following[0].y
-	field.mirror(dt,.56,lateral,h.camera.global_position,point)
+	if rattles>0:respond_at_gate(dt,local)
+	if field.double.visible:
+		field.mirror(dt,.56,lateral,h.camera.global_position,point)
+		if reaction=="stay":
+			field.double.get_node("Chest/Head").rotation.x+=.69*smoothstep(.53,1.6,reaction_time)
 	field.gate_beam.light_energy=smoothstep(.0,1.47,c.t)*(3.8+sin(c.t*1.4))
 	field.rear.light_energy=1.73+radio_light*6.
 	if c.once(1,1.21):g.audio.located("step3",field.double.position,-4.,.74)
@@ -555,7 +628,8 @@ func live_gate(dt:float) -> void:
 	g.audio.play("carbon_tap",-3.,.54)
 	g.audio.located("wet4",h.position+h.basis.z*1.26,-4.,.87)
 	radio_light=.46
-	if point<.5:
+	if rattles==0:
+		knock_origin=h.position
 		c.line(14)
 		c.line(14,1)
 	point=1.
@@ -563,6 +637,34 @@ func live_gate(dt:float) -> void:
 	echo_count=0
 	reply_delay=-1.
 	rattles+=1
+
+# Resolve once per visit. Leaving wins over the glance needed to run away.
+func respond_at_gate(dt:float,local:Vector3) -> void:
+	reaction_time+=dt
+	if not reaction.is_empty():return
+	var gaze:float=r.alignment(BARS)
+	var retreat:float=r.flat(h.position-GRILLE)-r.flat(knock_origin-GRILLE)
+	if retreat>2.25:
+		reaction="flee"
+		g.audio.play("static",-8.,.78)
+		c.line(14,3)
+		c.line(14,4)
+	elif gaze<-.24 or away_time>0.:
+		away_time+=dt
+		if away_time<.85 and gaze<.25:return
+		reaction="turn"
+		field.double.hide()
+		field.rail_hand.position.x=clampf(roundf(local.x*5.)*.2+.2,-2.6,2.6)
+		field.rail_hand.show()
+		g.audio.located("caster",field.rail_hand.global_position,-5.,1.37)
+	elif gaze>.62:
+		watching+=dt
+		if watching<5.5:return
+		reaction="stay"
+		lateral+=-.88 if lateral>0. else .88
+		g.audio.play("static",-12.,1.24)
+		c.line(14,2)
+	if not reaction.is_empty():reaction_time=0.
 
 func tick(dt:float) -> void:
 	signal_clock+=dt
@@ -572,7 +674,11 @@ func tick(dt:float) -> void:
 	hint_time=maxf(0.,hint_time-dt)
 	g.audio.is_outside=true
 	if not active:return
+	field.view_hand(dt,h.camera,g.settings.reduced)
 	if r.close_to(MIX,72.):field.actor_tick(dt,freed,h.camera.global_position)
+	if c.state in ["lever","pump"] and signal_clock>=next_breath:
+		next_breath=signal_clock+2.94+.38*sin(signal_clock)
+		g.audio.located("breath",field.crew.position+Vector3.UP,-14.,1.09,7.)
 	if c.state in ["wire","lever","pump","panel"]:
 		lift=move_toward(lift,rolls/3.,dt*.92)
 		var a:=sin(PI*clampf((c.t-last_pump)/.51,.0,1.))
@@ -595,6 +701,11 @@ func tick(dt:float) -> void:
 			freed+=dt
 			if c.once(5,2.43):c.line(6,2)
 			if c.once(6,4.91):c.line(6,3)
+			if c.once(9,6.31):c.line(6,4)
+			if c.once(10,9.14):
+				c.line(6,5)
+				c.line(6,6)
+				c.line(6,7)
 		"patch":
 			g.stress=move_toward(g.stress,.28,dt*.11)
 		"run","cut":hunt(dt)
@@ -612,6 +723,13 @@ func draw(ui) -> void:
 		draw_ticket(ui)
 		return
 	if c.state in ["run","cut"]:
+		if hiding:
+			ui.center("Nó dừng lại…" if cover_time<1.78 else "Nó đang vòng qua!",800,523,21,ui.FOG,ui.BOOK)
+		elif c.state=="run" and cooldown<=0.:
+			var aimed:=aimed_index
+			if aimed>=0:
+				var hint:="Mất tín hiệu" if aimed==Kit.DEAD_PA else "T   Phát ở loa %02d"%(aimed+1)
+				ui.center(hint,800,523,21,ui.GOLD,ui.BOLD)
 		if fear>.08:
 			var opacity:=fear*.36
 			ui.rect(-120,0.,1840.,900.,Color(.26,.03,.0,opacity))
@@ -626,13 +744,15 @@ func draw(ui) -> void:
 		ui.keycap("R",1247,823,38,ui.TEAL if cooldown<=0. else ui.FOG)
 		ui.txt(prompt,1305,822,21,ui.WHITE,ui.BOLD)
 	if c.state=="bikes" and r.close_to(BIKES[bike_at()],27.):
+		ui.center("V   Ẩn bộ đếm" if visual_knocks else "V   Hiện bộ đếm âm thanh",800,128,18,ui.FOG,ui.FONT)
+		if siren>0.:ui.center("Nó nghe thấy rồi.",800,260,29,ui.RED,ui.BOOK)
+		if not visual_knocks:return
 		ui.panel(Rect2(484,144,632,72),Color("061113eb"),5)
 		for i in 3:
 			var x:=510+209*i
 			ui.txt("0"+str(i+1),x,188,22,ui.GOLD if i==bike_at() else ui.FOG,ui.BOLD)
 			for j in 4:
 				ui.rect(x+47+j*27,170,18,21,ui.TEAL if j<counts[i] else Color("374043"))
-		if siren>0.:ui.center("Nó nghe thấy rồi.",800,260,29,ui.RED,ui.BOOK)
 	if c.state=="open_box" and c.t>.42:
 		ui.center("MÁY 02      /      NHÂN       ·       PIN ĐÃ THÁO",800,195,18,ui.GOLD,ui.wide)
 	if c.state=="gate" and radio_light>0.:

@@ -30,6 +30,8 @@ var facing:=Vector3.ZERO
 var footfalls:=0
 var grab:=false
 var nod:=0.
+var gaze_yaw:=0.
+var hem_lag:=0.
 var audio
 
 func setup(cast:Node3D,mix) -> void:
@@ -95,6 +97,7 @@ func stride(metres:float) -> void:
 		var wet:=position.z> -37.
 		var soft:=limp and footfalls%2==0
 		audio.located(("wet" if wet else "step")+str(footfalls%6),position+Vector3.UP*.15,-15. if soft else (-6. if speed>2.6 else -10.),.82 if soft else 1.03,23.)
+		if footfalls%2==0:audio.located("carbon_rub",position+Vector3.UP,-23.,1.34,5.)
 		if bell.visible and footfalls%3==1 and speed>2.6:audio.located("key",position+Vector3.UP,-17.,1.31,22.)
 
 func pose(dt:float) -> void:
@@ -111,6 +114,7 @@ func pose(dt:float) -> void:
 	reach=lerpf(reach,1. if marking or grab else 0.,rate*.75)
 	bad_leg=lerpf(bad_leg,1. if limp else 0.,rate)
 	var drag:=bad_leg*pace*maxf(0.,sin(gait))
+	hem_lag=lerpf(hem_lag,turn_rate*.055,1.-exp(-dt*4.))
 	var draw:=sin(gait*2.-.4)
 	var lower:=.022*pace+(.013+.023*run)*pace*(1.-draw)+.052*drag+.71*down+.29*bend*(1.-down)
 	var xshift:=.035*pace*cos(gait-.3)-.055*drag
@@ -145,9 +149,9 @@ func pose(dt:float) -> void:
 		joint("Shin"+suffix,Vector3(shin,0.,0.))
 		joint("Shoe"+suffix,Vector3(-thigh-shin+.26*sin(v*TAU)*pace-.64*down,0.,0.))
 		var cloth:=(-z*.77+.065*pace*sin(gait-.81)*side)*(1.-down)-1.35*down-.28*bend
-		joint("Fold"+suffix,Vector3(cloth,-.038*pace*side,.046*side*pace))
+		joint("Fold"+suffix,Vector3(cloth,-.038*pace*side-hem_lag,side*(.046*pace+.013*sin(time*2.3+side))))
 		var arm:=-side*pace*sin(gait+.24)*(.27+.32*run)
-		var elbow:=-.18*run
+		var elbow:=-.18*run+.051*sin(gait-.76)*pace*side-.022*sin(time*2.7)
 		if i==1:
 			arm=arm*.48-.12+.36*down+.34*bend
 			elbow+=.13*bend
@@ -162,7 +166,8 @@ func pose(dt:float) -> void:
 	var look:=angle_difference(rotation.y,atan2(focus.x,focus.z))
 	var pitch:=atan2(1.51-focus.y,maxf(1.,Vector2(focus.x,focus.z).length()))
 	nod=lerpf(nod,clampf(pitch,-.43,.37),rate*.62)
-	head.rotation=Vector3(torso*.44+nod+.021*sin(time*2.2),clampf(look,-.48,.48)+twist*.3,.04*sin(time*1.46)+lean*.45)
+	gaze_yaw=lerp_angle(gaze_yaw,clampf(look,-.48,.48),1.-exp(-dt*6.))
+	head.rotation=Vector3(torso*.44+nod+.021*sin(time*2.2),gaze_yaw+twist*.3,.04*sin(time*1.46)+lean*.45)
 	var accel:=clampf((speed-previous_speed)/maxf(dt,.001),-7.,7.)
 	previous_speed=speed
 	swing_rate+=dt*(-27.*swing-4.9*swing_rate+.61*accel+3.1*pace*sin(gait))

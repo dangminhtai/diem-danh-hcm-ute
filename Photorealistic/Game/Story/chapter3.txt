@@ -54,9 +54,13 @@ Giọng con trai — Ê! Bên này! Kẹt chân tui rồi!
 Nhân, nam sinh đội âm thanh, đang thu dàn loa sau buổi chạy thử. Bánh của thùng máy nằm đè lên chân cậu. Tay Nhân với tới cái kích dưới thùng nhưng không với tới thanh nối văng cạnh cuộn dây. Tài tìm thanh nối, lắp lại, bơm kích. Mỗi lần nâng, tiếng gõ trong bụng loa lại dồn xuống sát mặt đất. Đủ cao, Nhân rút chân ra, chống tay đứng dậy rồi đi tới bàn trộn.
 
 Giọng con trai — Cái cán… rớt chỗ cuộn dây! Lấy giùm tui!
-Nhân — Ra rồi… Cảm ơn ông. Tui là Nhân.
+Nhân — Ra rồi… Tui là Nhân. Chữ N trên phiếu mượn là tui ký.
 Nhân — Lúc nãy tui thử mic. Tui nói “một, hai, ba”.
 Nhân — Nó đếm bốn. Rồi đẩy cái thùng xuống.
+Nhân — Tui phải lấy lại máy hai. Mất nó, cả đội đền.
+Nhân — Khoan… hồi nãy ông mặc áo mưa màu gì?
+Tài — Vàng. Sao?
+Nhân — …Vậy người cầm máy hai đâu phải ông.
 
 [07] Đường hồi
 
@@ -74,7 +78,7 @@ Máy 02 — Cầu dao ở mép sân bóng. Kéo xuống!
 
 [09] Hết giờ
 
-Người chơi chạy dọc lối bên hông Trung tâm Việt Đức. Mỗi lần phát lại, chiếc loa vừa chạy qua nháy theo nhịp gõ. Thứ sau lưng đổi hướng, dừng nghe đến tiếng cuối. Phải giành đủ khoảng trống để kéo cần dưới cột loa ở sân bóng. Nguồn cắt, cả dãy tắt lần lượt. Vẫn có tiếng gõ trong nhà xe.
+Người chơi chạy dọc lối bên hông Trung tâm Việt Đức. Mỗi lần phát lại, chiếc loa vừa chạy qua nháy theo nhịp gõ. Nhắm và bấm T để chọn loa. Loa số 05 gãy, có dấu chéo. Gọi liên tục cùng một loa sẽ mất tác dụng nhanh hơn. Có thể tắt đèn, ngồi im khuất sau thùng thiết bị để nó mất dấu trong vài giây. Phải giành đủ khoảng trống để kéo cần dưới cột loa ở sân bóng. Nguồn cắt, cả dãy tắt lần lượt. Vẫn có tiếng gõ trong nhà xe.
 
 Máy 02 — Tui để chìa trong tủ. Mở thùng có người gõ lại.
 Tài — Nhân? Sao giọng ông nghe… gần dữ vậy?
@@ -83,7 +87,7 @@ DƯỚI YÊN XE
 
 [10] Ba đèn hậu
 
-Trên thành tủ có móc chìa khóa chung của đội âm thanh. Ba xe chở thiết bị đỗ dưới ba mái liên tiếp. Tài nhấn phát lại. Hai bộ nhận trên xe nháy đúng ba nhịp. Một chiếc nháy thêm tiếng thứ tư, từ trong thùng. Có thể đi sát từng chiếc, thử lại bao nhiêu lần cũng được. Mở nhầm, còi xe hú. Có tiếng gót chạy từ mái bên cạnh.
+Trên thành tủ có móc chìa khóa chung của đội âm thanh. Ba xe chở thiết bị đỗ dưới ba mái liên tiếp. Tài nhấn phát lại. Ba bộ nhận trên xe nháy đúng ba nhịp. Cả ba đèn đều tắt. Hai giây sau có tiếng thứ tư từ trong một thùng, kèm tiếng cào rất khẽ. Có thể đi sát từng chiếc, thử lại bao nhiêu lần cũng được. Mở nhầm, còi xe hú. Có tiếng gót chạy từ mái bên cạnh.
 
 Giọng con gái — Ba cái đầu là anh.
 Giọng con gái — Cái sau… hồi nãy em đâu có gõ.
@@ -113,5 +117,11 @@ Tài có thể gõ lên song sắt, phát nhịp qua bộ đàm, tự đi dọc 
 
 Ngoài cổng — Anh đứng né ra chút. Em nhìn người sau lưng anh.
 Máy 01 — Đừng quay lại. Cho em mượn mắt anh một chút nữa thôi.
+
+Quay lại thì người áo vàng biến mất. Một bàn tay nắm song sắt phía trong. Đứng nhìn thì người kia bước trước, cúi đầu. Bỏ chạy thì máy 02 gọi giật lại.
+
+Máy 01 (giọng Tài) — Đừng để nó biết mày đã hiểu.
+Máy 02 — Tài! Ông đi đâu vậy?
+Máy 02 — Tui đang đứng ngay cổng với ông mà.
 
 Mốc nối cho người viết tiếp nằm ở cổng F. Cả hai phía cổng vẫn sống, đồng hồ vẫn chạy, người chơi vẫn đi lại. Chưa xác nhận chủ giọng nói, số người ở cổng hay ai là người đã ký nhận bài thay Tài.

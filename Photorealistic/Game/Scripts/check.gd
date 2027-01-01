@@ -21,6 +21,48 @@ func run(game,qa_mode: String,output: String) -> void:
 	g.simulation_active=true
 	await frames(10)
 	if not require(g.mode=="title" and g.profile.location=="user://qa-tai-d104.cfg","boot/profile"):return
+	if test_name=="tai-cover":
+		for key in ["trunk_scratch","snap_wet"]:
+			if not require(g.audio.streams[key].get_length()>.3,"contact sound "+key):return
+		# Probe the blind side of both banks separately from the continuous walk.
+		g.profile.unlocked=15
+		g.profile.court_unlocked=18
+		if not require(g.profile.record(g.profile.court_scene_start(9)),"valid F1 entry"):return
+		g.command("continue")
+		await frames(32)
+		var a=g.ritual.carbon.relay
+		await press(KEY_R)
+		if not require(a.chase,"chase before cover"):return
+		for bank in g.world.F1_CASES:
+			g.ritual.place(bank+Vector3.BACK*1.32,0.,0.)
+			g.enemy.position=bank+Vector3.FORWARD*4.
+			a.lure=0.
+			g.qa_low=true
+			h.flashlight=false
+			await frames(24)
+			if not require(a.hiding,"crouch behind field case"):return
+			h.flashlight=true
+			await frames(3)
+			if not require(not a.hiding,"beam reveals cover"):return
+		g.qa_low=false
+		g.ritual.place(Vector3(144.,.03,-28.),0.,0.)
+		g.enemy.position=Vector3(144.,.03,-59.)
+		a.cooldown=0.
+		look(a.PA[4]+Vector3.UP*2.)
+		await press(KEY_T)
+		if not require(a.cooldown>0. and a.lure==0.,"broken horn cannot lure"):return
+		await frames(45)
+		look(a.PA[3]+Vector3.UP*2.)
+		await press(KEY_T)
+		if not require(a.target==3 and a.lure>0.,"manual speaker aim"):return
+		var first_lure:float=a.lure
+		a.cooldown=0.
+		a.transmit(3)
+		if not require(a.lure<first_lure,"repeating a speaker loses effectiveness"):return
+		g.command("title")
+		print("COVER PASS ",steps)
+		g.shutdown()
+		return
 	if test_name in ["tai-carbon","tai-carbon-frames"]:
 		g.profile.unlocked=15
 		g.profile.court_unlocked=11
@@ -290,7 +332,8 @@ func route():
 	# The book cannot reveal the number of papers before the player looks.
 	look(g.world.interact.register.p)
 	await press(KEY_E)
-	await frames(57)
+	await frames(196)
+	if not require(g.memory.seen.has("next_page") and g.world.chair.position.distance_to(g.world.chair_base.origin)>.16,"long reading shifts the empty seat"):return
 	if not require(g.mode=="note" and not g.memory.seen.has("papers") and not g.memory.linked(),"read 40/41 only"):return
 	await press(KEY_E)
 	if not require(g.reply_wait>g.narration_time and not g.usable("pen"),"room falls silent before the reply"):return
@@ -976,6 +1019,8 @@ func court_route():
 	await court_wait("inspect")
 	if not require(r.glass_lit and not r.stepped and r.max_shift<.093,"walk around glass without teleport"):return
 	look(r.goal())
+	await frames(41)
+	if not require(r.stage_set.shade_pair.is_visible_in_tree() and r.stage_set.shade_pair.get_child_count()==2 and r.section==4 and r.index==3,"torch reveals second shadow"):return
 	await court_wait("escort")
 	if failed:return
 	await walk(46.,-41.8,true)
@@ -1341,6 +1386,8 @@ func field_route():
 	await press(KEY_R)
 	if not require(c.state=="run" and a.lure>0. and a.chase,"play recorded knocks"):return
 	var decoys:=0
+	if test_name=="tai-carbon":
+		if not require(a.field.pole_lights[4].light_energy==0. and a.field.wrist.visible,"dead horn and radio hand"):return
 	for p in [Vector3(118.,.03,-87.12),Vector3(144.27,.03,-86.54),Vector3(144.3,.03,-38.32),Vector3(143.,.03,17.49)]:
 		for i in 1400:
 			if g.mode!="play" or a.r.flat(h.position-p)<.44:break
@@ -1361,7 +1408,11 @@ func field_route():
 	await walk(155.,12.22,true,.42)
 	await walk(160.,11.81,true)
 	await press(KEY_R)
-	await frames(425)
+	await frames(95)
+	if not require(not a.visual_knocks and a.counts.count(3)==3 and not a.inspected,"all three stop together before the hidden knock"):return
+	await press(KEY_V)
+	if not require(a.visual_knocks,"visual counter opt-in"):return
+	await frames(330)
 	if not require(a.inspected and a.counts[station]==4 and a.counts.count(3)==2,"only one fourth knock"):return
 	var wrong:int=(station+1)%3
 	await walk(a.BIKES[wrong].x,11.74,true,.36)
@@ -1390,6 +1441,8 @@ func field_route():
 	for i in 3:await carbon_act("gate")
 	await frames(430)
 	if not require(a.rattles==1 and g.mode=="play" and a.point>0.,"gate knock and fourth answer"):return
+	await frames(92)
+	if not require(a.reaction=="stay" and a.field.double.visible and not a.field.rail_hand.visible,"waiting lets the mirror lead"):return
 	var saved:Dictionary=g.profile.checkpoint.duplicate(true)
 	g.command("checkpoint")
 	await frames(83)
@@ -1397,8 +1450,19 @@ func field_route():
 	a=c.relay
 	if not require(c.state=="gate" and c.movable() and c.intervals==rhythm and g.profile.checkpoint.court==22,"resume open scene"):return
 	await press(KEY_R)
-	await frames(433)
+	await frames(208)
+	look(h.camera.global_position+Vector3.LEFT*3.)
+	await frames(76)
+	if not require(a.reaction=="turn" and not a.field.double.visible and a.field.rail_hand.visible,"turn leaves the hand inside"):return
 	if not require(a.rattles==1 and g.mode=="play" and c.state=="gate","radio remains usable"):return
+	g.command("checkpoint")
+	await frames(61)
+	a=g.ritual.carbon.relay
+	if not require(a.reaction.is_empty() and a.field.double.visible and not a.field.rail_hand.visible,"gate resets without losing the seal"):return
+	await press(KEY_R)
+	await frames(150)
+	await walk(222.41,-26.04,true,.3)
+	if not require(a.reaction=="flee" and g.mode=="play" and g.profile.checkpoint==saved,"run away without closing story"):return
 	g.command("chapters")
 	if not require(g.profile.court_count()==12 and g.profile.scene_index(saved)==27,"all chapter shortcuts"):return
 	g.replay_from(21)

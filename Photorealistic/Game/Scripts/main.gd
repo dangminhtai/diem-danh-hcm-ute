@@ -104,18 +104,29 @@ const Ritual = preload("res://Scripts/ritual.gd")
 var ritual: Ritual
 var at_window:=false
 var at_carbon:=false
+var preview_scene:=-1
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	for arg in OS.get_cmdline_user_args():
 		if arg=="--sau-cua-so":at_window=true
 		if arg=="--lien-hai":at_carbon=true
+		if arg=="--thu-f1":preview_scene=9
+		if arg=="--thu-cong-f":preview_scene=11
 		if arg.begins_with("--qa="):qa_mode = arg.trim_prefix("--qa=")
 		if arg.begins_with("--out="):qa_path = arg.trim_prefix("--out=")
 	var headless := DisplayServer.get_name()=="headless"
 	if headless and qa_mode.is_empty():
 		qa_mode = "check"
-	if (at_window or at_carbon) and qa_mode.is_empty():
+	if preview_scene>=0 and qa_mode.is_empty():
+		# A preview starts from its own checkpoint, never the current playthrough.
+		profile.load_data(false)
+		profile.location="user://thu-canh-%d.cfg"%preview_scene
+		profile.unlocked=15
+		profile.court_unlocked=22
+		profile.checkpoint=profile.court_scene_start(preview_scene)
+		profile.saved=true
+	elif (at_window or at_carbon) and qa_mode.is_empty():
 		# Inherit user's graphics/audio/accessibility settings from main profile first!
 		profile.load_data(false)
 		var main_settings:=profile.settings.duplicate()
@@ -195,6 +206,14 @@ func launch() -> void:
 	held_hammer=Node3D.new()
 	player.camera.add_child(held_hammer)
 	held_hammer.visible=false
+	var hands:=preload("res://Models/Carbon.glb").instantiate()
+	var grip:MeshInstance3D=hands.get_node("TaiGrip")
+	grip.owner=null
+	grip.reparent(held_hammer,false)
+	hands.free()
+	grip.position=Vector3(.042,-.158,.063)
+	grip.rotation=Vector3(.06,PI-.27,-1.57)
+	grip.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var add_part := func(r_top: float, r_bot: float, h_len: float, pos: Vector3, rot: Vector3, mat_name: String):
 		var cyl := CylinderMesh.new()
 		cyl.top_radius = r_top
@@ -219,7 +238,7 @@ func launch() -> void:
 		add_part.call(.0015,.024,.058,Vector3(0,.092,k*.112),Vector3(k*PI*.5,0,0),"chrome")
 	to_menu()
 	if profile.recovered:notify("Đã khôi phục mốc từ bản dự phòng.",4.)
-	if (at_window or at_carbon) and qa_mode.is_empty():start_from_save()
+	if (at_window or at_carbon or preview_scene>=0) and qa_mode.is_empty():start_from_save()
 	if qa_mode.begins_with("tai"):
 		var test=load("res://Scripts/check.gd").new()
 		add_child(test)

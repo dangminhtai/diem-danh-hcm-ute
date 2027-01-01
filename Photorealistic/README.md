@@ -1,6 +1,6 @@
 # Điểm Danh
 
-**v1.0.8 (`v1.0.8-d1-104`)** · [Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.8-d1-104/DiemDanh.exe) · [Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.8-d1-104/DiemDanh-v1.0.8-d1-104-Windows-x64.zip) · [Mở mã nguồn và build](BUILD.md)
+**v1.0.9 (`v1.0.9-d1-104`)** · [Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.9-d1-104/DiemDanh.exe) · [Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.9-d1-104/DiemDanh-v1.0.9-d1-104-Windows-x64.zip) · [Mở mã nguồn và build](BUILD.md)
 
 Liên thứ hai · Ba tiếng gõ
 

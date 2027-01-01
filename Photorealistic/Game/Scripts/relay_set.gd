@@ -9,6 +9,13 @@ const CUT=Vector3(143.,.016,19.2)
 const GATE=Vector3(227.36,.026,-25.64)
 const GRILLE=Vector3(231.52,.03,-28.03)
 const BIKES=[Vector3(160.,.03,14.),Vector3(171.,.03,14.),Vector3(181.,.03,14.)]
+const DEAD_PA=4
+var rail_hand:Node3D
+var wrist:Node3D
+var palm:Node3D
+var grip:Node3D
+var device:Node3D
+var motion_age:=1.
 const PA=[Vector3(109.,.03,-85.),Vector3(134.8,.03,-85.),Vector3(141.4,.03,-67.),Vector3(147.65,.03,-42.),Vector3(141.3,.03,-22.),Vector3(148.5,.03,-1.),Vector3(140.3,.03,11.5)]
 const LEAD=[Vector3(44.3,.03,-65.6),Vector3(59.5,.03,-79.37),Vector3(69.3,.03,-85.23),Vector3(82.,.03,-88.41),Vector3(94.1,.03,-87.5)]
 var kit:Node3D
@@ -145,7 +152,12 @@ func pole(p:Vector3,number:int) -> OmniLight3D:
 	head.rotation.x=.19
 	box(root,Vector3.UP*1.25,Vector3(.32,.25,.14),plastic)
 	label(root,"F  /  %02d"%number,Vector3(0,1.24,.075),.061)
-	box(root,Vector3.UP*1.8,Vector3(.121,.061,.123),live)
+	if number==DEAD_PA+1:
+		head.rotation.x=1.19
+		box(root,Vector3.UP*1.8,Vector3(.121,.061,.123),rubber)
+		for side in [-1,1]:
+			box(root,Vector3(0,1.55,-.09),Vector3(.49,.056,.04),stripe).rotation.z=side*.78
+	else:box(root,Vector3.UP*1.8,Vector3(.121,.061,.123),live)
 	return s.spot(root,Vector3(.0,1.72,.26),"ffb030",4.8,.65)
 
 func build(base,chosen:int,kept:bool) -> void:
@@ -176,6 +188,16 @@ func build(base,chosen:int,kept:bool) -> void:
 	flash=s.spot(crew,Vector3(-.58,.47,.35),"bee1f8",5.,1.12)
 	pose(crew,0.,0.,1.,0.,HANDLE)
 	install_rig()
+	wrist=node(self)
+	wrist.hide()
+	palm=src.cast.get_node("TaiReach").duplicate()
+	grip=src.cast.get_node("TaiGrip").duplicate()
+	for hand in [palm,grip]:
+		wrist.add_child(hand)
+		hand.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	device=mesh("Radio",wrist,Vector3(0,-.037,.058))
+	device.rotation=Vector3(-1.05,PI,0.)
+	device.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for i in PA.size():
 		pole_lights.append(pole(PA[i],i+1))
 	install_field()
@@ -306,6 +328,8 @@ func install_gate(kept:bool) -> void:
 		bar(grill,Vector3(x,.096,0),Vector3(x,2.,0),.017,metal)
 	for y in [.26,1.89]:bar(grill,Vector3(-2.83,y,0),Vector3(2.83,y,0),.035,metal)
 	src.solid(grill,Vector3(0,1.,0),Vector3(5.6,2.,.055))
+	rail_hand=s.hand(src.g,grill,Vector3(0,1.32,.05),1.21)
+	rail_hand.hide()
 	double=actor(true)
 	double.rotation.y=grill.rotation.y
 	double.position=grill.to_global(Vector3(0,0,-.54))
@@ -317,6 +341,24 @@ func install_gate(kept:bool) -> void:
 	gate_beam=s.spot(grill,Vector3(.19,1.49,-1.37),"ffd197",6.4,0.)
 	rear=s.spot(grill,Vector3(-.73,.49,-.23),"b3e9ed",3.4,0.)
 	double.hide()
+
+func touch(with_radio:bool) -> void:
+	motion_age=0.
+	palm.visible=not with_radio
+	grip.visible=with_radio
+	device.visible=with_radio
+
+func view_hand(dt:float, camera:Camera3D, reduced:bool) -> void:
+	motion_age+=dt
+	var age:=motion_age/(.84 if device.visible else .49)
+	wrist.visible=age<1.
+	if not wrist.visible:return
+	var reach:=smoothstep(.0,.34,age)*(1.-smoothstep(.56,1.,age))
+	var at:=Vector3(-.093,-.13,-.118)
+	at+=Vector3(.024,.077,-.052)*reach
+	var angle:=.38 if device.visible else .17
+	var pose:=Basis.from_euler(Vector3(-angle,PI-.21,.18 if reduced else .36-.24*reach))
+	wrist.global_transform=camera.global_transform*Transform3D(pose.scaled(Vector3.ONE*.416),at)
 
 func raise_box(amount:float, compression:float) -> void:
 	cabinet.position.y=.094+amount*.247
@@ -345,6 +387,14 @@ func actor_tick(dt:float, freed:float, focus:Vector3) -> void:
 	if move>.97:goal=MIX+Vector3.UP
 	crew.rotation.y=lerp_angle(crew.rotation.y,atan2(goal.x-crew.position.x,goal.z-crew.position.z),1.-exp(-dt*6.))
 	pose(crew,moved*PI/.596,pace,crouch,.68*smoothstep(.94,1.,move),focus)
+	var chest:Node3D=crew.get_node("Chest")
+	var breath:=sin(elapsed*4.8+.21*sin(elapsed*1.61))
+	chest.rotation.x+=crouch*(.15+.044*breath)
+	chest.position.y+=.012*breath*crouch
+	chest.rotation.z+=.09*crouch+.065*pace*sin(moved*5.)
+	var neck:Node3D=chest.get_node("Head")
+	neck.rotation.x+=crouch*(.16+.1*breath)
+	neck.rotation.y+=.28*sin(elapsed*2.)*crouch
 	flash.light_energy=.42 if freed>0. else 1.06+.96*maxf(0.,sin(elapsed*8.))
 
 func mirror(dt:float, depth:float, lateral:float, player:Vector3, point:float) -> void:

@@ -103,6 +103,9 @@ def reaching(name, skin, stained):
                                            (.011,.085,.009,.004),(.030,.068,.024,.008)]):
         width = [.0102,.0103,.0095,.0083][i]
         def at(k):
+            if name == "Hush" and i != 0 or name == "TaiGrip":
+                a = k*2.75
+                return x+dx*k*.38, .002-length*(1-cos(a))/2.75, .082+length*sin(a)/2.75
             return (x+dx*k, .002+.006*sin(k*pi)-sag*k-.009*k**3, .082+length*k)
         rings = [(*at(k),width*r,width*r*.91) for k,r in
                  [(0,1.04),(.16,1.02),(.38,.91),(.47,.94),(.54,.89),(.69,.78),
@@ -119,7 +122,7 @@ def reaching(name, skin, stained):
                (-.065,-.013,.075,.010),(-.07,-.017,.089,.008),(-.069,-.018,.094,.004)],skin,16)
     sweep(name,[(0,0,-.31,.046,.041),(0,0,-.22,.054,.047),(0,0,-.141,.046,.042),
                 (0,0,-.118,.039,.036),(0,0,-.111,.042,.034),(0,0,-.087,.039,.031)],
-          cotton,28,fold=.066)
+          coat if name.startswith("Tai") else cotton,28,fold=.066)
     sweep(name,[(0,0,-.102,.041,.034),(0,0,-.096,.042,.034)],seam,28)
     if stained:
         for k in range(4):
@@ -130,6 +133,10 @@ def reaching(name, skin, stained):
 
 reaching("Reach", wax, True)
 reaching("Knocker", dead, False)
+reaching("Hush", dead, False)
+skin = paint("rain_skin", "bd8865")
+reaching("TaiReach", skin, False)
+reaching("TaiGrip", skin, False)
 # A dark hand curling over the wrist from the opposite side.
 tube("Grip",[(.046,.004,-.34,.047),(.033,.023,-.22,.04),(.025,.03,-.113,.033),
              (.02,.039,-.042,.027),(.003,.031,-.027,.026)],sallow,20)
