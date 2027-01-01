@@ -13,7 +13,10 @@ const DEAD_PA=4
 var rail_hand:Node3D
 var wrist:Node3D
 var palm:Node3D
-var grip:Node3D
+var lids_skin:Array[Node3D]=[]
+var cut_lip:Node3D
+var half_shape:=-1
+var full_shape:=-1
 var device:Node3D
 var motion_age:=1.
 const PA=[Vector3(109.,.03,-85.),Vector3(134.8,.03,-85.),Vector3(141.4,.03,-67.),Vector3(147.65,.03,-42.),Vector3(141.3,.03,-22.),Vector3(148.5,.03,-1.),Vector3(140.3,.03,11.5)]
@@ -101,16 +104,19 @@ func lead(a:Vector3,b:Vector3) -> void:
 
 func actor(shadow:bool) -> Node3D:
 	var root:=node(self)
-	var body:=mesh("Coat" if shadow else "Vest",root,Vector3.UP*.863)
+	var body:=mesh("Coat" if shadow else "Polo",root,Vector3.UP*.863)
 	body.name="Chest"
 	var head:=mesh("Hood" if shadow else "CrewHead",body,Vector3.UP*.568)
 	head.name="Head"
 	if not shadow:
-		label(body,"N.",Vector3(.0,.192,.166),.035,"162931")
-		var back:=label(body,"ÂM THANH",Vector3(0,.321,-.158),.046)
-		back.rotation.y=PI
+		cut_lip=mesh("Bruise",head)
+		cut_lip.hide()
+		for side in [-1,1]:
+			var lid:=mesh("LidSkin",head,Vector3(side*.034,.112,.104))
+			lid.rotation.y=side*.45
+			lids_skin.append(lid)
 	for side in [-1,1]:
-		var upper:=mesh("RainArm" if shadow else "Arm",body,Vector3(side*.208,.465,0))
+		var upper:=mesh("RainArm" if shadow else "Arm",body,Vector3(side*(.208 if shadow else .195),.465,0))
 		upper.name="Arm"+str(side)
 		var hand:=mesh("RainHand" if shadow else "Hand",upper,Vector3.DOWN*.298)
 		hand.name="Hand"
@@ -191,10 +197,11 @@ func build(base,chosen:int,kept:bool) -> void:
 	wrist=node(self)
 	wrist.hide()
 	palm=src.cast.get_node("TaiReach").duplicate()
-	grip=src.cast.get_node("TaiGrip").duplicate()
-	for hand in [palm,grip]:
-		wrist.add_child(hand)
-		hand.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	wrist.add_child(palm)
+	var hand:=palm as MeshInstance3D
+	half_shape=hand.find_blend_shape_by_name("TaiHalf")
+	full_shape=hand.find_blend_shape_by_name("TaiGrip")
+	hand.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	device=mesh("Radio",wrist,Vector3(0,-.037,.058))
 	device.rotation=Vector3(-1.05,PI,0.)
 	device.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -314,7 +321,7 @@ func install_gate(kept:bool) -> void:
 	box(register,Vector3(0,.674,0),Vector3(1.1,1.31,.654),plastic)
 	box(register,Vector3(0,1.322,0),Vector3(.96,.024,.583),stripe)
 	box(register,Vector3(0,1.478,-.25),Vector3(.871,.303,.206),rubber)
-	label(register,"KIỂM VÉ    /    CỔNG F",Vector3(0,1.498,-.142),.071)
+	label(register,"KIỂM VÉ     ·     CỔNG F",Vector3(0,1.498,-.142),.071)
 	box(register,Vector3(0,1.395,-.122),Vector3(.41,.029,.04),metal)
 	slip=box(register,Vector3(0,1.358,-.05),Vector3(.241,.016,.14),stripe)
 	copy_ink=s.imprint(register,Vector3(.238,1.348,.078),s.PALM,Vector2(.142,.194),"8c1d11")
@@ -344,8 +351,7 @@ func install_gate(kept:bool) -> void:
 
 func touch(with_radio:bool) -> void:
 	motion_age=0.
-	palm.visible=not with_radio
-	grip.visible=with_radio
+	palm.show()
 	device.visible=with_radio
 
 func view_hand(dt:float, camera:Camera3D, reduced:bool) -> void:
@@ -354,8 +360,16 @@ func view_hand(dt:float, camera:Camera3D, reduced:bool) -> void:
 	wrist.visible=age<1.
 	if not wrist.visible:return
 	var reach:=smoothstep(.0,.34,age)*(1.-smoothstep(.56,1.,age))
+	var curl:=smoothstep(.03,.36,age)*(1.-smoothstep(.68,.99,age))
+	var amount:=curl if device.visible else .42*curl
+	var hand:=palm as MeshInstance3D
+	if half_shape>=0:hand.set_blend_shape_value(half_shape,1.-absf(2.*amount-1.))
+	if full_shape>=0:hand.set_blend_shape_value(full_shape,maxf(0.,amount*2.-1.))
 	var at:=Vector3(-.093,-.13,-.118)
 	at+=Vector3(.024,.077,-.052)*reach
+	if device.visible:
+		device.rotation.x=-1.27+.22*curl
+		device.position.y=-.051+.014*curl
 	var angle:=.38 if device.visible else .17
 	var pose:=Basis.from_euler(Vector3(-angle,PI-.21,.18 if reduced else .36-.24*reach))
 	wrist.global_transform=camera.global_transform*Transform3D(pose.scaled(Vector3.ONE*.416),at)
@@ -392,6 +406,8 @@ func actor_tick(dt:float, freed:float, focus:Vector3) -> void:
 	chest.rotation.x+=crouch*(.15+.044*breath)
 	chest.position.y+=.012*breath*crouch
 	chest.rotation.z+=.09*crouch+.065*pace*sin(moved*5.)
+	var blink:=fmod(elapsed+.12*sin(elapsed*.87),3.73)
+	for lid in lids_skin:lid.scale.y=.01+.99*smoothstep(.0,.06,blink)*(1.-smoothstep(.078,.17,blink))
 	var neck:Node3D=chest.get_node("Head")
 	neck.rotation.x+=crouch*(.16+.1*breath)
 	neck.rotation.y+=.28*sin(elapsed*2.)*crouch

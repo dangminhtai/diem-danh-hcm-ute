@@ -76,6 +76,7 @@ func setup(ritual, checkpoint:int) -> void:
 
 func change(next:String) -> void:
 	state=next
+	if relay.calling:r.sync_mouse_mode()
 	t=0.
 	cues.clear()
 	r.controls=.16
@@ -100,12 +101,15 @@ func line(part:int, n:=0) -> void:
 	r.say(17+part,n)
 
 func movable() -> bool:
+	if relay.calling:return relay.calling.movable()
 	return state not in ["reply","rub","patch","join"]
 
 func can_aim() -> bool:
+	if relay.calling:return relay.calling.movable()
 	return state not in ["rub","patch","join"]
 
 func show_pin() -> bool:
+	if relay.calling and not relay.calling.show_pin():return false
 	if state=="cross" and watcher>0.:return false
 	if state in ["bikes","gate"] and r.close_to(goal(),4.):return false
 	return true
@@ -197,6 +201,9 @@ func tap_pen() -> void:
 		last_tap=0.
 
 func rub_motion(delta:Vector2) -> bool:
+	if relay.calling and state=="imprint":
+		relay.calling.rub(absf(delta.x)/725.)
+		return true
 	if state!="rub":return false
 	if row<3 and t>.58 and r.controls<=0.:rub(absf(delta.x)/378.)
 	return true

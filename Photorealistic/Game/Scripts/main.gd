@@ -113,6 +113,7 @@ func _ready() -> void:
 		if arg=="--lien-hai":at_carbon=true
 		if arg=="--thu-f1":preview_scene=9
 		if arg=="--thu-cong-f":preview_scene=11
+		if arg=="--cuoc-goi-15":preview_scene=12
 		if arg.begins_with("--qa="):qa_mode = arg.trim_prefix("--qa=")
 		if arg.begins_with("--out="):qa_path = arg.trim_prefix("--out=")
 	var headless := DisplayServer.get_name()=="headless"
@@ -122,10 +123,21 @@ func _ready() -> void:
 		# A preview starts from its own checkpoint, never the current playthrough.
 		profile.load_data(false)
 		profile.location="user://thu-canh-%d.cfg"%preview_scene
-		profile.unlocked=15
-		profile.court_unlocked=22
-		profile.checkpoint=profile.court_scene_start(preview_scene)
-		profile.saved=true
+		if preview_scene==12:
+			# The chapter shortcut resumes a separate playthrough from the gate.
+			# It must not pre-unlock later discoveries or replace a user's main save.
+			profile.location="user://tai-d104-cuoc-goi-15.cfg"
+			profile.read_file()
+			if not profile.saved:
+				profile.unlocked=15
+				profile.court_unlocked=22
+				profile.record(profile.court_scene_start(11))
+				profile.saved=true
+		else:
+			profile.unlocked=15
+			profile.court_unlocked=22
+			profile.checkpoint=profile.court_scene_start(preview_scene)
+			profile.saved=true
 	elif (at_window or at_carbon) and qa_mode.is_empty():
 		# Inherit user's graphics/audio/accessibility settings from main profile first!
 		profile.load_data(false)
@@ -327,7 +339,7 @@ func set_mode(next: String,index: int=0) -> void:
 	input_delay = .078
 	toast_time = 0.
 	if qa_mode=="":
-		var ritual_menu:=ritual!=null and next=="play" and ritual.phase=="choice"
+		var ritual_menu:=ritual!=null and next=="play" and ritual.wants_cursor()
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if (next in ["play","catch","lift"] and not ritual_menu) else Input.MOUSE_MODE_VISIBLE
 	if next=="play":
 		if director.inspect_time>0.:menu_eye.current=true
@@ -471,6 +483,9 @@ func save_progress() -> void:
 		next_save.court=ritual.mark
 		if ritual.mark>=12:next_save.kept=ritual.kept
 		if ritual.carbon and ritual.mark>=13:next_save.knocks=ritual.carbon.intervals.duplicate()
+		if ritual.mark>=Profile.CALL_START:
+			next_save.at=Profile.call_anchor(ritual.mark)
+			ritual.carbon.relay.calling.write_memory(next_save)
 	if profile.record(next_save):
 		can_continue=true
 		save_clock=1.71
@@ -1069,7 +1084,7 @@ func _input(event: InputEvent) -> void:
 	if (resting>0. or director.inspect_time>0.) and mode=="play" and event is InputEventMouseMotion:return
 	if event is InputEventMouseMotion:
 		if mode=="play":
-			if ritual and ritual.phase=="choice":
+			if ritual and ritual.wants_cursor():
 				ritual.hover_mouse(event.position)
 				return
 			if ritual and not ritual.movable():
@@ -1535,7 +1550,7 @@ func _process(dt: float) -> void:
 	if audio.rain and not lift.paused:
 		var zone:="hall"
 		if mode=="lift":zone="car"
-		elif stage<2:zone="dorm"
+		elif stage<2 or (ritual and ritual.mark>=29 and player.position.z< -300.):zone="dorm"
 		elif audio.is_outside or (ritual and player.position.y<2.):zone="yard"
 		elif in_class():zone="class"
 		elif player.position.x>53. and player.position.z< -8. and player.position.z> -19.5:zone="stairs"

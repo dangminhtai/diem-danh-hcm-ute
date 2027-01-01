@@ -55,6 +55,10 @@ jobs:
           if (!(Select-String -Path $log -Pattern 'D104 PASS' -Quiet)) { throw "D104 PASS marker missing in test log" }
           & $exe --headless --audio-driver Dummy --fixed-fps 60 --quit-after 16000 -- --qa=tai-carbon *>&1 | Tee-Object -FilePath $log
           if ($LASTEXITCODE -ne 0 -or !(Select-String -Path $log -Pattern 'CARBON PASS' -Quiet)) { throw 'Liên thứ hai failed' }
+          foreach ($scene in 'tai-call','tai-call-branches') {
+            & $exe --headless --audio-driver Dummy --fixed-fps 60 --quit-after 26000 -- "--qa=$scene" *>&1 | Tee-Object -FilePath $log
+            if ($LASTEXITCODE -ne 0 -or !(Select-String -Path $log -Pattern "CALL PASS $scene " -Quiet)) { throw "Cuộc gọi thứ mười lăm failed ($scene)" }
+          }
       - name: Package Windows x64 release artifacts
         shell: pwsh
         run: |
@@ -76,6 +80,8 @@ jobs:
           Copy-Item Photorealistic/Release/CHOI-NGAY.txt (Join-Path $stage 'CHOI-NGAY.txt')
           Copy-Item Photorealistic/README.md (Join-Path $stage 'README.md')
           Copy-Item Photorealistic/Release/Choi-tu-cua-so.cmd (Join-Path $stage 'Choi-tu-cua-so.cmd')
+          Copy-Item Photorealistic/Release/Choi-tu-cong-F.cmd (Join-Path $stage 'Choi-tu-cong-F.cmd')
+          Copy-Item Photorealistic/Game/Story/chapter4.txt (Join-Path $stage 'chapter4.txt')
           Copy-Item Photorealistic/Release/Choi-ngay.cmd (Join-Path $stage 'Choi-ngay.cmd')
           Copy-Item Photorealistic/Game/Story/chapter2.txt (Join-Path $stage 'chapter2.txt')
           Copy-Item Photorealistic/Game/Story/chapter3.txt (Join-Path $stage 'chapter3.txt')

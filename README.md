@@ -1,10 +1,20 @@
 # Điểm Danh
 
-**22:00 · Ngày 01/04 · KTX Khu D (D1-104) → Phòng học A5-401 → Sân mái vòm → F1 → Sân bóng → Nhà xe → Cổng F.**
+**22:00 · Ngày 01/04 · KTX Khu D (D1-104) → Phòng học A5-401 → Sân mái vòm → F1 → Sân bóng → Nhà xe → Cổng F → Cuộc gọi thứ mười lăm.**
 
-**v1.0.9** &nbsp; · &nbsp; **[Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.9-d1-104/DiemDanh.exe)** &nbsp; · &nbsp; **[Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.9-d1-104/DiemDanh-v1.0.9-d1-104-Windows-x64.zip)** &nbsp; · &nbsp; [GitHub Releases](https://github.com/dangminhtai/diem-danh-hcm-ute/releases) &nbsp; · &nbsp; [Trạng thái build Windows](https://github.com/dangminhtai/diem-danh-hcm-ute/actions/workflows/release.yml)
+**Bản đã phát hành v1.0.9** &nbsp; · &nbsp; **[Windows x64 · EXE](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.9-d1-104/DiemDanh.exe)** &nbsp; · &nbsp; **[Windows x64 · ZIP](https://github.com/dangminhtai/diem-danh-hcm-ute/releases/download/v1.0.9-d1-104/DiemDanh-v1.0.9-d1-104-Windows-x64.zip)** &nbsp; · &nbsp; [GitHub Releases](https://github.com/dangminhtai/diem-danh-hcm-ute/releases) &nbsp; · &nbsp; [Trạng thái build Windows](https://github.com/dangminhtai/diem-danh-hcm-ute/actions/workflows/release.yml)
 
-Liên thứ hai · Ba tiếng gõ
+## Cuộc gọi thứ mười lăm · Mã nguồn Windows 1.0.10
+
+Ở cổng F, gõ lên song sắt hoặc bấm **R**, đợi tiếng thứ tư rồi nhìn về phía máy trả vé. Chiếc chìa khóa phòng Tài làm gì ở đó?
+
+Tuyến mới có tám mốc, hai lượt truy đuổi và những câu trả lời thay đổi theo lựa chọn. Từ bản build mới, chạy `DiemDanh.exe -- --cuoc-goi-15` hoặc đặt [Choi-tu-cong-F.cmd](Photorealistic/Release/Choi-tu-cong-F.cmd) cạnh EXE và mở nó. Lối tắt có lượt lưu riêng. Mở lại để tiếp tục. Bản 1.0.9 ở trên chỉ có nội dung tới cổng F.
+
+- **H** gợi ý, **M** xem bản đồ, **Tab** kiểm tra vật dụng. **E** tương tác, **F** bật đèn, **R** gửi nhịp gõ.
+- **1–3** nghe thử, **E** nối máy. Miết bút bằng chuột hoặc **E**. **A** và **D** tua băng từng giây. **1** và **2** chọn cách đáp.
+- [Cốt truyện đầy đủ, có tiết lộ](Photorealistic/Game/Story/cot-truyen.txt) · [Lời thoại chương mới](Photorealistic/Game/Story/chapter4.txt)
+
+## Liên thứ hai · Ba tiếng gõ
 
 Cả hai lựa chọn trong vòng son đều đưa Tài tới chiếc bàn dưới mái vòm.
 Gõ theo một nhịp bạn nhớ được. Khi tiếng gõ vọng về từ F1, lần theo

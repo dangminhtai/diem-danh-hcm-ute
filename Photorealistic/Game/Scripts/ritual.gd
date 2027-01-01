@@ -78,6 +78,7 @@ var index:=-1
 var remaining:=0.
 var speaker:=""
 var caption:=""
+var voiced:=false
 var choice:=0
 var kept:=false
 var start:Vector3
@@ -385,9 +386,18 @@ func say(id:int,n:=0) -> void:
 		g.audio.located("vo_teacher",h.position+Vector3(0,1.6,12),-1.2,1.,38.)
 		duration=maxf(duration,g.audio.streams.vo_teacher.get_length()+.45)
 	if id>17:duration=maxf(2.43,duration)
+	voiced=false
+	if id>31 and carbon and carbon.relay.calling:
+		var take:int=carbon.relay.calling.take_for(id-31,n)
+		if take>0:
+			if g.audio.speaking():g.audio.end_speech()
+			duration=maxf(duration,g.audio.speak("call%02d"%take)+.23)
+			voiced=true
 	remaining=duration
 
 func clear_line() -> void:
+	if voiced:g.audio.end_speech()
+	voiced=false
 	queue.clear()
 	section=0
 	caption=""
@@ -501,12 +511,16 @@ func once(id:int,at:float) -> bool:
 	cuts.append(id)
 	return true
 
+func wants_cursor() -> bool:
+	return phase=="choice" or (carbon!=null and carbon.relay.calling!=null and carbon.state in ["note","handset","listen"])
+
 func sync_mouse_mode() -> void:
 	if g.qa_mode!="" or g.mode!="play":return
-	var menu_like:=phase=="choice"
+	var menu_like:=wants_cursor()
 	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if menu_like else Input.MOUSE_MODE_CAPTURED
 
 func release() -> void:
+	if carbon and carbon.relay.calling:carbon.relay.calling.cleanup()
 	freeze_rain(false)
 	g.world.weather.env.fog_light_color=original_fog
 	g.audio.hush=0.
@@ -534,6 +548,9 @@ func hide_gear() -> void:
 	h.visual(0.,0.,false)
 
 func hover_mouse(pos:Vector2) -> void:
+	if phase!="choice" and wants_cursor():
+		carbon.relay.calling.pointer((pos-g.interface.off)/g.interface.ratio,false)
+		return
 	if phase!="choice" or choice_rects.is_empty():return
 	var ui=g.interface
 	var cursor:Vector2=(pos-ui.off)/ui.ratio
@@ -545,6 +562,9 @@ func hover_mouse(pos:Vector2) -> void:
 			return
 
 func click_mouse(pos:Vector2) -> bool:
+	if phase!="choice" and wants_cursor():
+		carbon.relay.calling.pointer((pos-g.interface.off)/g.interface.ratio,true)
+		return true
 	if phase!="choice":return false
 	if controls>0. or choice_rects.is_empty():return true
 	var ui=g.interface
@@ -1323,7 +1343,7 @@ func draw_hud(ui) -> void:
 		ui.center("Giữ chuột phải ở mỗi bên để soi lại      1 / 2  ·  ← →     Chọn      E / Enter     Xác nhận",800,842,17,ui.FOG,ui.FONT)
 	if caption.is_empty():return
 	# For the voiced final line [17], respect the player's subtitle toggle just like Chapter 1!
-	if not g.settings.subtitles and section==17:return
+	if not g.settings.subtitles and (section==17 or voiced):return
 	var ghost:=speaker in ["Giọng con gái","Cô gái","Cả lớp"]
 	var color:Color=ui.TEAL if ghost else (ui.GOLD if speaker=="Thầy pháp" else ui.FOG)
 	if speaker=="Giọng phụ nữ":color=Color("f4bbb0")

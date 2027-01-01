@@ -27,6 +27,8 @@ const SAVE_POINTS={
 	17:Vector3(103.2,.034,-88.54),18:Vector3(103.9,.034,-88.57),
 	19:Vector3(142.82,.048,17.55),20:Vector3(143.,.04,17.32),
 	22:Vector3(226.21,.046,-26.04)}
+const NextCall=preload("res://Scripts/callback.gd")
+var calling:NextCall
 var c
 var r
 var h
@@ -147,8 +149,15 @@ func begin(at:int,restoring:bool) -> void:
 		20:c.change("bikes")
 		21:c.change("ticket")
 		22:at_gate(false)
+		_:
+			if at>=23:continue_call(at)
 	if restoring:r.face(goal())
 	signal_clock=.0
+
+func continue_call(at:int) -> void:
+	calling=NextCall.new()
+	add_child(calling)
+	calling.setup(self,at)
 
 func inventory() -> Array:
 	var items:=["carbon"] if r.mark<18 else []
@@ -156,10 +165,13 @@ func inventory() -> Array:
 	if r.mark>=18:items.append("radio")
 	if r.mark==20:items.append("keys")
 	if r.mark>=21:items.append("ticket")
+	if r.mark>=23:items.append("dorm_key")
 	return items
 
 func location() -> String:
 	var pos:Vector3=h.position
+	if calling and pos.z< -300.:return "KÝ TÚC XÁ D    ·    D1-104"
+	if calling and pos.z< -108. and pos.x<42.:return "KHU B" if pos.z< -206. else "LỐI SANG THƯ VIỆN"
 	if pos.x>202. and pos.z< -15.:return "CỔNG F    /    LÊ VĂN CHÍ"
 	if pos.x>155. and pos.z> -16.:return "NHÀ XE SINH VIÊN"
 	if pos.x>85. and pos.x<155. and pos.z> -10.:return "SÂN BÓNG"
@@ -178,6 +190,7 @@ func box_pos(i:int) -> Vector3:
 	return BIKES[i]+Vector3(0,1.051,-.75)
 
 func goal() -> Vector3:
+	if calling:return calling.goal()
 	match c.state:
 		"wire":return AID+Vector3(-.51,.82,-.33)
 		"lever":return HANDLE
@@ -196,6 +209,7 @@ func goal() -> Vector3:
 	return h.position
 
 func objective() -> String:
+	if calling:return calling.objective()
 	match c.state:
 		"wire":return "Theo dây loa tới F1"
 		"lever":return "Tìm cán kích bên cuộn dây"
@@ -215,6 +229,7 @@ func objective() -> String:
 	return "Liên thứ hai"
 
 func tip() -> String:
+	if calling:return calling.tip()
 	match c.state:
 		"wire":return "Dây có vạch vàng ở loa sau bàn. Qua đường nội bộ rồi đi giữa F1 và Trung tâm Việt Đức. Nhấn M để xem đường."
 		"lever":return "Cán thép có tay cầm màu cam. Soi sát cuộn dây trên đất, bên trái người bị kẹt."
@@ -233,6 +248,7 @@ func near(p:Vector3, radius:=2.24) -> bool:
 	return r.close_to(p,radius) and r.alignment(p)>.55
 
 func prompt() -> String:
+	if calling:return calling.prompt()
 	if not near(goal(),2.47 if c.state=="gate" else 2.24):return ""
 	match c.state:
 		"lever":return "Nhặt cán kích"
@@ -248,6 +264,7 @@ func prompt() -> String:
 	return ""
 
 func key(k:int) -> bool:
+	if calling:return calling.key(k)
 	if c.state=="patch":
 		match k:
 			KEY_1,KEY_2,KEY_3:unplug(k-KEY_1)
@@ -282,6 +299,9 @@ func key(k:int) -> bool:
 	return false
 
 func use() -> void:
+	if calling:
+		calling.use()
+		return
 	if c.state=="patch":unplug(selected);return
 	if c.state=="join":
 		if gate_x!=0 or gate_y!=0:
@@ -595,14 +615,22 @@ func at_gate(fresh:bool) -> void:
 	if fresh:g.audio.play("caster",-8.,.76)
 	g.stress=.42
 
-# Open continuation. Keep this state playable and restorable while the
-# next sequence is being written. No end card, countdown or menu return.
+# Let the gate finish speaking before the ticket slot comes to life.
 func live_gate(dt:float) -> void:
 	var local:Vector3=field.grill.to_local(h.position)
 	following.append(Vector2(c.t,local.x))
 	while following.size()>1 and following[1].x<c.t-.52:following.pop_front()
 	if point<=.01:lateral=following[0].y
-	if rattles>0:respond_at_gate(dt,local)
+	if rattles>0:
+		respond_at_gate(dt,local)
+		if not reaction.is_empty() and reaction_time>2.8 and r.remaining<=0.:
+			continue_call(0)
+			return
+		if reaction.is_empty() and reaction_time>9. and absf(r.alignment(BARS))<=.62:
+			reaction="turn"
+			field.double.hide()
+			field.rail_hand.show()
+			reaction_time=0.
 	if field.double.visible:
 		field.mirror(dt,.56,lateral,h.camera.global_position,point)
 		if reaction=="stay":
@@ -676,6 +704,9 @@ func tick(dt:float) -> void:
 	if not active:return
 	field.view_hand(dt,h.camera,g.settings.reduced)
 	if r.close_to(MIX,72.):field.actor_tick(dt,freed,h.camera.global_position)
+	if calling:
+		calling.tick(dt)
+		return
 	if c.state in ["lever","pump"] and signal_clock>=next_breath:
 		next_breath=signal_clock+2.94+.38*sin(signal_clock)
 		g.audio.located("breath",field.crew.position+Vector3.UP,-14.,1.09,7.)
@@ -716,6 +747,9 @@ func tick(dt:float) -> void:
 		"gate":live_gate(dt)
 
 func draw(ui) -> void:
+	if calling:
+		calling.draw(ui)
+		return
 	if c.state=="patch":
 		draw_panel(ui)
 		return

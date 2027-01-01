@@ -11,6 +11,7 @@ var portrait: SubViewport
 var screen: SubViewport
 var picture: Texture2D
 var active:=false
+var callback_active:=false
 var dark:=StandardMaterial3D.new()
 var display:=StandardMaterial3D.new()
 
@@ -64,6 +65,16 @@ func add_light(angles: Vector3,color: Color,energy: float) -> void:
 	light.light_energy=energy
 	light.rotation=angles
 	portrait.add_child(light)
+
+func set_callback(enabled:bool,answered:=false,messages:Array=[]) -> void:
+	callback_active=enabled
+	if not screen:return
+	var ui=screen.get_child(0)
+	ui.callback=enabled
+	ui.answered=answered
+	if not messages.is_empty():ui.messages=messages
+	ui.queue_redraw()
+	screen.render_target_update_mode=SubViewport.UPDATE_ONCE
 
 func set_screen(lit: bool) -> void:
 	desk.get_node("Display").material_override=display if lit else dark

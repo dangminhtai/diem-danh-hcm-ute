@@ -2,6 +2,7 @@
 Coordinates below are metres in Godot's frame, +Y up, +Z toward the viewer.
 """
 from pathlib import Path
+import math
 from math import cos, sin, tau, pi
 import bpy
 import bmesh
@@ -56,7 +57,7 @@ def mesh(part, points, faces, mat):
     groups.setdefault(part, []).append(ob)
 
 
-def sweep(part, rings, mat, n=16, up=False, fold=0.):
+def sweep(part, rings, mat, n=16, up=False, fold=0., bend_finger=False):
     """Elliptical sections along Z (hand) or Y (poncho)."""
     pts, faces = [], []
     for j,(x,y,z,rx,ry) in enumerate(rings):
@@ -64,7 +65,12 @@ def sweep(part, rings, mat, n=16, up=False, fold=0.):
             a = tau*k/n
             w = 1.+fold*(sin(9*a+.14*j)+.35*sin(16*a-j*.19)+.3*sin(5*a+j*.3))
             px, py = w*rx*cos(a), w*ry*sin(a)
-            pts.append((x+px,y,z+py) if up else (x+px,y+py,z))
+            if bend_finger:
+                p,q = rings[max(0,j-1)],rings[min(len(rings)-1,j+1)]
+                angle=math.atan2(p[1]-q[1],q[2]-p[2])
+                pts.append((x+px,y+py*cos(angle),z+py*sin(angle)))
+            else:
+                pts.append((x+px,y,z+py) if up else (x+px,y+py,z))
             if j:
                 b = (j-1)*n+k
                 c = (j-1)*n+(k+1)%n
@@ -103,23 +109,35 @@ def reaching(name, skin, stained):
                                            (.011,.085,.009,.004),(.030,.068,.024,.008)]):
         width = [.0102,.0103,.0095,.0083][i]
         def at(k):
-            if name == "Hush" and i != 0 or name == "TaiGrip":
-                a = k*2.75
-                return x+dx*k*.38, .002-length*(1-cos(a))/2.75, .082+length*sin(a)/2.75
+            if name == "Hush" and i != 0 or name in ("TaiGrip","TaiHalf"):
+                # Three phalanges. Rotate the cross-section below with the
+                # fingertip so it retains its volume around the radio grip.
+                bend = (.54 if name == "TaiHalf" else 1.) * (.88 + i * .045)
+                segments = ((.46, .78), (.31, 2.01), (.23, 2.74))
+                y,z = .002,.082
+                for fraction, angle in segments:
+                    amount = max(0,min(k,fraction))*length
+                    y -= amount*sin(angle*bend)
+                    z += amount*cos(angle*bend)
+                    k -= fraction
+                return x+dx*.15, y, z
             return (x+dx*k, .002+.006*sin(k*pi)-sag*k-.009*k**3, .082+length*k)
         rings = [(*at(k),width*r,width*r*.91) for k,r in
                  [(0,1.04),(.16,1.02),(.38,.91),(.47,.94),(.54,.89),(.69,.78),
                   (.77,.81),(.87,.78),(.94,.71),(.99,.48),(1,.18)]]
-        sweep(name, rings, skin)
-        sweep(name, [(at(k)[0],at(k)[1]+.006,at(k)[2],w,.0015)
+        sweep(name, rings, skin, bend_finger=True)
+        tip = math.atan2(at(.8)[1]-at(.98)[1],at(.98)[2]-at(.8)[2])
+        sweep(name, [(at(k)[0],at(k)[1]+.006*cos(tip),at(k)[2]+.006*sin(tip),w,.0015)
                      for k,w in [(.8,.0031),(.87,.0055),(.96,.0046),(.98,.0021)]],
-                     clot if stained and i in (0,2) else nail)
+                     clot if stained and i in (0,2) else nail,bend_finger=True)
         tube(name,[(.43*x,.017,.02,.0014),(x*.86,.019,.054,.0018),(x,.015,.081,.001)],skin,7)
         if stained and i in (0,1):
             tube(name,[(at(k)[0]+.002*sin(k*31),at(k)[1]+.008,at(k)[2],a)
                        for k,a in [(.45,.0007),(.59,.0021),(.71,.0013),(.82,.0025)]],blood,7)
-    tube(name,[(-.023,-.002,.022,.016),(-.039,-.003,.041,.014),(-.057,-.007,.057,.0115),
-               (-.065,-.013,.075,.010),(-.07,-.017,.089,.008),(-.069,-.018,.094,.004)],skin,16)
+    curl={"TaiHalf":.54,"TaiGrip":1.}.get(name,0.)
+    tube(name,[(-.023,-.002,.022,.016),(-.039,-.003,.041,.014),(-.057+.012*curl,-.007-.012*curl,.057,.0115),
+               (-.065+.023*curl,-.013-.023*curl,.075-.018*curl,.010),(-.07+.044*curl,-.017-.026*curl,.089-.031*curl,.008),
+               (-.069+.048*curl,-.018-.025*curl,.094-.034*curl,.004)],skin,16)
     sweep(name,[(0,0,-.31,.046,.041),(0,0,-.22,.054,.047),(0,0,-.141,.046,.042),
                 (0,0,-.118,.039,.036),(0,0,-.111,.042,.034),(0,0,-.087,.039,.031)],
           coat if name.startswith("Tai") else cotton,28,fold=.066)
@@ -136,6 +154,7 @@ reaching("Knocker", dead, False)
 reaching("Hush", dead, False)
 skin = paint("rain_skin", "bd8865")
 reaching("TaiReach", skin, False)
+reaching("TaiHalf", skin, False)
 reaching("TaiGrip", skin, False)
 # A dark hand curling over the wrist from the opposite side.
 tube("Grip",[(.046,.004,-.34,.047),(.033,.023,-.22,.04),(.025,.03,-.113,.033),
@@ -187,6 +206,16 @@ for name, pieces in groups.items():
     bpy.context.view_layer.objects.active = pieces[0]
     bpy.ops.object.join()
     pieces[0].name = name
+hand=groups["TaiReach"][0]
+hand.shape_key_add(name="Basis")
+for pose in ["TaiHalf","TaiGrip"]:
+    target = groups[pose][0]
+    key = hand.shape_key_add(name=pose, from_mix=False)
+    assert len(target.data.vertices)==len(key.data)
+    for v,vert in zip(key.data,target.data.vertices):
+        v.co=vert.co
+    if pose=="TaiHalf":
+        bpy.data.objects.remove(target,do_unlink=True)
 bpy.ops.export_scene.gltf(filepath=str(out), export_format="GLB", export_animations=False,
                           export_cameras=False, export_normals=True, export_texcoords=False)
 print("Carbon",out.stat().st_size)

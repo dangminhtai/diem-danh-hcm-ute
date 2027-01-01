@@ -160,6 +160,15 @@ func coat(node: Node) -> void:
 			for i in range(item.mesh.get_surface_count()):
 				var m := item.mesh.surface_get_material(i)
 				if m is StandardMaterial3D:
+					# Keep the front and back prints baked into Nhân's shirt.
+					if m.resource_name=="HCMUTE_Polo" and m.albedo_texture:
+						if not cache.has("PoloCloth"):
+							var cloth=m.duplicate()
+							cloth.albedo_color=Color("c7cbd0")
+							cloth.roughness=.85
+							cache["PoloCloth"]=cloth
+						item.set_surface_override_material(i,cache.PoloCloth)
+						continue
 					item.set_surface_override_material(i,material(m.resource_name,m.albedo_color))
 			if item.name.begins_with("Street") or item.name.begins_with("Pho_"):
 				item.visibility_range_end = 85.0

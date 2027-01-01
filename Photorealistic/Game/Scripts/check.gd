@@ -21,6 +21,11 @@ func run(game,qa_mode: String,output: String) -> void:
 	g.simulation_active=true
 	await frames(10)
 	if not require(g.mode=="title" and g.profile.location=="user://qa-tai-d104.cfg","boot/profile"):return
+	if test_name.begins_with("tai-call"):
+		var qa=preload("res://Scripts/check_call.gd").new()
+		await qa.run(self,test_name)
+		if not failed:g.shutdown()
+		return
 	if test_name=="tai-cover":
 		for key in ["trunk_scratch","snap_wet"]:
 			if not require(g.audio.streams[key].get_length()>.3,"contact sound "+key):return

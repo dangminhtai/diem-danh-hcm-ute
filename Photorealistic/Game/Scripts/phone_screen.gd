@@ -8,6 +8,9 @@ const TEXT=Color("f6f5ee")
 const SOFT=Color("c6d3d4")
 const CARD=Color("111c26ec")
 const WIDTH=730
+var callback:=false
+var answered:=false
+var messages:Array=[]
 
 func label(s: String,p: Vector2,px: int,color:=TEXT,font: Font=Type.MEDIUM,width: float=-1.) -> void:
 	draw_string(font,p,s,HORIZONTAL_ALIGNMENT_LEFT,width,px,color)
@@ -46,8 +49,15 @@ func _draw():
 	for i in 82:
 		draw_rect(Rect2(0,589+i*5,730,5),Color("202a31",smoothstep(0.,.83,i/82.)))
 	status()
-	centred("22:00",345,157)
-	centred("Ngày 1 tháng 4",399,36)
+	centred("21:59" if callback else "22:00",345,157)
+	centred("Cuộc gọi đi  ·  D1-104" if callback else "Ngày 1 tháng 4",399,36)
+	if callback:
+		panel(Rect2(24,438,682,108),Color("102521ef"),39)
+		draw_circle(Vector2(82,492),12.,Color("91d4be"))
+		label("Đã ngắt máy" if answered else "Đang ghi âm",Vector2(118,507),37,TEXT,Type.BOLD)
+		for i in 37:
+			var hh:=4. if answered else 6.+22.*absf(sin(i*9.28)*cos(i*.28))
+			draw_line(Vector2(401+i*7,492-hh),Vector2(401+i*7,492+hh),Color("95d0bc"),3.)
 	panel(Rect2(24,580,682,177),CARD,43)
 	draw_circle(Vector2(92,645),37.,Color("c04d47"))
 	var a:=Vector2(92,646)
@@ -64,7 +74,7 @@ func _draw():
 	label("Kẻ phiền phức",Vector2(150,891),45,TEXT,Type.BOLD)
 	draw_line(Vector2(66,928),Vector2(658,928),Color(SOFT,.28),2.)
 	var y:=990.
-	for message in Case.MESSAGES:
+	for message in (messages if callback else Case.MESSAGES):
 		var height:=Type.MEDIUM.get_multiline_string_size(message,HORIZONTAL_ALIGNMENT_LEFT,610.,35).y
 		draw_multiline_string(Type.MEDIUM,Vector2(66,y),message,HORIZONTAL_ALIGNMENT_LEFT,610.,35,-1,TEXT)
 		y+=height+17.

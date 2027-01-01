@@ -42,9 +42,20 @@ const COURT_STARTS = [
 	["Chạy dọc dãy loa",18,[10390,4,-8857,0,-70]],
 	["Ba đèn hậu",20,[14300,4,1732,0,-90]],
 	["Cổng F",22,[22621,4,-2604,0,0]],
+	["Chìa phòng 104",23,[22590,5,-2585,0,0]],
+	["Tiếng chân trong máy",24,[19660,5,-2620,0,0]],
+	["Chuyện Nhân chưa kể",25,[10334,6,-8840,0,0]],
+	["Lối về thư viện",26,[10334,6,-8840,0,0]],
+	["Băng tua ngược",27,[2980,6,-15540,0,0]],
+	["Qua sân B",28,[2980,6,-15540,0,0]],
+	["Đèn phòng ai còn sáng",29,[1330,6,-28400,0,0]],
+	["Cuộc gọi thứ mười lăm",30,[2026,14,-30739,0,0]],
 ]
-const COURT_LAST := 22
-const COLUMNS_HEIGHT := 14
+const COURT_LAST := 30
+const COLUMNS_HEIGHT := 12
+const RESPONSES := ["turn","stay","flee"]
+const CALL_START := 23
+const CLIP_ANCHOR := [5134,6,-11312,0,0]
 var court_unlocked := 0
 var unlocked := -1
 var replay := {}
@@ -90,7 +101,18 @@ func court_scene_start(index: int) -> Dictionary:
 	if base.is_empty():return {}
 	base.court=COURT_STARTS[index][1]
 	base.at=COURT_STARTS[index][2].duplicate()
+	# Pick up the playthrough's actual timing and branch on chapter replay.
+	if base.court>=12:base.kept=checkpoint.get("kept",false)
+	if base.court>=13 and checkpoint.has("knocks"):base.knocks=checkpoint.knocks.duplicate()
+	if base.court>=CALL_START:
+		base.call_route=checkpoint.get("call_route","stay")
+		if base.court>=26:base.tied=checkpoint.get("tied",false)
 	return base
+
+static func call_anchor(mark:int) -> Array:
+	for scene in COURT_STARTS:
+		if scene[1]==mark:return scene[2].duplicate()
+	return []
 
 func record(data: Dictionary) -> bool:
 	if not valid(data):return false
@@ -174,9 +196,22 @@ func valid(data) -> bool:
 		if not data.has("court") or not timing is Array or timing.size()!=2:return false
 		for delay in timing:
 			if not delay is int or delay<120 or delay>2500:return false
+	for key in ["call_route","tied","ticket_read","answer","found","turns","message","given"]:
+		if data.has(key) and data.get("court",0) not in range(CALL_START,COURT_LAST+1):return false
 	if data.has("court"):
 		var mark=data.court
 		if step!=15 or not mark is int or mark<1 or mark>COURT_LAST:return false
+		if mark>=CALL_START:
+			if data.get("call_route","") not in RESPONSES:return false
+			if (mark>=26)!=data.has("tied") or not data.get("tied",false) is bool:return false
+			if data.has("ticket_read") and (mark!=26 or not data.ticket_read is bool):return false
+			if data.has("answer") and (mark!=30 or data.answer not in ["voice","quiet"]):return false
+			if data.has("found") and (not data.has("answer") or not data.found is int or data.found<0 or data.found>7):return false
+			if data.has("turns") or data.has("message") or data.has("given"):
+				if data.get("found",0)!=7 or not data.get("given") is bool:return false
+				if not data.get("turns") is int or data.turns<1 or data.turns>1000000:return false
+				if not data.get("message") is int or data.message<0 or data.message>16:return false
+			return at==(CLIP_ANCHOR if data.get("ticket_read",false) else call_anchor(mark))
 		if at[1]>35:return false
 		var court_area:bool=at[0]>=2750 and at[0]<=6450 and at[2]>=-7700 and at[2]<=-1960
 		if mark<=15:return court_area

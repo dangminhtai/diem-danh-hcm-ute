@@ -51,7 +51,7 @@ func setup(controller) -> void:
 	source_texture = load("res://Materials/plaster_diff.jpg")
 	for id in ["torch","coat","pen","broken","hammer","seal"]:
 		item_icons[id] = load("res://UI/Items/"+id+".png")
-	for id in ["carbon","rod","radio","keys","ticket"]:
+	for id in ["carbon","rod","radio","keys","ticket","dorm_key"]:
 		item_icons[id]=load("res://UI/Items/"+id+".svg")
 
 func update_fx(dt: float) -> void:
@@ -59,7 +59,7 @@ func update_fx(dt: float) -> void:
 	anim += dt
 	pulse = .5+.5*sin(time*3.72)
 	var m: String = game.mode
-	if game.world:
+	if game.world and not game.world.handset.callback_active:
 		game.world.handset.inspect(m=="note" and game.note_key=="wakeup",anim,game.settings.reduced)
 	if film:
 		film.set_shader_parameter("fear",game.stress)
@@ -283,19 +283,19 @@ func chapters():
 	var main_slot:int=game.profile.scene_index(game.profile.checkpoint)
 	var rows:int=game.Profile.COLUMNS_HEIGHT
 	for i in range(total_slots):
-		var x:=116+int(i/rows)*708
-		var y:=273+(i%rows)*36
+		var x:=116+int(i/rows)*465
+		var y:=282+(i%rows)*42
 		var open:bool=i<total_unlocked
-		var active:bool=open and zone("scene_"+str(i),x-7,y-24,655,34)
+		var active:bool=open and zone("scene_"+str(i),x-7,y-26,443,39)
 		if active:
-			rect(x-7,y-24,655,34,Color("192222"))
-			rect(x-7,y-24,3,34,RED)
+			rect(x-7,y-26,443,39,Color("192222"))
+			rect(x-7,y-26,3,39,RED)
 		txt("%02d"%(i+1),x+18,y,16,GOLD if open else ASH,BOLD)
 		if open:
 			var label_title:String=game.Profile.STARTS[i][0] if i<base_count else game.Profile.COURT_STARTS[i-base_count][0]
-			txt(label_title,x+81,y,22,WHITE if active else FOG,BOLD if active else FONT)
-			if i==main_slot:right("Bản lưu chính",x+625,y,16,TEAL)
-		else:txt("Chưa mở",x+81,y,19,ASH)
+			txt(label_title,x+61,y,20,WHITE if active else FOG,BOLD if active else FONT)
+			if i==main_slot:right("Đã lưu",x+422,y,15,TEAL)
+		else:txt("Chưa mở",x+61,y,19,ASH)
 	line(115,769,1484,769,Color(ASH,.34))
 	footer()
 	right("Chơi lại từ đầu mốc. Tiến độ chính và các mốc đã mở được giữ nguyên.",1481,842,19,FOG)
@@ -652,25 +652,34 @@ func journal():
 		txt("Chưa có gì trong túi.",807,208,30,FOG,BOOK)
 	else:
 		if selected_item not in owned:selected_item=owned[-1]
+		var compact:=owned.size()>6
+		var tile_h:=84 if compact else 100
+		var icon_px:=66 if compact else 80
 		for idx in owned.size():
 			var id: String=owned[idx]
 			var info: Array=Case.ITEMS[id]
 			var sub_line: String=info[1]
+			if game.ritual and game.ritual.mark>=23:
+				if id=="torch":sub_line="F   Bật, tắt"
+				if id=="radio":sub_line="R   Gửi tiếng gõ"
 			if id=="seal" and game.ritual:
 				sub_line="Còn %d / 4 lá cần dán"%game.ritual.active_seals_left()
 			var cx:=806+(idx%2)*350
-			var cy:=132+(idx/2)*113
+			var cy:=132+(idx/2)*(91 if compact else 113)
 			var action_id:="broken" if id=="broken" else ("pen" if id=="pen" else "item_"+id)
-			var active:=zone(action_id,cx,cy,334,100)
+			var active:=zone(action_id,cx,cy,334,tile_h)
 			if active:selected_item=id
 			var chosen: bool=selected_item==id
 			var accent: Color=GOLD if id in ["pen","broken","seal"] else TEAL
-			panel(Rect2(cx,cy,334,100),Color("152223") if chosen else Color("0d1819"),8,accent if active else Color(FOG,.22),2 if active else 1)
-			if chosen:rect(cx+3,cy+22,3,56,accent)
-			draw_texture_rect(item_icons[id],Rect2(cx+12,cy+10,80,80),false)
-			txt(info[0],cx+103,cy+43,22,WHITE,BOOK)
-			txt(sub_line,cx+104,cy+73,16,FOG,FONT)
-		var detail: Array=Case.ITEMS[selected_item]
+			panel(Rect2(cx,cy,334,tile_h),Color("152223") if chosen else Color("0d1819"),8,accent if active else Color(FOG,.22),2 if active else 1)
+			if chosen:rect(cx+3,cy+14,3,tile_h-28,accent)
+			draw_texture_rect(item_icons[id],Rect2(cx+12,cy+9,icon_px,icon_px),false)
+			txt(info[0],cx+23+icon_px,cy+tile_h*.43,22,WHITE,BOOK)
+			txt(sub_line,cx+24+icon_px,cy+tile_h*.74,16,FOG,FONT)
+		var detail: Array=Case.ITEMS[selected_item].duplicate()
+		if game.ritual and game.ritual.mark>=23:
+			if selected_item=="radio":detail[3]="Máy phát để lại tiếng gõ ở chỗ mình vừa đứng. Chạy khỏi đó trước khi tiếng cuối vang lên."
+			if selected_item=="ticket":detail[3]="Cả hai nửa vé đều ghi VÀO. Từ trong khe máy rơi ra một chiếc chìa khóa phòng mình."
 		line(806,507,1490,507,Color(FOG,.27))
 		draw_texture_rect(item_icons[selected_item],Rect2(808,546,160,160),false)
 		tag(detail[2],990,552,GOLD)
@@ -819,7 +828,9 @@ func final_page():
 	txt("Chập điện" if electric else "Nó bắt được tôi",109,343,74,WHITE,BOOK)
 	var clue: String=game.goal_tip()
 	if game.ritual and game.ritual.carbon:
-		if game.ritual.carbon.relay.active:
+		if game.ritual.carbon.relay.calling:
+			clue=game.ritual.carbon.relay.calling.death_tip()
+		elif game.ritual.carbon.relay.active:
 			clue="Chạy tới khúc rẽ bên phải rồi men theo dãy loa. Nhấn R sau khi vượt qua một loa để kéo nó quay lại. Dành một lượt phát cho lúc ngắt nguồn."
 		else:clue="Khi cả lớp ngẩng mặt lên, tắt đèn pin và đứng yên. Chờ họ cúi xuống viết rồi đi tiếp. Cậu vẫn có thể xoay đầu."
 	if electric:

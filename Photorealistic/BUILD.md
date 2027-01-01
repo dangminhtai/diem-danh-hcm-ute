@@ -72,3 +72,21 @@ python Tools/run.py import
 ```
 
 Các công cụ dựng cảnh và âm thanh của tuyến này nằm ở [Source/tai](../Source/tai). Quy trình cũ cho bản Ca trực đêm được lưu trong [hướng dẫn của v1.1.1](https://github.com/dangminhtai/diem-danh-hcm-ute/blob/v1.1.1/Photorealistic/BUILD.md).
+
+
+## Cuộc gọi thứ mười lăm
+
+Sau khi build Windows, chạy từ thư mục Photorealistic trong PowerShell.
+
+```powershell
+.\Build\DiemDanh.exe -- --cuoc-goi-15
+```
+
+Lần đầu mở ở cổng F. Tiến độ riêng nằm trong `user://tai-d104-cuoc-goi-15.cfg`. Chơi bình thường từ đầu hoặc dùng Chọn mốc vẫn hoạt động.
+
+Các bài kiểm tra tự động sau dùng bản lưu QA riêng. Chạy lần lượt và kiểm tra dòng `CALL PASS` của từng bài.
+
+```powershell
+.\Build\DiemDanh.exe --headless --audio-driver Dummy --fixed-fps 60 --quit-after 26000 -- --qa=tai-call
+.\Build\DiemDanh.exe --headless --audio-driver Dummy --fixed-fps 60 --quit-after 26000 -- --qa=tai-call-branches
+```

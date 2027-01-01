@@ -236,6 +236,9 @@ func effort(key:String,gain:float) -> void:
 	lungs.play()
 
 func prepare_voices() -> void:
+	for take in range(1,13):
+		var id:="call%02d"%take
+		streams["vo_"+id]=load("res://Audio/Voice/"+id+".ogg")
 	for id in Case.LINES:
 		streams["vo_"+id]=load("res://Audio/Voice/"+id+".ogg")
 	for name_ in ["Dialogue","HallVoice","DoorVoice"]:
